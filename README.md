@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/cq112233/unibestX">
+  <a href="https://github.com/aimageheir/uniBestX">
     <img width="160" src="static/logo-rounded.png" alt="unibestX Logo">
   </a>
 </p>

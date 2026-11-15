@@ -4,7 +4,7 @@ import { defineConfig } from 'vitepress';
 export default defineConfig({
   title: 'unibestX',
   description: '最好的 uni-app X 开发框架',
-  base: '/unibestX/docs/',
+  base: '/uniBestX/docs/',
   head: [
     ['link', { rel: 'icon', href: 'https://uniappx.oss-cn-beijing.aliyuncs.com/logo.png' }]
   ],
@@ -31,7 +31,7 @@ export default defineConfig({
     ],
 
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/cq112233/unibestX' }
+      { icon: 'github', link: 'https://github.com/aimageheir/uniBestX' }
     ],
 
     footer: {
