@@ -1,21 +1,16 @@
-<template>
-  <!-- 应用全局骨架容器 -->
-  <view class="root-container" style="display: flex; flex-direction: column;flex: 1;">
-    <!-- 页面内容滚动容器 -->
-    <scroll-view direction="vertical" class="root-scroll-view" style="flex: 1;">
-      <slot></slot>
-    </scroll-view>
-    <!-- 自定义 TabBar：根据 config.uts 中的 type 配置切换形态（胶囊或标准底座） -->
-    <Tabbar v-if="customTabbarEnable && isCurrentPageTabbar" />
-  </view>
-</template>
-
 <script setup lang="uts">
 import Tabbar from '@/src/tabbar/tabbar.uvue';
-import { customTabbarEnable, isPageTabbar, isSinglePageTabbar, selectedTabbarStrategy, syncCurIdxByCurrentPage } from '@/src/tabbar/index.uts';
+import AppToast from '@/src/components/AppToast/AppToast.uvue';
+import { customTabbarEnable, getTabbarHostPage, isPageTabbar, isSinglePageTabbar, selectedTabbarStrategy, syncCurIdxByCurrentPage } from '@/src/tabbar/index.uts';
 import { getCurrentPath, isSamePath } from '@/src/tabbar/core/path.uts';
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, getCurrentInstance, onMounted, onUnmounted, provide, ref, watch } from 'vue';
 import { updateAvailableHeight } from '@/src/utils/systemInfo/index.uts';
+import { APP_ROOT_CONTEXT_KEY, APP_ROOT_INSTANCE_KEY, getGlobalAppRootContext, setGlobalAppRootContext } from '@/src/hooks/useAppRoot.uts';
+import type { AppRootContext } from '@/src/hooks/useAppRoot.uts';
+// #ifdef VUE3-VAPOR
+import { onBackPress } from '@dcloudio/uni-app';
+import { consumeNavigateBackInterceptorVerdict, interceptNativeBack } from '@/uni_modules/route-bestX/index.uts';
+// #endif
 
 /**
  * 页面参数 Props：由 autoRootPlugin 编译时从 pages.json 提取（与 LayoutComponent 同一套、全量注入），
@@ -62,20 +57,41 @@ const props = defineProps({
   pageStyle: {
     type: Object,
     default: () => ({})
+  },
+  /** 当前页面是否是 TabBar 页面（编译期由 rootPlugin 注入，首帧即刻生效消除闪烁） */
+  isTabbar: {
+    type: Boolean,
+    default: false
   }
 });
 
-/**
- * 获取 pageStyle 对象
- */
-const _pageStyleObj = computed((): UTSJSONObject => {
-  return (props.pageStyle ?? {}) as UTSJSONObject;
+// AppRoot 是 autoRootPlugin 注入到每个页面的统一根组件；Vapor 不支持 app.mixin，
+// 因此在这里注册页面级 onBackPress，在原生出栈前补跑路由返回守卫。
+// #ifdef VUE3-VAPOR
+onBackPress((options: OnBackPressOptions): boolean => {
+  const navigateBackVerdict = consumeNavigateBackInterceptorVerdict();
+  if (options.from != 'backbutton') {
+    return false;
+  }
+  if (getCurrentPages().length <= 1) {
+    return false;
+  }
+  if (navigateBackVerdict != null) {
+    return !navigateBackVerdict;
+  }
+  return !interceptNativeBack();
+});
+// #endif
+
+// 控制当前页面是否需要显示底部导航栏（首帧即刻生效，杜绝延迟到 onMounted 造成的空白跳动闪烁）
+const isCurrentPageTabbar = ref(props.isTabbar);
+
+// 是否展示自定义 TabBar（收敛为单值计算属性以符合跨端模板规范）
+const showTabbar = computed((): boolean => {
+  return customTabbarEnable && isCurrentPageTabbar.value;
 });
 
-// 控制当前页面是否需要显示底部导航栏
-const isCurrentPageTabbar = ref(false);
-
-// 组件挂载时：同步路由状态
+// 组件挂载时同步路由状态
 onMounted(() => {
   try {
     const pages = getCurrentPages();
@@ -153,7 +169,7 @@ function onTabbarSetHideStatusBar(hide: any): void {
     return;
   }
   const currentPath = getCurrentPath();
-  if (currentPath.length == 0 || !isSamePath(currentPath, '/src/pages/index/index')) {
+  if (currentPath.length == 0 || !isSamePath(currentPath, getTabbarHostPage())) {
     return;
   }
   doUpdateHeight(null, hide as boolean);
@@ -164,7 +180,7 @@ function onTabbarSetHideNavbar(hide: any): void {
     return;
   }
   const currentPath = getCurrentPath();
-  if (currentPath.length == 0 || !isSamePath(currentPath, '/src/pages/index/index')) {
+  if (currentPath.length == 0 || !isSamePath(currentPath, getTabbarHostPage())) {
     return;
   }
   doUpdateHeight(hide as boolean, null);
@@ -178,21 +194,81 @@ onMounted(() => {
   uni.$on('tabbarSetHideNavbar', onTabbarSetHideNavbar);
 });
 
+function setHideStatusBar(hide: boolean): void {
+  activeHideStatusBar = hide;
+  doUpdateHeight(null, hide);
+}
+
+function setHideNavbar(hide: boolean): void {
+  activeHideNavbar = hide;
+  doUpdateHeight(hide, null);
+}
+
+const currentInstance = getCurrentInstance();
+const appRootExposed: AppRootContext = {
+  doUpdateHeight: (overrideHideNavbar?: boolean | null, overrideHideStatusBar?: boolean | null): void => {
+    doUpdateHeight(overrideHideNavbar ?? null, overrideHideStatusBar ?? null);
+  },
+  setHideStatusBar,
+  setHideNavbar,
+  showTabbar,
+  isCurrentPageTabbar,
+  pageProps: {
+    showBack: props.showBack,
+    hideNavbar: props.hideNavbar,
+    hideStatusBar: props.hideStatusBar,
+    layout: props.layout,
+    enablePullDownRefresh: props.enablePullDownRefresh,
+    customPageClass: props.customPageClass,
+    customPageStyle: props.customPageStyle,
+    pageStyle: props.pageStyle,
+    isTabbar: props.isTabbar
+  }
+};
+
 // 卸载时严格移除全局事件监听，彻底消除 IndexKt.emitter 持有页面导致的 Activity 内存泄漏
 onUnmounted(() => {
+  if (getGlobalAppRootContext() === appRootExposed) {
+    setGlobalAppRootContext(null);
+  }
   uni.$off('setHideStatusBar', onSetHideStatusBar);
   uni.$off('setHideNavbar', onSetHideNavbar);
   uni.$off('tabbarSetHideStatusBar', onTabbarSetHideStatusBar);
   uni.$off('tabbarSetHideNavbar', onTabbarSetHideNavbar);
 });
+
+setGlobalAppRootContext(appRootExposed);
+provide(APP_ROOT_INSTANCE_KEY, currentInstance?.proxy ?? currentInstance);
+provide(APP_ROOT_CONTEXT_KEY, appRootExposed);
+defineExpose({
+  doUpdateHeight: appRootExposed.doUpdateHeight,
+  setHideStatusBar,
+  setHideNavbar,
+  showTabbar,
+  isCurrentPageTabbar,
+  pageProps: appRootExposed.pageProps
+});
 </script>
+
+<template>
+  <!-- 应用全局骨架容器 -->
+  <view class="root-container">
+    <!-- 页面内容滚动容器 -->
+    <scroll-view direction="vertical" class="root-scroll-view" style="flex: 1;">
+      <slot></slot>
+    </scroll-view>
+    <!-- 自定义 TabBar：根据 config.uts 中的 type 配置切换形态（胶囊或标准底座） -->
+    <Tabbar v-if="showTabbar" />
+    <AppToast />
+  </view>
+</template>
 
 <style lang="scss" scoped>
 .root-container {
   display: flex;
   flex-direction: column;
   flex: 1;
-  background-color: #f8fafc;
+  background-color: var(--bg-color, #f5f6fa);
 }
 
 .root-scroll-view {

@@ -1,9 +1,10 @@
 <script setup lang="uts">
-import { onAppShow } from '@dcloudio/uni-app';
+import { onAppHide, onAppShow } from '@dcloudio/uni-app';
 import { checkDirectEntry } from '@/uni_modules/route-bestX/index.uts';
-import { useTokenStore, useUserStore } from '@/src/store/index.uts';
+import { useFontStore, useTokenStore, useUserStore } from '@/src/store/index.uts';
 import type { IUserInfo } from '@/src/store/index.uts';
 import { initNativeMidButtonTap } from '@/src/tabbar/index.uts';
+import { setNavbarRuntimeActive } from '@/src/layouts/navbar/utils/index.uts';
 import { reportError } from '@/src/utils/report/index.uts';
 
 /**
@@ -38,6 +39,10 @@ function refreshUserInfoIfNeeded(): void {
 }
 
 onLaunch(() => {
+  // 恢复并校正持久化的全局字号比例
+  const fontStore = useFontStore();
+  fontStore.initFontScale();
+
   // 注册原生 TabBar 中间按钮监听（仅在原生模式且配置了 midButton 时生效）
   initNativeMidButtonTap();
 
@@ -61,7 +66,12 @@ onLaunch(() => {
 });
 
 onAppShow((options: any | null): void => {
+  setNavbarRuntimeActive(true);
   checkDirectEntry(options);
+});
+
+onAppHide((): void => {
+  setNavbarRuntimeActive(false);
 });
 
 // 全局错误监听：仅可在 App.uvue 中生效
@@ -90,14 +100,14 @@ onUnhandledRejection((res) => {
 /* #endif */
 
 /* 阿里 iconfont（uni_modules/ali-iconfont）目前本项目没用到 —— 没有页面渲染 AliIconfontIcon。
-   以后要用，只做一件事：在 onLaunch 里 import 并调用一次 setupIconfont()（无参）：
+以后要用，只做一件事：在 onLaunch 里 import 并调用一次 setupIconfont()（无参）：
 
-     import { setupIconfont } from '@/uni_modules/ali-iconfont/common/iconfont.uts';
-     setupIconfont();
+import { setupIconfont } from '@/uni_modules/ali-iconfont/common/iconfont.uts';
+setupIconfont();
 
-   漏掉这一步，组件查不到码点，图标会静默渲染成空白（不报错）。
-   字体声明不写在这里 —— 它跟着 AliIconfontIcon 组件走：组件的 style 块里，由插件脚本从阿里 CSS
-   生成（换图标 / 换库改插件的 iconfont.config.mjs 后跑 `pnpm icons`）。 */
+漏掉这一步，组件查不到码点，图标会静默渲染成空白（不报错）。
+字体声明不写在这里 —— 它跟着 AliIconfontIcon 组件走：组件的 style 块里，由插件脚本从阿里 CSS
+生成（换图标 / 换库改插件的 iconfont.config.mjs 后跑 `pnpm icons`）。 */
 
 page {
   --test-color: #006241;

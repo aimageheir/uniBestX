@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import { PAGES_JSON_UTS } from '@dcloudio/uni-cli-shared';
+import { parse, stringify } from 'comment-json';
 
 /**
  * uni-pages TabBar 策略插件（卫星）。
@@ -10,8 +12,8 @@ import process from 'node:process';
  * 生成 pass 内运行）。
  *
  * 职责：根据 `.env` 的 VITE_TABBAR_MODE（0=无 / 1=原生 / 2=自定义带原生节点 / 3、4=纯自定义或单页容器）
- * 决定 pages.json 里的 tabBar 节点；配置来源是正则解析 `src/tabbar/config.uts`，文案走
- * `src/i18n/locales/zh-CN.json` 的 tabbar.* 翻译。沙盒生效时只保留被调试的 tab 项。
+ * 决定 pages.json 里的 tabBar 节点；配置与文案来自 `src/tabbar/config.uts`。
+ * 沙盒生效时只保留被调试的 tab 项。
  */
 
 // ==========================================
@@ -45,6 +47,7 @@ type ParsedTabBarConfig = {
   height?: string;
   midButton?: any;
   glassEffect?: boolean;
+  hostPage?: string;
   list: TabBarItem[];
 };
 
@@ -114,16 +117,6 @@ function parseCustomTabbarConfig(projectRoot: string): ParsedTabBarConfig {
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\/\/.*$/gm, '');
 
-  // 读取中文翻译字典
-  let zhDict: Record<string, any> = {};
-  const zhPath = path.resolve(projectRoot, 'src/i18n/locales/zh-CN.json');
-  if (fs.existsSync(zhPath)) {
-    try {
-      zhDict = JSON.parse(fs.readFileSync(zhPath, 'utf-8'));
-    }
-    catch {}
-  }
-
   const colorMatch = content.match(/color\s*:\s*['"`](.*?)['"`]/);
   const selectedColorMatch = content.match(/selectedColor\s*:\s*['"`](.*?)['"`]/);
   const backgroundColorMatch = content.match(/backgroundColor\s*:\s*['"`](.*?)['"`]/);
@@ -134,6 +127,7 @@ function parseCustomTabbarConfig(projectRoot: string): ParsedTabBarConfig {
   const spacingMatch = content.match(/spacing\s*:\s*['"`](.*?)['"`]/);
   const heightMatch = content.match(/height\s*:\s*['"`](.*?)['"`]/);
   const glassEffectMatch = content.match(/glassEffect\s*:\s*(true|false)/);
+  const hostPageMatch = content.match(/hostPage\s*:\s*['"`](.*?)['"`]/);
 
   const midButtonMatch = content.match(/midButton\s*:\s*\{([\s\S]*?)\}/);
   let midButton: Record<string, any> | undefined;
@@ -150,15 +144,8 @@ function parseCustomTabbarConfig(projectRoot: string): ParsedTabBarConfig {
       mb.width = width[1].trim();
     if (height && height[1].trim())
       mb.height = height[1].trim();
-    if (text && text[1].trim()) {
-      const textKey = text[1].trim();
-      let translatedText = textKey;
-      if (textKey.startsWith('tabbar.')) {
-        const subKey = textKey.replace('tabbar.', '');
-        translatedText = zhDict.tabbar?.[subKey] ?? textKey;
-      }
-      mb.text = translatedText;
-    }
+    if (text && text[1].trim())
+      mb.text = text[1].trim();
     if (iconPath && iconPath[1].trim())
       mb.iconPath = iconPath[1].trim();
     if (iconWidth && iconWidth[1].trim())
@@ -204,16 +191,9 @@ function parseCustomTabbarConfig(projectRoot: string): ParsedTabBarConfig {
       const iconPath = itemBlock.match(/iconPath\s*:\s*['"`](.*?)['"`]/);
       const selectedIconPath = itemBlock.match(/selectedIconPath\s*:\s*['"`](.*?)['"`]/);
       if (pagePath && text) {
-        const textKey = text[1].trim();
-        let translatedText = textKey;
-        if (textKey.startsWith('tabbar.')) {
-          const subKey = textKey.replace('tabbar.', '');
-          translatedText = zhDict.tabbar?.[subKey] ?? textKey;
-        }
-
         const itemObj: Record<string, any> = {
           pagePath: pagePath[1].trim().replace(/^\//, ''),
-          text: translatedText,
+          text: text[1].trim(),
           iconPath: iconPath ? iconPath[1].trim() : '',
           selectedIconPath: selectedIconPath ? selectedIconPath[1].trim() : ''
         };
@@ -251,16 +231,17 @@ function parseCustomTabbarConfig(projectRoot: string): ParsedTabBarConfig {
   }
 
   return {
-    color: colorMatch ? colorMatch[1].trim() : '@tabBarColor',
-    selectedColor: selectedColorMatch ? selectedColorMatch[1].trim() : '@tabBarSelectedColor',
-    backgroundColor: backgroundColorMatch ? backgroundColorMatch[1].trim() : '@tabBarBackgroundColor',
-    borderStyle: borderStyleMatch ? borderStyleMatch[1].trim() : '@tabBarBorderStyle',
+    color: colorMatch ? colorMatch[1].trim() : '#94a3b8',
+    selectedColor: selectedColorMatch ? selectedColorMatch[1].trim() : '#10b981',
+    backgroundColor: backgroundColorMatch ? backgroundColorMatch[1].trim() : '#ffffff',
+    borderStyle: borderStyleMatch ? borderStyleMatch[1].trim() : 'black',
     borderColor: borderColorMatch ? borderColorMatch[1].trim() : undefined,
     fontSize: fontSizeMatch ? fontSizeMatch[1].trim() : undefined,
     iconWidth: iconWidthMatch ? iconWidthMatch[1].trim() : undefined,
     spacing: spacingMatch ? spacingMatch[1].trim() : undefined,
     height: heightMatch ? heightMatch[1].trim() : undefined,
     glassEffect: glassEffectMatch ? glassEffectMatch[1] === 'true' : undefined,
+    hostPage: hostPageMatch ? hostPageMatch[1].trim() : undefined,
     midButton,
     list: listResult
   };
@@ -291,8 +272,10 @@ function appendOptionalTabBarFields(tabBar: Record<string, any>, parsedConfig: P
 function runTabBar(state: PagesBuildState): void {
   const output = state.output;
   const projectRoot = state.root;
+  const tabbarMode = getTabbarMode(projectRoot);
+  const hasPureCustomTabbar = tabbarMode === '3' || tabbarMode === 'CUSTOM_TABBAR_WITHOUT_NATIVE';
 
-  if (state.flags.sandboxActive) {
+  if (state.flags.sandboxActive && !hasPureCustomTabbar) {
     // 沙盒模式：只保留当前沙盒编译中真实存在的 TabBar 页面项
     const sandboxMainPages = output.pages;
     const parsedConfig = parseCustomTabbarConfig(projectRoot);
@@ -309,10 +292,9 @@ function runTabBar(state: PagesBuildState): void {
     // 若沙盒中同时调试了 >= 2 个 Tab 页面，自动生成合法的 tabBar 节点供原生切换
     // 若仅调试 1 个 Tab 页面，移除系统级 tabBar 节点避免报路由缺失错误
     if (validSandboxTabList.length >= 2) {
-      const tabbarMode = getTabbarMode(projectRoot);
       const isCustom = tabbarMode !== '1' && tabbarMode !== 'NATIVE_TABBAR';
       output.tabBar = {
-        ...(isCustom ? { custom: true } : {}),
+        ...(isCustom ? { custom: true, customize: true } : {}),
         color: parsedConfig.color,
         selectedColor: parsedConfig.selectedColor,
         backgroundColor: parsedConfig.backgroundColor,
@@ -327,7 +309,6 @@ function runTabBar(state: PagesBuildState): void {
     return;
   }
 
-  const tabbarMode = getTabbarMode(projectRoot);
   if (tabbarMode === '0' || tabbarMode === 'NO_TABBAR') {
     delete output.tabBar;
   }
@@ -346,6 +327,7 @@ function runTabBar(state: PagesBuildState): void {
     }
     else {
       delete output.tabBar.custom;
+      delete output.tabBar.customize;
       if (parsedConfig.list.length > 0 && (output.tabBar.list == null || output.tabBar.list.length === 0)) {
         output.tabBar.list = parsedConfig.list;
       }
@@ -355,12 +337,13 @@ function runTabBar(state: PagesBuildState): void {
         output.tabBar.glassEffect = parsedConfig.glassEffect;
     }
   }
-  else if (tabbarMode === '2' || tabbarMode === 'CUSTOM_TABBAR_WITH_NATIVE' || tabbarMode === 'CUSTOM_TABBAR') {
-    // 模式2（带原生配置的自定义 TabBar）：生成包含 custom: true 的 pages.json tabBar 配置，通过 switchTab 跳转
+  else if (isCustomTabbarWithNative(tabbarMode)) {
+    // 模式2（带原生配置的自定义 TabBar）：生成包含 custom: true 与 customize: true 的 pages.json tabBar 配置，通过 switchTab 跳转
     const parsedConfig = parseCustomTabbarConfig(projectRoot);
     if (output.tabBar == null) {
       output.tabBar = {
         custom: true,
+        customize: true,
         color: parsedConfig.color,
         selectedColor: parsedConfig.selectedColor,
         backgroundColor: parsedConfig.backgroundColor,
@@ -371,6 +354,7 @@ function runTabBar(state: PagesBuildState): void {
     }
     else {
       output.tabBar.custom = true;
+      output.tabBar.customize = true;
       if (parsedConfig.list.length > 0 && (output.tabBar.list == null || output.tabBar.list.length === 0)) {
         output.tabBar.list = parsedConfig.list;
       }
@@ -380,7 +364,7 @@ function runTabBar(state: PagesBuildState): void {
         output.tabBar.glassEffect = parsedConfig.glassEffect;
     }
   }
-  else if (tabbarMode === '3' || tabbarMode === 'CUSTOM_TABBAR_WITHOUT_NATIVE' || tabbarMode === '4' || tabbarMode === 'SINGLE_PAGE_TABBAR') {
+  else if (hasPureCustomTabbar || tabbarMode === '4' || tabbarMode === 'SINGLE_PAGE_TABBAR') {
     // 模式3（纯自定义 TabBar，无原生配置）与 模式4（单页面 TabBar 容器模式）：完全删除 pages.json 中的 tabBar
     delete output.tabBar;
 
@@ -397,8 +381,9 @@ function runTabBar(state: PagesBuildState): void {
         tabPagePaths.add(normalizePagePath(parsedConfig.midButton.pagePath));
       }
 
+      const customHost = parsedConfig.hostPage;
       const homePage = output.pages.find(page => page.type === 'home' || page.isHome === true);
-      const hostPath = normalizePagePath(homePage?.path ?? output.pages[0]?.path ?? '');
+      const hostPath = normalizePagePath(customHost || homePage?.path || output.pages[0]?.path || '');
       if (hostPath !== '') {
         const virtualPages: PageConfig[] = [];
         output.pages = output.pages.filter((page) => {
@@ -428,9 +413,31 @@ const stage: PagesStage = {
   }
 };
 
+function isCustomTabbarWithNative(mode: string): boolean {
+  return mode === '2' || mode === 'CUSTOM_TABBAR_WITH_NATIVE' || mode === 'CUSTOM_TABBAR';
+}
+
 export default function uniPagesTabbarPlugin() {
   return {
     name: 'uni-pages:tabbar',
-    uniPagesStage: stage
+    uniPagesStage: stage,
+    transform: {
+      order: 'pre' as const,
+      handler(code: string, id: string): string | null {
+        if (process.env.UNI_UTS_PLATFORM !== 'app-android'
+          || process.env.UNI_APP_X_DOM2 === 'true'
+          || path.basename(id) !== PAGES_JSON_UTS
+          || !isCustomTabbarWithNative(getTabbarMode(path.dirname(id)))) {
+          return null;
+        }
+        const pages = parse(code) as { tabBar?: { height?: string } };
+        if (pages.tabBar == null) {
+          return null;
+        }
+        // 原生栏早于页面组件渲染。构建产物只将栏高归零，保留 switchTab 所需的路由表。
+        pages.tabBar.height = '0px';
+        return stringify(pages, null, 2);
+      }
+    }
   };
 }

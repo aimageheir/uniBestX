@@ -57,10 +57,10 @@
   },
   "subPackages": [
     {
-      "root": "src/sub",
+      "root": "src/sub/auth",
       "pages": [
         {
-          "path": "auth/login",
+          "path": "login",
           "layout": "navbar",
           "showBack": true,
           "hideNavbar": false,

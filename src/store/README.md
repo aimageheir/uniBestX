@@ -18,6 +18,7 @@ src/store/
 ├── vapor/                        # 官方 Pinia 分支（App 蒸汽模式 / H5 / Web / 小程序）
 │   ├── index.uts                 #   创建 pinia 实例 + 持久化插件（只默认导出 pinia）
 │   ├── app.uts                   #   useAppStore     底座上下文（state.mode）
+│   ├── font.uts                  #   useFontStore    全局字号比例
 │   ├── modal.uts                 #   useModalStore   组件实例注册表（无 state）
 │   ├── token.uts                 #   useTokenStore   登录令牌
 │   └── user.uts                  #   useUserStore    用户信息

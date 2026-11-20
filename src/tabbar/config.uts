@@ -22,6 +22,7 @@ export const customTabbarConfig: TabBarConfig = {
    */
 
   type: 'capsule',
+  // hostPage: 'src/pages/index/index', // 模式 4 的宿主页面，默认使用第一个 Tab
   color: '#94a3b8',
   selectedColor: '#10b981',
   backgroundColor: '#ffffff',
@@ -73,7 +74,8 @@ export const customTabbarConfig: TabBarConfig = {
       iconPath: 'static/tabbar/home.png',
       selectedIconPath: 'static/tabbar/home_fill.png',
       badge: null,
-      isBulge: false
+      isBulge: false,
+      isFill: false
     },
     {
       tabType: 'me',
@@ -85,7 +87,8 @@ export const customTabbarConfig: TabBarConfig = {
       iconPath: 'static/tabbar/people.png',
       selectedIconPath: 'static/tabbar/people_fill.png',
       badge: null,
-      isBulge: false
+      isBulge: false,
+      isFill: false
     }
   ]
 };

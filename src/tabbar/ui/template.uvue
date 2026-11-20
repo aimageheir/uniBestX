@@ -17,7 +17,7 @@
     <!-- 此占位块在文档流中撑开相同高度，防止列表滚动到底部时被 TabBar 遮挡内容。   -->
     <!-- ================================================================== -->
     <view
-      v-if="showPlaceholder"
+      v-if="props.showPlaceholder"
       class="template-tabbar-placeholder"
       :style="{ height: `${tabbarPlaceholderHeight}px` }"
     />
@@ -29,13 +29,13 @@
     <view
       class="template-tabbar-fixed"
       :style="{
-        height: `${height + safeAreaBottom}px`,
+        height: `${props.height + safeAreaBottom}px`,
         backgroundColor: themeTokens.tabBg,
         borderTopColor: themeTokens.tabBorder
       }"
     >
       <!-- 主内容交互行（高度固定为 props.height） -->
-      <view class="template-tabbar-content" :style="{ height: `${height}px` }">
+      <view class="template-tabbar-content" :style="{ height: `${props.height}px` }">
         <!-- 遍历 Tab 列表项（tabbarList 自动包含标准配置与居中 midButton 鼓包项） -->
         <view
           v-for="(item, index) in tabbarList"
@@ -101,7 +101,7 @@ import type { CustomTabBarItem } from '@/src/tabbar/index.uts';
 // ==========================================
 // Props 组件属性定义
 // ==========================================
-defineProps({
+const props = defineProps({
   /**
    * 自定义 TabBar 高度（纯内容区高度，不含底部全面屏安全区，默认取全局基准 TABBAR_HEIGHT = 50px）
    */
@@ -126,7 +126,7 @@ const {
   syncCurIdxByCurrentPage,
   tabbarList
 } = useTabbar();
-/** TabBar 文案的多语言转换 */
+/** TabBar 标签文案 */
 const { formatTabbarText } = useTabbarI18n();
 /** 当前主题颜色令牌 */
 const { activeThemeColor, themeTokens } = useTabbarTheme();

@@ -92,6 +92,7 @@ export default pinia;
 
 // #ifdef VUE3-VAPOR || H5 || WEB || MP
 export * from './vapor/app.uts';
+export * from './vapor/font.uts';
 export * from './vapor/modal.uts';
 export * from './vapor/token.uts';
 export * from './vapor/user.uts';
@@ -99,6 +100,7 @@ export * from './vapor/user.uts';
 
 // #ifndef VUE3-VAPOR || H5 || WEB || MP
 export * from './vdom/app.uts';
+export * from './vdom/font.uts';
 export * from './vdom/modal.uts';
 export * from './vdom/token.uts';
 export * from './vdom/user.uts';

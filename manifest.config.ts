@@ -59,7 +59,6 @@ export default defineManifestConfig({
   // 3. 微信小程序平台配置（可在微信公众平台获取，或通过 VITE_WX_APPID 覆盖）
   'mp-weixin': {
     appid: env.VITE_WX_APPID || 'wx6d379a8c0aff3ea3',
-    darkmode: true,
     optimization: {
       subpackages: true
     },
@@ -70,7 +69,8 @@ export default defineManifestConfig({
       minified: true
     },
     usingComponents: true,
-    mergeVirtualHostAttributes: true
+    mergeVirtualHostAttributes: true,
+    lazyCodeLoading: 'requiredComponents'
   },
 
   // 4. 支付宝小程序平台配置（可在支付宝开放平台获取，或通过 VITE_ALIPAY_APPID 覆盖）
@@ -138,8 +138,13 @@ export default defineManifestConfig({
     router: {
       mode: 'hash',
       base: './'
-    },
-    darkmode: true
+    }
+  },
+  'h5': {
+    router: {
+      mode: 'hash',
+      base: './'
+    }
   },
 
   // 5. 鸿蒙（HarmonyOS）构建与证书签名配置（支持环境变量动态注入与本地默认证书）

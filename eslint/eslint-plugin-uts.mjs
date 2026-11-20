@@ -36,6 +36,33 @@ function getClassValues(node) {
 /** 标准 CSS 英文单词命名颜色集合（uni-app X 原生端与 VDOM 平台建议统一替换为十六进制色值） */
 const CSS_NAMED_COLORS = new Set(Object.keys(colorNames));
 
+/**
+ * 读取 GlobalComponents 中声明的全局组件名。
+ *
+ * easycom / 全局注册组件由构建器自动注入，模板里不会出现 import 语句；
+ * auto-import-component 规则需要显式跳过这些名称，否则会产生「组件尚未导入」的误报。
+ */
+function collectGlobalComponentNames(projectRoot) {
+  const names = new Set();
+  const declarationFile = path.join(projectRoot, 'src/types/components.d.ts');
+  if (!fs.existsSync(declarationFile)) {
+    return names;
+  }
+
+  try {
+    const content = fs.readFileSync(declarationFile, 'utf-8');
+    const entryPattern = /^\s*([A-Za-z_$][\w$]*)\s*:\s*typeof\s+import\([^\n]+\)\['default'\];?/gm;
+    let match = entryPattern.exec(content);
+    while (match != null) {
+      names.add(match[1]);
+      match = entryPattern.exec(content);
+    }
+  }
+  catch {}
+
+  return names;
+}
+
 /** 将 CSS 英文单词命名颜色转换为标准十六进制色值（如 red -> #ff0000） */
 function getHexFromNamedColor(name) {
   if (!name) {
@@ -937,6 +964,10 @@ export const pluginUts = {
         ]);
 
         const projectRoot = process.cwd();
+        // 全局组件（含 easycom 自定义映射）不需要在页面里手动 import
+        for (const componentName of collectGlobalComponentNames(projectRoot)) {
+          defaultIgnore.add(componentName);
+        }
 
         function toPascalCase(str) {
           return str.replace(/(?:^|[-_])(\w)/g, (_, c) => c.toUpperCase());
@@ -1394,7 +1425,9 @@ export const pluginUts = {
         messages: {
           noBlankInTag: '标签内部（标签名与属性、属性与属性之间）禁止多余空行',
           noBlankAfterComment: 'HTML 注释与紧随其后的标签之间不应有多余空行',
-          cleanAttr: '{{attrName}} 属性值应保持单行整洁，禁止在引号内部包含多余换行、连续空行或首尾空格'
+          cleanAttr: '{{attrName}} 属性值应保持单行整洁，禁止在引号内部包含多余换行、连续空行或首尾空格',
+          noIndentTopLevelTag: '顶级块标签 <{{tag}}> 必须顶格书写，禁止多余缩进',
+          cleanStyleIndent: '<style> 样式块内部缩进不规范，已自动统一为 2 空格标准嵌套缩进'
         }
       },
       create(context) {
@@ -1517,6 +1550,89 @@ export const pluginUts = {
                 });
               }
             }
+
+            // 4. 检查并清理 SFC 顶级块标签（<template>, <script>, <style> 等）前导多余缩进空格，强制顶格对齐
+            const templateBody = context.sourceCode.ast?.templateBody;
+            const topTagPattern = /^([ \t]+)(<(?:template|script|style|\/template|\/script|\/style)[\s>])/gm;
+            let topTagMatch = topTagPattern.exec(context.sourceCode.text);
+            while (topTagMatch !== null) {
+              const start = topTagMatch.index;
+              const end = topTagMatch.index + topTagMatch[1].length;
+
+              // 处于顶级 <template> 内部的 <template #xxx> 或条件 template，属于组件插槽或子节点，绝非顶级块，跳过
+              if (templateBody && start > templateBody.range[0] && end < templateBody.range[1]) {
+                topTagMatch = topTagPattern.exec(context.sourceCode.text);
+                continue;
+              }
+
+              const tagName = topTagMatch[2].replace(/[<>/]/g, '').trim().split(/\s+/)[0];
+              const loc = {
+                start: context.sourceCode.getLocFromIndex(start),
+                end: context.sourceCode.getLocFromIndex(end)
+              };
+              context.report({
+                loc,
+                messageId: 'noIndentTopLevelTag',
+                data: { tag: tagName },
+                fix(fixer) {
+                  return fixer.removeRange([start, end]);
+                }
+              });
+              topTagMatch = topTagPattern.exec(context.sourceCode.text);
+            }
+
+            // 5. 检查并清理 <style> 块内部代码的缩进与换行，确保 2 空格嵌套缩进与顶格规范
+            function cleanStyleIndentation(rawCss) {
+              const lines = rawCss.split(/\r?\n/);
+              let depth = 0;
+              const cleaned = lines.map((line) => {
+                const trimmed = line.trim();
+                if (!trimmed) {
+                  return '';
+                }
+
+                let currentDepth = depth;
+                if (trimmed.startsWith('}')) {
+                  currentDepth = Math.max(0, depth - 1);
+                }
+
+                const formatted = '  '.repeat(currentDepth) + trimmed;
+                const opens = (trimmed.match(/\{/g) || []).length;
+                const closes = (trimmed.match(/\}/g) || []).length;
+                depth = Math.max(0, depth + opens - closes);
+
+                return formatted;
+              });
+
+              return `\n${cleaned.join('\n').trim()}\n`;
+            }
+
+            const styleRegex = /<style(?:\s[^>]*)?>([\s\S]*?)<\/style>/gi;
+            let styleMatch = styleRegex.exec(context.sourceCode.text);
+            while (styleMatch !== null) {
+              const fullMatch = styleMatch[0];
+              const styleContent = styleMatch[1];
+              if (styleContent.trim().length > 0) {
+                const cleanedContent = cleanStyleIndentation(styleContent);
+                if (cleanedContent !== styleContent) {
+                  const openTag = fullMatch.slice(0, fullMatch.indexOf('>') + 1);
+                  const contentStart = styleMatch.index + openTag.length;
+                  const contentEnd = styleMatch.index + fullMatch.length - 8;
+                  const loc = {
+                    start: context.sourceCode.getLocFromIndex(contentStart),
+                    end: context.sourceCode.getLocFromIndex(contentEnd)
+                  };
+                  context.report({
+                    loc,
+                    messageId: 'cleanStyleIndent',
+                    fix(fixer) {
+                      return fixer.replaceTextRange([contentStart, contentEnd], cleanedContent);
+                    }
+                  });
+                }
+              }
+              styleMatch = styleRegex.exec(context.sourceCode.text);
+            }
           }
         });
       }
@@ -1605,6 +1721,311 @@ export const pluginUts = {
             checkScope(scopeManager.globalScope);
           }
         };
+      }
+    },
+
+    /** 16. UVUE 模板中严禁直接裸写 prop 名称（规避鸿蒙 ArkTS 作用域解析失败与同名方法冲突） */
+    'uvue-template-no-naked-prop': {
+      meta: {
+        type: 'problem',
+        docs: {
+          description: 'UVUE 模板中严禁直接裸写 prop 名称，鸿蒙 ArkTS 编译时作用域解析失败，必须使用 props.xxx 或收敛为 computed 计算属性'
+        },
+        fixable: 'code',
+        messages: {
+          noNakedProp: '[ArkTS跨端铁律] template 模板中严禁直接裸写 prop 名称 "{{name}}"，鸿蒙端编译时会导致作用域解析失败，请改用 "props.{{name}}" 或收敛为 computed 计算属性'
+        }
+      },
+      create(context) {
+        if (!context.sourceCode.parserServices?.defineTemplateBodyVisitor) {
+          return {};
+        }
+
+        const filename = context.filename || context.getFilename?.() || '';
+        if (!filename.endsWith('.vue') && !filename.endsWith('.uvue')) {
+          return {};
+        }
+
+        const ast = context.sourceCode.ast;
+        if (!ast || !ast.body) {
+          return {};
+        }
+
+        // 1. 提取 defineProps 声明的所有 prop 名称
+        const propNames = new Set();
+        function checkCallExpr(callExpr) {
+          if (!callExpr || callExpr.type !== 'CallExpression')
+            return;
+          const callee = callExpr.callee;
+          if (!callee || callee.type !== 'Identifier' || callee.name !== 'defineProps')
+            return;
+
+          const firstArg = callExpr.arguments?.[0];
+          if (firstArg && firstArg.type === 'ObjectExpression') {
+            for (const prop of firstArg.properties || []) {
+              if (prop.type === 'Property') {
+                if (prop.key?.type === 'Identifier') {
+                  propNames.add(prop.key.name);
+                }
+                else if (prop.key?.type === 'Literal' && typeof prop.key.value === 'string') {
+                  propNames.add(prop.key.value);
+                }
+              }
+            }
+          }
+
+          const typeParams = callExpr.typeParameters || callExpr.typeArguments;
+          if (typeParams && typeParams.params?.[0]?.type === 'TSTypeLiteral') {
+            for (const member of typeParams.params[0].members || []) {
+              if (member.type === 'TSPropertySignature' && member.key?.type === 'Identifier') {
+                propNames.add(member.key.name);
+              }
+            }
+          }
+        }
+
+        for (const stmt of ast.body) {
+          if (stmt.type === 'VariableDeclaration') {
+            for (const decl of stmt.declarations || []) {
+              if (decl.init) {
+                checkCallExpr(decl.init);
+              }
+            }
+          }
+          else if (stmt.type === 'ExpressionStatement') {
+            checkCallExpr(stmt.expression);
+          }
+        }
+
+        if (propNames.size === 0) {
+          return {};
+        }
+
+        // 2. 收集 script setup 中已声明的局部标识符（若开发者已声明 const foo = computed(...)，则 foo 不属于裸 prop）
+        const localDeclaredNames = new Set();
+        for (const stmt of ast.body) {
+          if (stmt.type === 'ImportDeclaration') {
+            for (const spec of stmt.specifiers || []) {
+              if (spec.local?.name)
+                localDeclaredNames.add(spec.local.name);
+            }
+          }
+          else if (stmt.type === 'VariableDeclaration') {
+            for (const decl of stmt.declarations || []) {
+              if (decl.id?.type === 'Identifier') {
+                if (decl.init?.type === 'CallExpression' && decl.init.callee?.name === 'defineProps') {
+                  continue;
+                }
+                localDeclaredNames.add(decl.id.name);
+              }
+              else if (decl.id?.type === 'ObjectPattern') {
+                for (const p of decl.id.properties || []) {
+                  if (p.value?.type === 'Identifier') {
+                    localDeclaredNames.add(p.value.name);
+                  }
+                }
+              }
+            }
+          }
+          else if (stmt.type === 'FunctionDeclaration' && stmt.id?.name) {
+            localDeclaredNames.add(stmt.id.name);
+          }
+          else if (stmt.type === 'ClassDeclaration' && stmt.id?.name) {
+            localDeclaredNames.add(stmt.id.name);
+          }
+          else if (stmt.type === 'TSEnumDeclaration' && stmt.id?.name) {
+            localDeclaredNames.add(stmt.id.name);
+          }
+        }
+
+        // 待检查的裸写 prop 候选：属于 prop 但在 script setup 中未声明同名局部变量
+        const nakedPropNames = new Set([...propNames].filter(name => !localDeclaredNames.has(name)));
+        if (nakedPropNames.size === 0) {
+          return {};
+        }
+
+        // 辅助函数：检查标识符是否在模板局部作用域（v-for / v-slot / 局部形参）中被声明
+        function isShadowedInTemplate(node, name) {
+          let curr = node.parent;
+          while (curr) {
+            if (curr.type === 'VElement') {
+              for (const attr of curr.startTag?.attributes || []) {
+                if (attr.directive) {
+                  const dirName = attr.key?.name?.name || attr.key?.name;
+                  if (dirName === 'for') {
+                    const expr = attr.value?.expression;
+                    if (expr && expr.type === 'VForExpression' && expr.left) {
+                      if (checkPatternContainsName(expr.left, name)) {
+                        return true;
+                      }
+                    }
+                  }
+                  else if (dirName === 'slot') {
+                    const expr = attr.value?.expression;
+                    if (expr && expr.type === 'VSlotScopeExpression' && expr.params) {
+                      for (const param of expr.params) {
+                        if (checkPatternContainsName(param, name)) {
+                          return true;
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            if ((curr.type === 'ArrowFunctionExpression' || curr.type === 'FunctionExpression') && curr.params) {
+              for (const param of curr.params) {
+                if (checkPatternContainsName(param, name)) {
+                  return true;
+                }
+              }
+            }
+            curr = curr.parent;
+          }
+          return false;
+        }
+
+        function checkPatternContainsName(patternNode, name) {
+          if (!patternNode)
+            return false;
+          if (patternNode.type === 'Identifier' && patternNode.name === name)
+            return true;
+          if (patternNode.type === 'ArrayPattern') {
+            for (const elem of patternNode.elements || []) {
+              if (checkPatternContainsName(elem, name))
+                return true;
+            }
+          }
+          if (patternNode.type === 'ObjectPattern') {
+            for (const prop of patternNode.properties || []) {
+              if (prop.value && checkPatternContainsName(prop.value, name))
+                return true;
+            }
+          }
+          return false;
+        }
+
+        return context.sourceCode.parserServices.defineTemplateBodyVisitor({
+          Identifier(node) {
+            if (!nakedPropNames.has(node.name)) {
+              return;
+            }
+            const parent = node.parent;
+            if (!parent)
+              return;
+
+            // 1. 排除作为非计算属性访问：如 props.border, item.border 中的 border
+            if (parent.type === 'MemberExpression' && parent.property === node && !parent.computed) {
+              return;
+            }
+
+            // 2. 排除作为对象的静态 key：如 { border: ... } 中的 key
+            if (parent.type === 'Property' && parent.key === node && !parent.computed && !parent.shorthand) {
+              return;
+            }
+
+            // 3. 排除声明类形参
+            if ((parent.type === 'ArrowFunctionExpression' || parent.type === 'FunctionExpression' || parent.type === 'FunctionDeclaration') && parent.params?.includes(node)) {
+              return;
+            }
+
+            // 4. 检查是否在 template 局部作用域（v-for / v-slot / 箭头函数参数）中被声明
+            if (isShadowedInTemplate(node, node.name)) {
+              return;
+            }
+
+            context.report({
+              node,
+              messageId: 'noNakedProp',
+              data: {
+                name: node.name
+              },
+              fix(fixer) {
+                if (parent.type === 'Property' && parent.shorthand) {
+                  return fixer.replaceText(node, `${node.name}: props.${node.name}`);
+                }
+                return fixer.replaceText(node, `props.${node.name}`);
+              }
+            });
+          }
+        });
+      }
+    },
+
+    /** 17. UVUE 模板条件指令中避免复合逻辑运算（必须收敛为单值计算属性以兼容鸿蒙 ArkTS） */
+    'uvue-template-simple-condition': {
+      meta: {
+        type: 'suggestion',
+        docs: {
+          description: '模板条件指令（v-if / v-else-if / v-show）中严禁使用复合逻辑与/或表达式，在鸿蒙 ArkTS 编译器下会导致 AST 解析与编译报错，必须收敛为单值 computed 计算属性'
+        },
+        messages: {
+          noComplexCondition: '[鸿蒙模板规范] 条件指令 v-{{dir}} 中严禁使用复合逻辑与/或表达式 ("{{expr}}")，在鸿蒙（ArkTS）编译器下会导致解析编译失败，必须收敛为单值计算属性 (computed)'
+        }
+      },
+      create(context) {
+        if (!context.sourceCode.parserServices?.defineTemplateBodyVisitor) {
+          return {};
+        }
+
+        const filename = context.filename || context.getFilename?.() || '';
+        if (!filename.endsWith('.vue') && !filename.endsWith('.uvue')) {
+          return {};
+        }
+
+        function findLogicalExpression(astNode) {
+          if (!astNode || typeof astNode !== 'object')
+            return null;
+          if (astNode.type === 'LogicalExpression' && (astNode.operator === '&&' || astNode.operator === '||')) {
+            return astNode;
+          }
+          for (const key of Object.keys(astNode)) {
+            if (key === 'parent')
+              continue;
+            const child = astNode[key];
+            if (Array.isArray(child)) {
+              for (const item of child) {
+                const found = findLogicalExpression(item);
+                if (found)
+                  return found;
+              }
+            }
+            else if (child && typeof child === 'object' && typeof child.type === 'string') {
+              const found = findLogicalExpression(child);
+              if (found)
+                return found;
+            }
+          }
+          return null;
+        }
+
+        return context.sourceCode.parserServices.defineTemplateBodyVisitor({
+          VAttribute(node) {
+            if (!node.directive || !node.key)
+              return;
+            const dirName = node.key.name?.name || node.key.name;
+            if (dirName !== 'if' && dirName !== 'else-if' && dirName !== 'show') {
+              return;
+            }
+
+            const expr = node.value?.expression;
+            if (!expr)
+              return;
+
+            const logicalNode = findLogicalExpression(expr);
+            if (logicalNode) {
+              const rawExpr = context.sourceCode.getText(expr).trim();
+              context.report({
+                node: logicalNode,
+                messageId: 'noComplexCondition',
+                data: {
+                  dir: dirName,
+                  expr: rawExpr
+                }
+              });
+            }
+          }
+        });
       }
     }
   }

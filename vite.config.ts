@@ -14,6 +14,7 @@ import { visualizer } from 'rollup-plugin-visualizer';
 import uniRootX from './plugins/root-plugin';
 import cleanLoggerPlugin from './plugins/vite-plugin-clean-logger';
 import editorVersionPlugin from './plugins/vite-plugin-editor-version';
+import hbuilderxEasycomPlugin from './plugins/vite-plugin-hbuilderx-easycom';
 import h5OptimizeDepsPlugin from './plugins/vite-plugin-h5-optimize-deps';
 import uniLayoutsPlugin from './plugins/uni-layouts-plugin';
 import tabbarViewsPlugin from './plugins/vite-plugin-tabbar-views';
@@ -21,6 +22,8 @@ import uniPagesPlugin from './plugins/vite-plugin-uni-pages';
 import uniPagesSandboxPlugin from './plugins/vite-plugin-uni-pages-sandbox';
 import uniPagesTabbarPlugin from './plugins/vite-plugin-uni-pages-tabbar';
 import uniPagesRouteTablePlugin from './plugins/vite-plugin-uni-pages-route-table';
+import alipayCustomTabbarPlugin from './plugins/vite-plugin-alipay-tabbar';
+import htmlToUniPlugin from './plugins/vite-plugin-html-to-uni';
 import { execSync } from 'node:child_process';
 import { viteMockServe } from 'vite-plugin-mock';
 import { viteVConsole } from 'vite-plugin-vconsole';
@@ -228,12 +231,19 @@ export default defineConfig({
       // 【分包扫描目录】：分包根目录数组，不能是主包目录的子目录，默认 []
       subPackages: ['src/sub'],
 
+      // 【分包切分模式】：'subdirs'（默认推荐，将 subPackages 下每一个一级子目录自动作为独立分包，彻底避免小程序单包 2MB 限制）| 'root'（将整个目录作为单一分包）
+      subPackageMode: 'subdirs',
+
       // 【排除扫描规则】：Glob 匹配规则数组，匹配到的文件/目录不会被当作页面路由扫描
+      // 只按「代码结构目录」排除。不要按资产目录名（font / img / image / images …）排除：
+      // 扫描本来就只收 .uvue，资产目录里不可能有页面，反而会误伤同名业务目录
+      // （如 src/sub/riceuiBasicDemo/demos/image/image.uvue 会被 `**/image/**/*.*` 连坐掉）。
       exclude: [
         '**/components/**/*.*',
         '**/views/**/*.*',
         '**/common/**/*.*',
-        '**/modules/**/*.*'
+        '**/modules/**/*.*',
+        '**/assets/**/*.*'
       ],
 
       // 【输出文件路径】：生成并同步的 pages.json 相对路径，默认 'pages.json'
@@ -261,12 +271,18 @@ export default defineConfig({
     uniPagesSandboxPlugin(), // 沙盒独立调试模式（VITE_DEV_SANDBOX / definePage({ debug })）
     uniPagesTabbarPlugin(), // TabBar 策略（VITE_TABBAR_MODE 0–4）
     uniPagesRouteTablePlugin(), // 提供 virtual:uni-pages-route-table 虚拟模块（页面路由表数据源）
+    alipayCustomTabbarPlugin(), // 支付宝小程序自定义 TabBar 补丁（消除原生底座闪烁）
+    // HBuilderX 发行小程序时，模板编译器与 Vite 主流程来自两套 @dcloudio 运行时；
+    // 这里把 easycom 注册表补到 HBuilderX 实际使用的 uni-cli-shared 实例，
+    // 避免 uni_modules 组件在发行产物中丢失 usingComponents。
+    hbuilderxEasycomPlugin(),
     // 手动补充 easycom 插件（限制非小程序端生效，含 App 与 Web）
     // 该插件内部名为 uni:app-easycom，负责在 App 蒸汽模式与 Web 端把模板里的 easycom 标签转成静态 import；
     // 小程序端（mp-*）由官方编译器基于 usingComponents 原生处理，挂载该插件会导致组件被转为未知动态组件并报错 resolveDynamicComponent。
     ...(!process.env.UNI_PLATFORM?.startsWith('mp-')
       ? [uniEasycomPlugin({ exclude: UNI_EASYCOM_EXCLUDE })]
       : []),
+    htmlToUniPlugin(),
     uniLayoutsPlugin({
       layoutDir: 'src/layouts',
       layout: 'default'

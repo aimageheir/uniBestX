@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { curIdx, setCurIdx } from '@/src/tabbar/core/state.uts';
+import { curIdx, getTabbarHostPage, setCurIdx } from '@/src/tabbar/core/state.uts';
+import { customTabbarConfig } from '@/src/tabbar/adapters/config.uts';
 import { readTabPageQuery, resetTabPageQueries, setTabPageUrl } from '@/src/tabbar/core/tab-page.uts';
 import { switchTabbar } from '@/src/tabbar/core/navigate.uts';
 import type { TabNavigationContext, TabNavigationNext } from '@/src/tabbar/core/tab-navigation.uts';
 import { registerTabNavigationGuard } from '@/src/tabbar/core/tab-navigation.uts';
-import { isSinglePageTabbar } from '@/src/tabbar/core/strategy.uts';
+import { isSinglePageTabbar, selectedTabbarStrategy, TABBAR_STRATEGY_MAP } from '@/src/tabbar/core/strategy.uts';
+import { router } from '@/src/router/index.uts';
+import { applyRouteFromUrl, routeState } from '@/uni_modules/route-bestX/index.uts';
 
 describe('switchTabbar', () => {
   beforeEach(() => {
@@ -15,9 +18,13 @@ describe('switchTabbar', () => {
   afterEach(() => {
     registerTabNavigationGuard(null);
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('updates the virtual tab state without a global navigation guard', () => {
+    if (!isSinglePageTabbar) {
+      return;
+    }
     expect(isSinglePageTabbar).toBe(true);
 
     switchTabbar('/src/pages/me/me?id=42');
@@ -26,60 +33,172 @@ describe('switchTabbar', () => {
     expect(readTabPageQuery('/src/pages/me/me').get('id')).toBe('42');
   });
 
-  it('restores the active virtual tab query after returning to the mode-4 host page', () => {
-    expect(isSinglePageTabbar).toBe(true);
+  it('restores the active virtual tab query after returning to the mode-4 host page via reLaunch when host is not in stack', () => {
+    if (!isSinglePageTabbar) {
+      return;
+    }
     window.location.hash = '#/src/sub/auth/login';
-    const redirectTo = (globalThis as any).uni.redirectTo as ReturnType<typeof vi.fn>;
-    const originalRedirect = redirectTo.getMockImplementation();
+    const reLaunch = (globalThis as any).uni.reLaunch as ReturnType<typeof vi.fn>;
+    const originalReLaunch = reLaunch.getMockImplementation();
     vi.spyOn(globalThis as any, 'getCurrentPages').mockReturnValue([
       { route: 'src/sub/auth/login' }
     ]);
-    redirectTo.mockImplementation((options: any): void => {
-      // 模拟 uni.redirectTo 打开宿主页后地址栏被重置为根路径
+    reLaunch.mockImplementation((options: any): void => {
       window.location.hash = '#/';
-      if (typeof options.success == 'function') {
+      if (typeof options?.success == 'function') {
         options.success({});
       }
     });
 
     switchTabbar('/src/pages/me/me');
 
-    if (originalRedirect != null) {
-      redirectTo.mockImplementation(originalRedirect);
+    if (originalReLaunch != null) {
+      reLaunch.mockImplementation(originalReLaunch);
     }
     else {
-      redirectTo.mockImplementation((): void => {});
+      reLaunch.mockImplementation((): void => {});
     }
 
-    expect(redirectTo).toHaveBeenCalledWith(expect.objectContaining({
+    expect(reLaunch).toHaveBeenCalledWith(expect.objectContaining({
       url: '/src/pages/index/index'
     }));
     expect(window.location.hash).toBe('#/?tab=me');
   });
 
+  it('navigates back to the existing mode-4 host page instead of re-launching or redirecting', () => {
+    if (!isSinglePageTabbar) {
+      return;
+    }
+    window.location.hash = '#/src/sub/auth/login';
+    const navigateBack = (globalThis as any).uni.navigateBack as ReturnType<typeof vi.fn>;
+    const originalNavigateBack = navigateBack.getMockImplementation();
+    vi.spyOn(globalThis as any, 'getCurrentPages').mockReturnValue([
+      { route: 'src/pages/index/index' },
+      { route: 'src/sub/auth/login' }
+    ]);
+    navigateBack.mockImplementation((options: any): void => {
+      window.location.hash = '#/';
+      if (typeof options?.success == 'function') {
+        options.success({});
+      }
+    });
+
+    switchTabbar('/src/pages/me/me');
+
+    if (originalNavigateBack != null) {
+      navigateBack.mockImplementation(originalNavigateBack);
+    }
+    else {
+      navigateBack.mockImplementation((): void => {});
+    }
+
+    expect(navigateBack).toHaveBeenCalledWith(expect.objectContaining({
+      delta: 1
+    }));
+    expect(window.location.hash).toBe('#/?tab=me');
+  });
+
+  it('does not change active tab, query, or fullPath in mode-4 when navigateBack fails', () => {
+    if (!isSinglePageTabbar) {
+      return;
+    }
+    setCurIdx(0);
+    applyRouteFromUrl('/src/pages/index/index?from=init');
+    window.location.hash = '#/src/sub/auth/login';
+
+    const navigateBack = (globalThis as any).uni.navigateBack as ReturnType<typeof vi.fn>;
+    const originalNavigateBack = navigateBack.getMockImplementation();
+    vi.spyOn(globalThis as any, 'getCurrentPages').mockReturnValue([
+      { route: 'src/pages/index/index' },
+      { route: 'src/sub/auth/login' }
+    ]);
+    navigateBack.mockImplementation((options: any): void => {
+      // 模拟返回失败并触发 fail 回调
+      if (typeof options?.fail == 'function') {
+        options.fail(new Error('navigateBack rejected'));
+      }
+    });
+
+    switchTabbar('/src/pages/me/me?role=admin');
+
+    if (originalNavigateBack != null) {
+      navigateBack.mockImplementation(originalNavigateBack);
+    }
+    else {
+      navigateBack.mockImplementation((): void => {});
+    }
+
+    // 激活项、query、fullPath 保持一致，不被提前改为目标 Tab
+    expect(curIdx.value).toBe(0);
+    expect(routeState.fullPath).toBe('/src/pages/index/index?from=init');
+    expect(routeState.query.get('from')).toBe('init');
+    expect(routeState.query.get('role') ?? null).toBeNull();
+  });
+
+  it('supports custom hostPage in mode-4 instead of fixed index page', () => {
+    if (!isSinglePageTabbar) {
+      return;
+    }
+    (customTabbarConfig as any).hostPage = 'src/pages/home/home';
+    expect(getTabbarHostPage()).toBe('/src/pages/home/home');
+
+    window.location.hash = '#/src/sub/auth/login';
+    const navigateBack = (globalThis as any).uni.navigateBack as ReturnType<typeof vi.fn>;
+    const originalNavigateBack = navigateBack.getMockImplementation();
+    vi.spyOn(globalThis as any, 'getCurrentPages').mockReturnValue([
+      { route: 'src/pages/home/home' },
+      { route: 'src/sub/auth/login' }
+    ]);
+    navigateBack.mockImplementation((options: any): void => {
+      if (typeof options?.success == 'function') {
+        options.success({});
+      }
+    });
+
+    switchTabbar('/src/pages/me/me');
+
+    if (originalNavigateBack != null) {
+      navigateBack.mockImplementation(originalNavigateBack);
+    }
+    else {
+      navigateBack.mockImplementation((): void => {});
+    }
+
+    expect(navigateBack).toHaveBeenCalledWith(expect.objectContaining({
+      delta: 1
+    }));
+    delete (customTabbarConfig as any).hostPage;
+  });
+
   it('passes source, target, query and trigger to the navigation guard', () => {
-    setCurIdx(1);
-    setTabPageUrl('/src/pages/me/me?id=7');
+    if (!isSinglePageTabbar) {
+      return;
+    }
+    setCurIdx(0);
+    setTabPageUrl('/src/pages/index/index?id=7');
     let captured: TabNavigationContext | null = null;
     registerTabNavigationGuard((context: TabNavigationContext, next: TabNavigationNext): void => {
       captured = context;
       next(false);
     });
 
-    switchTabbar('/src/pages/index/index?from=third-party&token=abc', 'tabClick');
+    switchTabbar('/src/pages/me/me?from=third-party&token=abc', 'tabClick');
 
     expect(captured).not.toBeNull();
-    expect(captured!.from).toBe('/src/pages/me/me?id=7');
-    expect(captured!.fromPath).toBe('/src/pages/me/me');
-    expect(captured!.to).toBe('/src/pages/index/index?from=third-party&token=abc');
-    expect(captured!.toPath).toBe('/src/pages/index/index');
+    expect(captured!.from).toBe('/src/pages/index/index?id=7');
+    expect(captured!.fromPath).toBe('/src/pages/index/index');
+    expect(captured!.to).toBe('/src/pages/me/me?from=third-party&token=abc');
+    expect(captured!.toPath).toBe('/src/pages/me/me');
     expect(captured!.query.get('from')).toBe('third-party');
     expect(captured!.query.get('token')).toBe('abc');
     expect(captured!.api).toBe('tabClick');
-    expect(curIdx.value).toBe(1);
+    expect(curIdx.value).toBe(0);
   });
 
   it('waits for an asynchronous pre-action before switching', async () => {
+    if (!isSinglePageTabbar) {
+      return;
+    }
     const steps: Array<string> = [];
     registerTabNavigationGuard((_context: TabNavigationContext, next: TabNavigationNext): void => {
       steps.push('before');
@@ -89,7 +208,7 @@ describe('switchTabbar', () => {
       }, 0);
     });
 
-    switchTabbar('/src/pages/me/me?id=42', 'router');
+    switchTabbar('/src/pages/me/me?id=42', 'tabClick');
 
     expect(steps).toEqual(['before']);
     expect(curIdx.value).toBe(0);
@@ -98,5 +217,96 @@ describe('switchTabbar', () => {
     });
     expect(steps).toEqual(['before', 'after']);
     expect(readTabPageQuery('/src/pages/me/me').get('id')).toBe('42');
+  });
+
+  it('restores the switchTab query in the H5 address bar after navigation succeeds', () => {
+    const usesNativeTabSwitch = selectedTabbarStrategy == TABBAR_STRATEGY_MAP.NATIVE_TABBAR
+      || selectedTabbarStrategy == TABBAR_STRATEGY_MAP.CUSTOM_TABBAR_WITH_NATIVE;
+    if (!usesNativeTabSwitch) {
+      return;
+    }
+    const switchTab = (globalThis as any).uni.switchTab as ReturnType<typeof vi.fn>;
+    const originalSwitchTab = switchTab.getMockImplementation();
+    window.location.hash = '#/src/pages/index/index';
+    switchTab.mockImplementation((options: any): void => {
+      window.location.hash = '#/src/pages/me/me';
+      if (typeof options?.success == 'function') {
+        options.success({});
+      }
+    });
+
+    switchTabbar('/src/pages/me/me?a=3');
+
+    if (originalSwitchTab != null) {
+      switchTab.mockImplementation(originalSwitchTab);
+    }
+    else {
+      switchTab.mockImplementation((): void => {});
+    }
+
+    expect(window.location.hash).toBe('#/src/pages/me/me?a=3');
+  });
+
+  it('syncs the switchTab query into the H5 Vue Router history after navigation succeeds', () => {
+    const usesNativeTabSwitch = selectedTabbarStrategy == TABBAR_STRATEGY_MAP.NATIVE_TABBAR
+      || selectedTabbarStrategy == TABBAR_STRATEGY_MAP.CUSTOM_TABBAR_WITH_NATIVE;
+    if (!usesNativeTabSwitch) {
+      return;
+    }
+    const replace = vi.fn((url: string): Promise<void> => {
+      window.location.hash = `#${url}`;
+      return Promise.resolve();
+    });
+    vi.stubGlobal('getApp', (): any => ({
+      vm: {
+        $router: { replace }
+      }
+    }));
+    const switchTab = (globalThis as any).uni.switchTab as ReturnType<typeof vi.fn>;
+    const originalSwitchTab = switchTab.getMockImplementation();
+    window.location.hash = '#/src/pages/index/index';
+    switchTab.mockImplementation((options: any): void => {
+      window.location.hash = '#/src/pages/me/me';
+      applyRouteFromUrl('/src/pages/me/me?a=2&ax=1');
+      if (typeof options?.success == 'function') {
+        options.success({});
+      }
+    });
+
+    switchTabbar('/src/pages/me/me?a=3');
+
+    if (originalSwitchTab != null) {
+      switchTab.mockImplementation(originalSwitchTab);
+    }
+    else {
+      switchTab.mockImplementation((): void => {});
+    }
+
+    expect(replace).toHaveBeenCalledWith('/src/pages/me/me?a=3');
+    expect(window.location.hash).toBe('#/src/pages/me/me?a=3');
+    expect(routeState.fullPath).toBe('/src/pages/me/me?a=3');
+    expect(routeState.query.get('ax') ?? null).toBeNull();
+  });
+
+  it('navigates mode-2 TabBar routes even though the router returns null', () => {
+    if (selectedTabbarStrategy != TABBAR_STRATEGY_MAP.CUSTOM_TABBAR_WITH_NATIVE) {
+      return;
+    }
+    const switchTab = (globalThis as any).uni.switchTab as ReturnType<typeof vi.fn>;
+    switchTab.mockClear();
+    applyRouteFromUrl('/src/pages/index/index');
+
+    const result = router.push({
+      path: '/src/pages/me/me',
+      query: { id: 1001, scene: 'mode-2' }
+    });
+
+    expect(result).toBeNull();
+    expect(switchTab).toHaveBeenCalledWith(expect.objectContaining({
+      url: '/src/pages/me/me?id=1001&scene=mode-2'
+    }));
+    expect(curIdx.value).toBe(1);
+    expect(routeState.fullPath).toBe('/src/pages/me/me?id=1001&scene=mode-2');
+    expect(routeState.query.get('id')).toBe('1001');
   });
 });

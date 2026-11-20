@@ -10,11 +10,11 @@ hero:
     alt: unibestX Logo
   actions:
     - theme: brand
-      text: 快速上手
-      link: /guide/getting-started
+      text: 阅读文档
+      link: /guide/introduction
     - theme: alt
-      text: 官方文档
-      link: https://uniapp.dcloud.net.cn/uni-app-x/
+      text: 快速开始
+      link: /guide/getting-started
     - theme: alt
       text: 在线体验
       link: https://aimageheir.github.io/uniBestX/
@@ -27,7 +27,7 @@ features:
   - title: 深度定制的 z-paging-x
     details: 针对 uni-app X 深度适配定制的分页组件，支持嵌套手势、下拉刷新与触底加载等复杂交互。
   - title: 丰富的内置功能
-    details: 开箱即用的状态管理 (Pinia 持久化)、i18n 多语言、路由拦截守卫、请求封装以及灵活的动态主题切换功能。
+    details: 开箱即用的状态管理 (Pinia 持久化)、路由拦截守卫、请求封装和 TabBar。
 ---
 
 <div align="center" style="margin-top: 40px; margin-bottom: 20px;">
