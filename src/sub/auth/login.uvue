@@ -1,17 +1,3 @@
-<template>
-  <view class="flex-1 p-[30px] items-center justify-center">
-    <view class="mb-[30px]">
-      <text class="text-[20px] font-bold text-[#1e293b]">登录页</text>
-    </view>
-    <view
-      class="w-[200px] h-[44px] rounded-[8px] bg-[#3b82f6] flex flex-row items-center justify-center"
-      @click="doLogin"
-    >
-      <text class="text-[#ffffff] text-[14px] font-bold">点击登录</text>
-    </view>
-  </view>
-</template>
-
 <script setup lang="uts">
 import type { IDoubleTokenRes, IUserInfo } from '@/src/store/index.uts';
 import { useTokenStore, useUserStore } from '@/src/store/index.uts';
@@ -19,9 +5,11 @@ import { isPageTabbar, switchTabbar } from '@/src/tabbar/index.uts';
 import type { AuthUserInfo, LoginResult } from '@/src/api/auth/auth.uts';
 import { useRoute, useRouter } from '@/uni_modules/route-bestX/index.uts';
 import { DEFAULT_HOME_PAGE } from '@/src/router/config.uts';
+import { useToast } from '@/src/components/AppToast/useToast.uts';
 
 const router = useRouter();
 const route = useRoute();
+const toast = useToast();
 const tokenStore = useTokenStore();
 const userStore = useUserStore();
 
@@ -97,10 +85,7 @@ function onLoginSuccess(res: LoginResult) {
     avatar: res.userInfo.avatar,
     permissions: res.userInfo.permissions
   } as IUserInfo);
-  uni.showToast({
-    title: '登录成功',
-    icon: 'success'
-  });
+  toast.success('登录成功');
   setTimeout(() => {
     navigateToTarget();
   }, 800);
@@ -131,3 +116,17 @@ function doLogin() {
   onLoginSuccess(mockRes);
 }
 </script>
+
+<template>
+  <view class="flex-1 p-[30px] items-center justify-center">
+    <view class="mb-[30px]">
+      <text class="text-[20px] font-bold text-[#1e293b]">登录页</text>
+    </view>
+    <view
+      class="w-[200px] h-[44px] rounded-[8px] bg-[#3b82f6] flex flex-row items-center justify-center"
+      @click="doLogin"
+    >
+      <text class="text-[#ffffff] text-[14px] font-bold">点击登录</text>
+    </view>
+  </view>
+</template>

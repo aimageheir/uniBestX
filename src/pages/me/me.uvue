@@ -1,4 +1,141 @@
-<template>
+<script setup lang="uts">
+import { computed, onMounted, ref } from 'vue';
+import type { ComponentPublicInstance } from 'vue';
+import { useAppRoot } from '@/src/hooks/useAppRoot.uts';
+import { useToast } from '@/src/components/AppToast/useToast.uts';
+import { useTokenStore, useUserStore } from '@/src/store/index.uts';
+import { LOGIN_PAGE } from '@/src/utils/auth/toLoginPage.uts';
+import { curIdx, resolveTabIndexByKey, useTabPage, useTabPageShell } from '@/src/tabbar/index.uts';
+import { onNavbarPullDownRefresh, stopNavbarPullDownRefresh } from '@/src/layouts/navbar/utils/index.uts';
+import { useRouter } from '@/uni_modules/route-bestX/index.uts';
+
+definePage({
+  debug: false,
+  layout: 'navbar',
+  showBack: false,
+  enablePullDownRefresh: true,
+  hideStatusBar: false,
+  hideNavbar: false,
+  style: {
+    navigationBarTitleText: '我的',
+    navigationStyle: 'custom'
+  }
+});
+
+// 页面文件同时可作为模式 4 的 Tab 子页使用：嵌套时由 useTabPage() 接管页面生命周期
+useTabPageShell('me');
+
+const {
+  onLoad: onMeLoad,
+  onShow: onMeShow,
+  onHide: onMeHide
+} = useTabPage();
+
+const router = useRouter();
+const toast = useToast();
+
+// 监听 navbar 自定义下拉刷新事件（在 enablePullDownRefresh: true 且处于当前 Tab 时生效）
+onNavbarPullDownRefresh(() => {
+  // 所有已挂载 Tab 都会收到全局刷新事件，只处理当前激活的「我的」页
+  if (curIdx.value != resolveTabIndexByKey('me')) {
+    return;
+  }
+  console.log('我的页面刷新中...');
+  setTimeout(() => {
+    stopNavbarPullDownRefresh();
+    // 异步完成时再次门控：刷新期间若已切走则忽略后续业务逻辑
+    if (curIdx.value != resolveTabIndexByKey('me')) {
+      return;
+    }
+    toast.success('我的页面刷新成功');
+    console.log('我的页面刷新成功');
+  }, 1000);
+});
+
+// 与普通页面一致的首次进入 / 显示 / 隐藏生命周期
+/** 方式 1：公共能力 Hook（推荐：在 setup / onLoad 期间即可同步获取公共实例方法、对象与属性，无需等待挂载） */
+const appRoot = useAppRoot();
+
+/** 方式 2：模板 Ref（需配合 template 声明 root="appRootRef"，在 onMounted 挂载完成后即可获取） */
+const appRootRef = ref<ComponentPublicInstance | null>(null);
+
+onMeLoad(() => {
+  // 💡 模式4的映射关系中，/me.uvue 映射到的实际页面路由是/tab/index，这是因为tabbar/index.uts中定义了映射关系
+  // 💡 模式4 useRoute 获取的还是index的
+  // 🔔 模式4，tabbar切换时，不会走beforeEach，因为是index，是根容器, 如需拦截请自行处理src/tabbar/adapters/tab-navigation.uts，一般业务用不动，无需修改
+  console.log('onMeLoad', '我的 Tab 加载了👋');
+  console.log(' - 通过 useAppRoot() 同步获取公共实例能力 (onLoad 无需等待挂载):', appRoot);
+  console.log(' - 模板 ref 在 onLoad 阶段尚未 Mount (此时为 null):', appRootRef.value);
+});
+
+onMounted(() => {
+  console.log('onMounted', '我的 Tab 挂载完成🎉');
+  console.log(' - 此时通过 appRootRef.value 访问 AppRoot 实例:', appRootRef.value);
+});
+
+onMeShow(() => {
+  console.log('onMeShow', '我的 Tab 显示了👀');
+});
+
+onMeHide(() => {
+  stopNavbarPullDownRefresh();
+  console.log('onMeHide', '我的 Tab 隐藏了👉');
+});
+
+const userStore = useUserStore();
+const tokenStore = useTokenStore();
+
+/** 登录成功后回跳的「我的」页面路由 */
+const ME_PAGE_PATH: string = '/src/pages/me/me';
+
+// 计算头像
+const avatarUrl = computed((): string => {
+  if (userStore.state.userInfo.avatar.length > 0) {
+    return userStore.state.userInfo.avatar;
+  }
+  return '/static/logo.png';
+});
+
+// 序列化用户信息为 JSON
+const userInfoJson = computed((): string => {
+  const info = {
+    userId: userStore.state.userInfo.userId,
+    username: userStore.state.userInfo.username,
+    nickname: userStore.state.userInfo.nickname,
+    avatar: userStore.state.userInfo.avatar,
+    permissions: userStore.state.userInfo.permissions
+  };
+  return JSON.stringify(info, null, 2);
+});
+
+// 登录
+function handleLogin(): void {
+  // 模式 4 的真实页面栈只有宿主首页，登录成功后依靠 redirect 恢复来源 Tab。
+  router.push({
+    path: LOGIN_PAGE,
+    query: { redirect: ME_PAGE_PATH }
+  });
+}
+
+// 退出登录
+function handleLogout(): void {
+  uni.showModal({
+    title: '提示',
+    content: '确定要退出登录吗？',
+    cancelText: '取消',
+    confirmText: '确定',
+    success: (res) => {
+      if (res.confirm) {
+        tokenStore.clearToken();
+        userStore.clearUserInfo();
+        toast.success('退出登录成功');
+      }
+    }
+  });
+}
+</script>
+
+<template root="appRootRef">
   <view class="flex flex-col items-center px-[16px] pt-[8px]">
     <!-- 头部卡片：用户头像及状态 -->
     <view class="w-full bg-white rounded-[12px] px-[20px] py-[20px] mb-[16px] flex flex-col items-center">
@@ -41,134 +178,5 @@
     </view>
   </view>
 </template>
-
-<script setup lang="uts">
-import { computed } from 'vue';
-import { useTokenStore, useUserStore } from '@/src/store/index.uts';
-import { LOGIN_PAGE } from '@/src/utils/auth/toLoginPage.uts';
-import { curIdx, resolveTabIndexByKey, switchTabbar, useTabPage, useTabPageShell } from '@/src/tabbar/index.uts';
-import { onNavbarPullDownRefresh, stopNavbarPullDownRefresh } from '@/src/layouts/navbar/utils/index.uts';
-import { useRouter } from '@/uni_modules/route-bestX/index.uts';
-
-definePage({
-  debug: false,
-  layout: 'navbar',
-  showBack: false,
-  enablePullDownRefresh: true,
-  hideStatusBar: false,
-  hideNavbar: false,
-  style: {
-    navigationBarTitleText: '我的',
-    navigationStyle: 'custom'
-  }
-});
-
-// 页面文件同时可作为模式 4 的 Tab 子页使用：嵌套时由 useTabPage() 接管页面生命周期
-useTabPageShell('me');
-
-const {
-  route: meRoute,
-  onLoad: onMeLoad,
-  onShow: onMeShow,
-  onHide: onMeHide
-} = useTabPage();
-
-const router = useRouter();
-
-// 监听 navbar 自定义下拉刷新事件（在 enablePullDownRefresh: true 且处于当前 Tab 时生效）
-onNavbarPullDownRefresh(() => {
-  // 所有已挂载 Tab 都会收到全局刷新事件，只处理当前激活的「我的」页
-  if (curIdx.value != resolveTabIndexByKey('me')) {
-    return;
-  }
-  console.log('我的页面刷新中...');
-  setTimeout(() => {
-    stopNavbarPullDownRefresh();
-    // 异步完成时再次门控：刷新期间若已切走则忽略后续业务逻辑
-    if (curIdx.value != resolveTabIndexByKey('me')) {
-      return;
-    }
-    console.log('我的页面刷新成功');
-  }, 1000);
-});
-
-// 与普通页面一致的首次进入 / 显示 / 隐藏生命周期
-onMeLoad(() => {
-  // 💡 模式4的映射关系中，/me.uvue 映射到的实际页面路由是/tab/index，这是因为tabbar/index.uts中定义了映射关系
-  // 💡 模式4 useRoute 获取的还是index的
-  // 🔔 模式4，tabbar切换时，不会走beforeEach，因为是index，是根容器, 如需拦截请自行处理src/tabbar/adapters/tab-navigation.uts，一般业务用不动，无需修改
-  console.log('我的页面路径', meRoute.value.fullPath);
-  console.log('onMeLoad', '我的 Tab 挂载了👋');
-});
-
-onMeShow(() => {
-  console.log('onMeShow', '我的 Tab 显示了👀');
-});
-
-onMeHide(() => {
-  stopNavbarPullDownRefresh();
-  console.log('onMeHide', '我的 Tab 隐藏了👉');
-});
-
-const userStore = useUserStore();
-const tokenStore = useTokenStore();
-
-/** 本视图所属的「我的」页面路由：退出登录后固定回到此页（该页无需登录，未登录态自身渲染） */
-const ME_PAGE_PATH: string = '/src/pages/me/me';
-
-// 计算头像
-const avatarUrl = computed((): string => {
-  if (userStore.state.userInfo.avatar.length > 0) {
-    return userStore.state.userInfo.avatar;
-  }
-  return '/static/logo.png';
-});
-
-// 序列化用户信息为 JSON
-const userInfoJson = computed((): string => {
-  const info = {
-    userId: userStore.state.userInfo.userId,
-    username: userStore.state.userInfo.username,
-    nickname: userStore.state.userInfo.nickname,
-    avatar: userStore.state.userInfo.avatar,
-    permissions: userStore.state.userInfo.permissions
-  };
-  return JSON.stringify(info, null, 2);
-});
-
-// 登录
-function handleLogin(): void {
-  // 模式 4 的真实页面栈只有宿主首页，登录成功后必须依靠 redirect 恢复来源虚拟 Tab。
-  router.push({
-    path: LOGIN_PAGE,
-    query: { redirect: meRoute.value.fullPath != '' ? meRoute.value.fullPath : ME_PAGE_PATH }
-  });
-}
-
-// 退出登录
-function handleLogout() {
-  uni.showModal({
-    title: '提示',
-    content: '确定要退出登录吗？',
-    cancelText: '取消',
-    confirmText: '确定',
-    success: (res) => {
-      if (res.confirm) {
-        tokenStore.clearToken();
-        userStore.clearUserInfo();
-        uni.showToast({
-          title: '退出登录成功',
-          icon: 'success'
-        });
-        // 退出后留在「我的」页面（me 页无需登录，未登录态自身渲染）
-        // 统一走 switchTabbar 回到本页：mode 4 只切激活索引不跳路由，mode 0-3 按各自策略 switchTab / redirectTo
-        setTimeout(() => {
-          switchTabbar(ME_PAGE_PATH);
-        }, 0);
-      }
-    }
-  });
-}
-</script>
 
 <style scoped lang="scss"></style>
