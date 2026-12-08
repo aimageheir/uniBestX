@@ -1,9 +1,9 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed, ref } from 'vue';
-import { FOO_UPLOAD_PATH, uploadFooFileApi } from '@/src/api/example.uts';
+import { FOO_UPLOAD_PATH, uploadFooFileApi } from '@/src/api/example.ts';
 import { useMutation } from '@/uni_modules/request-bestX/index.uts';
 import type { MutationOptions } from '@/uni_modules/request-bestX/index.uts';
-import { toastSuccess } from '@/src/utils/toast/index.uts';
+import { toastSuccess } from '@/src/utils/toast/index.ts';
 
 /** 上传目标地址（默认免费图床 tmpfiles.org，配置了 .env 后自动改用真实 OSS） */
 const uploadPath = ref<string>(FOO_UPLOAD_PATH);

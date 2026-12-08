@@ -80,11 +80,11 @@ function fileExists(relativePath) {
 
 // ==================== 检查项 ====================
 
-// 已知在 uni-app X 中隐式使用的依赖白名单（depcheck 无法扫描 .uvue / .uts 文件引用）
+// 已知在 uni-app X 中隐式使用的依赖白名单（depcheck 无法扫描 .uvue / .ts 文件引用）
 const DEPCHECK_IGNORE_DEPS = new Set([
   '@dcloudio/uni-app', // uni-app X 核心框架 (页面 / 组件 / API 全隐式依赖)
   '@dcloudio/uni-components', // uni-app X 内置组件库 (view/text/scroll-view 等)
-  'crypto-js', // src/ 中 .uts 文件加密调用（depcheck 不扫描 .uts）
+  'crypto-js', // src/ 中 .ts 文件加密调用（depcheck 不扫描 .ts）
   'minimatch', // plugins/ 中内部引用
   'json5' // plugins/ 中配置解析引用
 ]);
@@ -150,8 +150,8 @@ async function checkDependencies() {
   const missingKeys = Object.keys(missingDeps).filter(d =>
     !d.startsWith('virtual:') // Vite 虚拟模块由插件注入，不是 npm 依赖
     && d !== '@vitejs/plugin-vue' // vitest.config.ts 引用，由 @dcloudio 隐式提供
-    && d !== 'color-name' // eslint-plugin-uts.mjs 编译产物中内联引用
-    && d !== 'postcss' // eslint-plugin-uts.mjs 编译产物中内联引用
+    && d !== 'color-name' // eslint-plugin-uniapp-x.mjs 编译产物中内联引用
+    && d !== 'postcss' // eslint-plugin-uniapp-x.mjs 编译产物中内联引用
   );
   if (missingKeys.length > 0) {
     fail(`发现 ${missingKeys.length} 个缺失依赖`, missingKeys.map(k => `${k} → ${missingDeps[k].join(', ')}`).join('\n      '));
@@ -290,12 +290,12 @@ function checkConfigIntegrity() {
     ['.env.development', '开发环境变量'],
     ['.env.production', '生产环境变量'],
     ['.env.test', '测试环境变量'],
-    ['main.uts', '应用入口文件'],
+    ['main.ts', '应用入口文件'],
     ['App.uvue', '应用根组件'],
     ['index.html', 'H5 入口模板'],
     ['uni.scss', 'SCSS 全局变量'],
     ['main.css', 'Tailwind CSS 入口'],
-    ['src/tabbar/config.uts', 'TabBar 配置文件']
+    ['src/tabbar/config.ts', 'TabBar 配置文件']
   ];
 
   let missingCount = 0;

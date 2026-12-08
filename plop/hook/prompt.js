@@ -83,9 +83,9 @@ export default {
       name: 'hookType',
       message: '请选择 Hook 类型（严格遵循词根语义化）：',
       choices: [
-        { name: 'API 查询 Hook (use<Entity>Query.uts) —— 封装 useQuery 数据拉取、缓存与重拉（推荐）', value: 'query' },
-        { name: 'API 变更 Hook (use<Action><Entity>Mutation.uts) —— 封装 useMutation 写入与缓存失效', value: 'mutation' },
-        { name: '普通前端 Hook (use<Name>.uts) —— 纯 UI / 表单 / 交互逻辑，不调网络接口', value: 'normal' }
+        { name: 'API 查询 Hook (use<Entity>Query.ts) —— 封装 useQuery 数据拉取、缓存与重拉（推荐）', value: 'query' },
+        { name: 'API 变更 Hook (use<Action><Entity>Mutation.ts) —— 封装 useMutation 写入与缓存失效', value: 'mutation' },
+        { name: '普通前端 Hook (use<Name>.ts) —— 纯 UI / 表单 / 交互逻辑，不调网络接口', value: 'normal' }
       ],
       default: 'query'
     },
@@ -226,15 +226,15 @@ export default {
     }
 
     const templateMap = {
-      query: 'plop/hook/queryHook.uts.hbs',
-      mutation: 'plop/hook/mutationHook.uts.hbs',
-      normal: 'plop/hook/normalHook.uts.hbs'
+      query: 'plop/hook/queryHook.ts.hbs',
+      mutation: 'plop/hook/mutationHook.ts.hbs',
+      normal: 'plop/hook/normalHook.ts.hbs'
     };
 
     return [
       {
         type: 'add',
-        path: `${targetDir}/${hookName}.uts`,
+        path: `${targetDir}/${hookName}.ts`,
         templateFile: templateMap[data.hookType]
       }
     ];

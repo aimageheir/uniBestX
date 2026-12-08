@@ -1,5 +1,5 @@
 import uniHelper from '@uni-helper/eslint-config';
-import { pluginUts } from './eslint/eslint-plugin-uts.mjs';
+import { pluginUts as pluginUniAppX } from './eslint/eslint-plugin-uniapp-x.mjs';
 
 const composer = uniHelper({
   // 关闭「编辑器模式」：@antfu/eslint-config 检测到 VSCODE_PID/VSCODE_CWD 时，
@@ -283,7 +283,7 @@ configs.push({
     '**/unpackage/**'
   ],
   plugins: {
-    uts: pluginUts
+    uniappx: pluginUniAppX
   },
   rules: {
     // e18e 的 `if (x == null) x = y` → `x ??= y` 建议在 UTS 侧不采纳：
@@ -294,36 +294,36 @@ configs.push({
     'e18e/prefer-nullish-coalescing': 'off',
 
     // UTS 强类型系统与原生规范（仅作用于 .uts 与 .uvue）
-    'uts/no-interface': 'error',
-    'uts/no-undefined': 'error',
-    'uts/no-map-keys-call': 'error',
-    'uts/no-exported-object-functions': 'error',
-    'uts/prefer-double-equals': 'off',
+    'uniappx/no-interface': 'error',
+    'uniappx/no-undefined': 'error',
+    'uniappx/no-map-keys-call': 'error',
+    'uniappx/no-exported-object-functions': 'error',
+    'uniappx/prefer-double-equals': 'off',
 
-    // UVUE 模板平台规范校验（Vapor 模式优先，提示 VDOM 兼容性差异）
-    'uts/uvue-no-view-text-color': 'warn',
-    'uts/uvue-no-view-font-style': 'warn',
-    'uts/uvue-no-button-flex': 'warn',
-    'uts/uvue-no-gap-and-space': 'warn',
-    'uts/uvue-no-font-mono': 'warn',
-    'uts/uvue-no-items-baseline': 'warn',
-    'uts/uvue-prefer-hex-color': 'warn',
-    'uts/uvue-no-important-modifier': 'error',
+    // UVUE 模板平台规范校验
+    'uniappx/uvue-no-view-text-color': 'warn',
+    'uniappx/uvue-no-view-font-style': 'warn',
+    'uniappx/uvue-no-button-flex': 'warn',
+    'uniappx/uvue-no-gap-and-space': 'warn',
+    'uniappx/uvue-no-font-mono': 'warn',
+    'uniappx/uvue-no-items-baseline': 'warn',
+    'uniappx/uvue-prefer-hex-color': 'warn',
+    'uniappx/uvue-no-important-modifier': 'error',
     // 启用 UVUE/Vue 模板未导入组件检测与一键快速修复导入（Code Action 自动导入）
-    'uts/auto-import-component': 'warn',
+    'uniappx/auto-import-component': 'warn',
     // 启用未定义符号/函数/类型检测与一键快速修复导入（Code Action 自动导入函数与变量）。
     // 等级定为 warn：框架原生类型（如文件系统 RmDirOptions / WriteFileOptions 等）只存在于
     // HBuilderX 内置 dts，ESLint 作用域解析不到，属「类型没有 / 类型不对」的正常提示，
     // 只需黄色警告，不应中断 CI（warn 仍会产出报告，快速修复 Code Action 不受等级影响）。
-    'uts/auto-import-symbol': 'warn',
+    'uniappx/auto-import-symbol': 'warn',
     // 启用 UVUE/Vue 模板静态 class 属性与标签内部多余换行、连续空行与首尾空格自动收敛清理
-    'uts/uvue-clean-template-whitespace': 'error',
+    'uniappx/uvue-clean-template-whitespace': 'error',
     // 禁止在 definePage 宏内引用外部声明的变量或函数（避免编译期执行宏报 ReferenceError）
-    'uts/define-page-no-outer-variables': 'error',
+    'uniappx/define-page-no-outer-variables': 'error',
     // 严禁在模板中直接裸写 prop 名称（规避鸿蒙 ArkTS 作用域解析失败与同名方法冲突）
-    'uts/uvue-template-no-naked-prop': 'error',
+    'uniappx/uvue-template-no-naked-prop': 'error',
     // 模板条件指令（v-if / v-else-if / v-show）中避免使用复合逻辑与/或表达式（建议收敛为单值计算属性）
-    'uts/uvue-template-simple-condition': 'warn'
+    'uniappx/uvue-template-simple-condition': 'warn'
   }
 });
 

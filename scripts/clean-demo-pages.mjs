@@ -27,7 +27,7 @@ const subDir = path.join(rootDir, 'src', 'sub');
 const pagesConfigPath = path.join(rootDir, 'pages.config.json');
 
 /** 需要扫描残留引用的文件扩展名 */
-const SCAN_EXTS = ['.uvue', '.vue', '.uts', '.ts', '.mjs', '.json'];
+const SCAN_EXTS = ['.uvue', '.vue', '.ts', '.mjs', '.json'];
 
 // ---------------------------------------------------------------------------
 // 命令行参数

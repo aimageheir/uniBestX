@@ -1,7 +1,7 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { ref } from 'vue';
 import { aesDecrypt, aesEncrypt, base64Decode, base64Encode, desDecrypt, desEncrypt, generateUUID, hmacSha1, md5, rsaDecrypt, rsaEncrypt, rsaGenerateKeyPair, rsaSign, rsaVerify, sha256 } from '@/uni_modules/crypto-bestX';
-import { onNavbarPullDownRefresh, stopNavbarPullDownRefresh } from '@/src/layouts/navbar/utils/index.uts';
+import { onNavbarPullDownRefresh, stopNavbarPullDownRefresh } from '@/src/layouts/navbar/utils/index.ts';
 
 definePage({
   debug: false,
@@ -150,7 +150,7 @@ async function handleRsaGenerateKeyPair() {
     rsaKeyPairResult.value = jsonStr;
     try {
       /* eslint-disable dot-notation */
-      const keyData = JSON.parse(jsonStr) as UTSJSONObject;
+      const keyData = JSON.parse(jsonStr) as Record<string, any>;
       const pub = (keyData['publicKey'] ?? '') as string;
       if (pub.length > 0) {
         rsaPublicKey.value = pub;

@@ -220,7 +220,7 @@ Alova 的 `send()` 在失败时 reject。本版**不 reject，失败也 resolve 
 ## 5. 落位与依赖
 
 - 新增 `src/http/hooks/useRequest.uts`（类型与实现同文件；类型不拆 `.ts`——红线 20 禁止跨分支共享类型经 `.ts` 转发）。
-- 门面：`src/http/index.uts` 增加一条 `export * from './hooks/useRequest.uts';`。同一顶层符号只在这一层门面转发（红线 15/36），且 hook 内部**精准导入** `../request/request.uts` 这个具体实现文件而非 `index.uts`，不构成自环。
+- 门面：`src/http/index.ts` 增加一条 `export * from './hooks/useRequest.uts';`。同一顶层符号只在这一层门面转发（红线 15/36），且 hook 内部**精准导入** `../request/request.uts` 这个具体实现文件而非 `index.uts`，不构成自环。
 - 依赖：`vue`（`ref` / `onUnmounted` / `Ref` 类型）、`lime-shared/debounce`、`../request/request.uts`（`http`、`abortHttp`）、`../error/error.uts`（`BusinessError`）。
 - 文件体积预期 250~350 行。若超过 400 行，再把「防抖 + 重试 + 轮询」抽成 `src/http/hooks/internal/scheduler.uts`。
 
@@ -279,6 +279,6 @@ Alova 的 `send()` 在失败时 reject。本版**不 reject，失败也 resolve 
 | 项 | 文件 |
 | :--- | :--- |
 | hook 本体 | `src/http/hooks/useRequest.uts`（新增） |
-| 门面导出 | `src/http/index.uts`（+1 行） |
+| 门面导出 | `src/http/index.ts`（+1 行） |
 | 单元测试 | `tests/unit/api/use-request.test.ts`（新增） |
 | 示例 | `src/sub/httpBasicDemo/httpBasicDemo.uvue`（追加一节） |

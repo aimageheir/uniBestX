@@ -1,6 +1,6 @@
-<script setup lang="uts">
-import { safeAreaInsets } from '@/src/utils/systemInfo/index.uts';
-import { useTabPage, useTabPageShell } from '@/src/tabbar/index.uts';
+<script setup lang="ts">
+import { safeAreaInsets } from '@/src/utils/systemInfo/index.ts';
+import { useTabPage, useTabPageShell } from '@/src/tabbar/index.ts';
 
 definePage({
   layout: 'navbar',
@@ -94,7 +94,7 @@ function sendMessage() {
       replyContent = '你好！我是你的 AI 助手，很高兴为你提供服务。有什么我可以帮你的吗？😊';
     }
     else if (text.includes('模板') || text.includes('unibest')) {
-      replyContent = 'unibestX 是基于 uni-app X 极速开发模板。它支持 TypeScript、UnoCSS、UTS 插件，并能完美编译为原生 Android/iOS App！';
+      replyContent = 'unibestX 是基于 uni-app X 极速开发模板。它支持 TypeScript、UnoCSS 与 uni-app X 原生插件，并能完美编译为原生 Android/iOS App！';
     }
     else if (text.includes('组件')) {
       replyContent = '当前模板内置了许多优秀的组件与工具，例如 NavBar 导航栏、分页加载、网络请求等，你都可以直接使用。';

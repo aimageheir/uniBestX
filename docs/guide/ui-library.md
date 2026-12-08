@@ -7,7 +7,7 @@
 | 方案 | 分支 | 适合场景 |
 | :--- | :--- | :--- |
 | 无 UI 库 | `main` | 需要完全自定义设计系统，只使用原生组件 + Tailwind |
-| Rice UI | `uniX-rice-ui` | 希望开箱即用、持续维护、Vapor / VDOM 双模式 |
+| Rice UI | `uniX-rice-ui` | 希望开箱即用、持续维护、Vapor 模式 |
 | uview-ultra | `uniX-uview-ultra` | 已有 uview 使用经验，接受基础组件能力 |
 
 ## 选型建议

@@ -8,14 +8,14 @@
 
 | 类别 | 技术 | 说明 |
 | :--- | :--- | :--- |
-| 框架 | uni-app X | 原生渲染，默认 Vapor，兼容 VDOM |
-| 语言 | UTS | 编译为 Kotlin / Swift / ArkTS / JS |
+| 框架 | uni-app X | Vapor 原生渲染 |
+| 语言 | TypeScript | 强类型业务代码与 Vue Composition API |
 | UI 框架 | Vue 3 | Composition API + `<script setup>` |
 | 构建 | Vite 5 | 快速启动与热更新 |
 | 样式 | Tailwind CSS v4 | 原子化样式 + SCSS |
 | 路由 | `route-bestX` | 对标 Vue Router 4 的路由与守卫体系 |
 | 请求 | `request-bestX` | 请求实例、拦截器、缓存、`useQuery` / `useMutation` |
-| 状态 | Pinia / `x-pinia-s` | 按运行模式自动切换实现 |
+| 状态 | Pinia | 官方组合式状态管理与持久化 |
 | 国际化 | `lime-i18n` | 中英文语言包与运行时切换 |
 | 列表 | `z-paging-x` | 原生下拉刷新、分页与嵌套滚动 |
 
@@ -25,17 +25,17 @@
 - 文件路由：自动扫描 `src/pages`、`src/sub`，通过 `definePage` 声明页面元数据。
 - 路由守卫：登录、维护、权限编排与 TabBar 页面拦截。
 - 请求体系：多域名实例、Token 注入、统一错误处理、上传下载与流式请求。
-- 状态管理：Vapor、Web、小程序与 App VDOM 双实现自适应。
+- 状态管理：官方 Pinia，全端统一。
 - 主题系统：`theme.json` 单源维护亮色 / 暗色配色，支持动态换肤。
 - 工程化：ESLint、Stylelint、TypeScript、Vitest、Husky、Release 与包体积检查。
-- AI 原生：内置 `unibestX-skill`，约束 UTS、页面、请求、路由和 TabBar 写法。
+- AI 原生：内置 `unibestX-skill`，约束 TypeScript、页面、请求、路由和 TabBar 写法。
 
 ## 支持平台
 
 | 平台 | 状态 | 说明 |
 | :--- | :---: | :--- |
-| Android | ✅ | Vapor / VDOM，原生 App |
-| iOS | ✅ | Vapor / VDOM，需 macOS + Xcode |
+| Android | ✅ | Vapor 原生 App |
+| iOS | ✅ | Vapor，需 macOS + Xcode |
 | HarmonyOS | ✅ | 需 DevEco Studio |
 | H5 | ✅ | 支持 Docker + Nginx 部署 |
 | 微信小程序 | ✅ | HBuilderX 发行 |

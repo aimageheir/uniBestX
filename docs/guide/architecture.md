@@ -7,13 +7,13 @@
 | 类别 | 技术 | 说明 |
 | :--- | :--- | :--- |
 | **框架** | uni-app X | 下一代 uni-app，基于原生渲染，彻底告别 Webview 的性能瓶颈 |
-| **语言** | UTS | uni-app Type Script，编译期直接转换为原生 Kotlin(Android) 和 Swift(iOS) |
+| **语言** | TypeScript | 强类型业务代码与 Vue Composition API |
 | **前端框架** | Vue 3 | 采用 Composition API 编写 UI 逻辑 |
 | **构建工具** | Vite 5 | 提供极速的本地开发启动与热更新体验 |
 | **CSS 引擎** | Tailwind CSS | v4 + weapp-tailwindcss 原子化 CSS，轻量且高效 |
 | **UI 组件库** | 多分支方案 | main 分支无内置 UI 库（纯净底座）；开箱即用可选 `uniX-rice-ui`（Rice UI 40+）/ `uniX-uview-ultra`（uview-ultra 80+） |
 | **分页组件** | z-paging-x | 提供强大的下拉刷新与分页列表加载体验 |
-| **状态管理** | x-pinia-s | 兼容 uni-app X 的 Pinia 方案 |
+| **状态管理** | Pinia | 官方状态管理与持久化方案 |
 | **HTTP 请求** | 原生调度引擎 | uni-app X 兼容纯原生请求库 |
 | **国际化** | lime-i18n | 兼容 vue-i18n 生态的多语言方案 |
 | **图表库** | e-chart | ECharts 在 uni-app X 中的适配实现 |
@@ -28,7 +28,7 @@ unibestX/
 │   └── root-plugin.ts        #   自动包裹 App.ku.uvue 全局根骨架组件
 ├── pages.config.json         # pages.json 基础配置文件（全局 globalStyle、tabBar 等）
 ├── src/
-│   ├── api/                  # 业务模块 API 请求函数（foo.uts, user.uts, auth.uts 等）
+│   ├── api/                  # 业务模块 API 请求函数（foo.ts, user.ts, auth.ts 等）
 │   ├── assets/               # 静态资源（图标、图片）
 │   ├── components/           # 公共业务组件（NavBar 自定义通用导航栏）
 │   ├── http/                 # HTTP 客户端封装（原生调度引擎与业务拦截器）
@@ -49,13 +49,13 @@ unibestX/
 │   ├── z-paging-x/           #   uni-app X 深度定制分页列表组件
 │   ├── lime-signature/       #   手写签名板组件
 │   └── e-chart/              #   ECharts 图表适配组件
-├── js_sdk/                   # JS / UTS SDK 资源
+├── js_sdk/                   # JS / TypeScript SDK 资源
 ├── docs/                     # VitePress 文档源码
 ├── App.ku.uvue               # 全局根包裹组件（动态主题注入、自定义 Tabbar）
-├── main.uts                  # 应用主入口文件
+├── main.ts                   # 应用主入口文件
 ├── pages.json                # 自动生成的页面路由表、分包与 easycom 配置
 ├── manifest.json             # 应用配置清单（多端 AppID、权限、原生模块配置）
 ├── vite.config.ts            # Vite 构建配置（Tailwind CSS 规则与自定义插件）
 ├── uni.scss                  # 全局 SCSS 变量与主题注入
-└── tsconfig.json             # TypeScript / UTS 编译配置文件
+└── tsconfig.json             # TypeScript 编译配置文件
 ```

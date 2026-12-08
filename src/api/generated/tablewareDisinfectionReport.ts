@@ -1,0 +1,19 @@
+/* eslint-disable */
+// @ts-ignore
+import { request, buildBodyRequestConfig } from '@/src/http/openapi.ts';
+import type { OpenApiRequestOptions } from '@/src/http/openapi.ts';
+
+import * as API from './types.ts';
+
+/** 餐饮具消毒记录 POST /gateway/tablewareDisinfectionReport/page */
+export type TablewareDisinfectionReportPageUsingPostRequestParams = {
+  body: API.TablewareDisinfectionReportPageUsingPostBody;
+  options?: OpenApiRequestOptions;
+};
+
+export function tablewareDisinfectionReportPageUsingPost(requestParams: TablewareDisinfectionReportPageUsingPostRequestParams) {
+  return request<API.TablewareDisinfectionReportPageUsingPostResponse>(
+    '/gateway/tablewareDisinfectionReport/page',
+    buildBodyRequestConfig('POST', requestParams.body, requestParams.options)
+  );
+}

@@ -9,7 +9,7 @@
 <p align="center">
   <strong>面向 uni-app X 的现代工业级全端开发模板 · 开箱即用</strong><br>
   一套代码直通 <b>iOS · 安卓 · 鸿蒙 · Web · 微信小程序 · 支付宝小程序</b><br>
-  Vue 3 组合式 API · UTS 严格类型 · Vite 5 · Tailwind CSS · Vapor / VDOM
+  Vue 3 组合式 API · TypeScript · Vite 5 · Tailwind CSS · Vapor
 </p>
 
 <p align="center">
@@ -50,7 +50,7 @@
 | **🍎 iOS** | Swift 原生编译 | 原生液态玻璃效果、原生页面栈导航、极致流畅启动 |
 | **🤖 安卓 (Android)** | Kotlin 原生编译 | 沉浸式状态栏、硬件物理返回键精确拦截、高刷原生渲染 |
 | **🌺 鸿蒙 (HarmonyOS)** | ArkTS 原生编译 | 全量消除 ArkTS 模板解析深坑，满足鸿蒙生态严苛标准 |
-| **🌐 Web / H5** | Vite 5 + Vapor / VDOM | 浏览器地址栏双向同步、Vue Router 历史记录平滑互通 |
+| **🌐 Web / H5** | Vite 5 + Vapor | 浏览器地址栏双向同步、Vue Router 历史记录平滑互通 |
 | **💚 微信小程序** | 小程序原生运行时 | 自动分包编排、生命周期完全对齐、开箱即用接口层 |
 | **💙 支付宝小程序** | 小程序原生运行时 | 针对宿主页与 TabBar 容器深度解耦，无生命周期冲突 |
 
@@ -61,7 +61,7 @@
 | Vue 全家桶能力 | unibestX 内置等价实现 | 特性亮点 |
 | :--- | :--- | :--- |
 | **`vue-router`** | `route-bestX` (`useRoute` / `useRouter`) | 支持 `push()` / `replace()` / `back()`，内置流水线责任链守卫与深度返回拦截 |
-| **`pinia`** | `Pinia` / `x-pinia-s` 双模式 | 语法与原生 Pinia 完全一致，按运行环境自动适配极致轻量状态库 |
+| **`pinia`** | 官方 Pinia | 使用 Vue 官方 Pinia 与持久化插件，全端统一 |
 | **`axios`** | `request-bestX` (`http` / 异步 Hooks) | 支持全局拦截器、Token 自动刷新、缓存重放、防抖重试与 SSE 流式请求 |
 | **`tailwindcss`** | 内置移动端原子化 CSS 引擎 | 原生级原子类支持，预置高品质设计令牌，支持亮暗色主题自由切换 |
 
@@ -77,7 +77,7 @@
 
 - **缺乏全局架构思维**：AI 擅长局部单函数或单个组件片段的输出，但它无法自发为你设计清晰的目录分层、路由守卫体系、统一网络拦截层、状态流转以及跨端环境兼容；任由 AI 随意生成，各页面各自为政，逻辑重复散落。
 - **“一次性代码”难以长期维护**：缺乏工程规范约束的 AI 代码，充斥着硬编码假数据、随意的全局状态、隐式类型推导以及缺失的边界异常处理。Demo 跑通看似很快，但一旦业务迭代、接口联调或多人协作，重构和维护成本极高。
-- **uni-app X 严苛底层对工程化要求极高**：uni-app X 采用严格的 UTS 静态编译与原生多端渲染（Android Kotlin · iOS Swift · 鸿蒙 ArkTS），对强类型契约、零 `interface`、显式类型推导有着严苛的底线要求。没有系统级规范沉淀，AI 生成的代码极易在多端编译期触发各种转译深坑。
+- **uni-app X 严苛底层对工程化要求极高**：uni-app X 采用严格的 TypeScript 静态检查与 Vapor 多端渲染（Android Kotlin · iOS Swift · 鸿蒙 ArkTS），对强类型契约、零 `interface`、显式类型推导有着严苛的底线要求。没有系统级规范沉淀，AI 生成的代码极易在多端编译期触发各种转译深坑。
 
 ---
 
@@ -85,10 +85,10 @@
 
 **unibestX 为抹平痛点、重塑工业级跨端体验而生：**
 
-- 🧱 **完备的企业级工程基建**：内置成熟的脚手架、`route-bestX` 业务守卫、`request-bestX` 网络请求与异步缓存、Vapor / VDOM 双引擎自适应与 5 种 TabBar 运行时深度集成，开箱即是规范的工程底座。
+- 🧱 **完备的企业级工程基建**：内置成熟的脚手架、`route-bestX` 业务守卫、`request-bestX` 网络请求与异步缓存、Vapor 渲染与 5 种 TabBar 运行时深度集成，开箱即是规范的工程底座。
 - 🛡️ **让 AI 生成具备高可维护性的健壮代码**：
-  - **独创的 Skill 规范知识库体系**：内置结构化 `unibestX-skill`（**1 个顶层入口 + 11 个领域专业分册**），全方位涵盖 UTS 语法、Tailwind 样式、跨端运行时报错、API 契约冻结、路由编排与前端美学设计；
-  - **精细的 Agent 规则与代码门禁**：结合自研 `eslint-plugin-uts` 与项目底线规则（Always On），给 AI 戴上“工程化护栏”，让 AI 从“放飞自我瞎写”变成“严格按照生产级规范输出代码”，从源头杜绝屎山代码与编译报错；
+  - **独创的 Skill 规范知识库体系**：内置结构化 `unibestX-skill`（**1 个顶层入口 + 11 个领域专业分册**），全方位涵盖 TypeScript 语法、Tailwind 样式、跨端运行时报错、API 契约冻结、路由编排与前端美学设计；
+  - **精细的 Agent 规则与代码门禁**：结合自研 `eslint-plugin-uniapp-x` 与项目底线规则（Always On），给 AI 戴上“工程化护栏”，让 AI 从“放飞自我瞎写”变成“严格按照生产级规范输出代码”，从源头杜绝屎山代码与编译报错；
   - **极致的 Token 控制与 Vibe Coding 体验**：通过精确分册索引与任务复杂度分级门槛，杜绝 AI 盲目全量扫描上百万行依赖文件，大幅缩短往返纠错时间并节约 Token。
 - 🧠 **抹平前端开发者心智负担（极速上手 Vue 全家桶体验）**：如果你熟悉 Vue 全家桶的话，可以很快上手本项目！项目内置了与 `vue-router`（`useRoute`、`useRouter`、路由守卫）、`Pinia` 状态管理、`Axios`（请求拦截器与异步状态 hooks）等 API 对标相等的原生实现，全面沿用 Web 工程师最熟悉的 Vue 3 组合式 API 开发体验。底层提前踩平对象字面量赋值、隐式类型转换、鸿蒙 ArkTS 模板解析异常等数百个底层转译深坑，让前端开发者零障碍迈入原生跨端时代。
 
@@ -98,7 +98,7 @@
 - **Vue 全家桶同款体验**：如果你熟悉 Vue 全家桶的话，可以很快上手本项目，项目内置与 `useRoute`、`useRouter`、`vue-router` 路由守卫、`Pinia`、`Axios` 等能力相等的 API 实现。
 - 5 种 TabBar 运行模式、2 种 UI 形态，并支持原生液态玻璃。
 - 内置 `route-bestX` 路由守卫与 `request-bestX` 请求、缓存和异步状态 hooks。
-- Pinia / `x-pinia-s` 双模式状态管理，按运行环境自动切换。
+- 官方 Pinia 状态管理与跨端持久化。
 - 自动文件路由、OpenAPI 接口生成、多语言、主题、上传下载与 SSE 流式请求。
 - 内置 ESLint、Stylelint、TypeScript、Vitest、Husky 和 GitHub Actions。
 - 自带 `unibestX-skill`，让 AI Agent 按项目规范生成和检查代码。
@@ -152,7 +152,7 @@ pnpm dev:web
 | [TabBar 专题](https://aimageheir.github.io/uniBestX/docs/guide/tabbar) | 模式、配置、UI 形态与 hooks |
 | [路由篇](https://aimageheir.github.io/uniBestX/docs/guide/route) | 路由跳转、参数读取、守卫与错误码 |
 | [请求篇](https://aimageheir.github.io/uniBestX/docs/guide/request) | 请求实例、异步 hooks、缓存、上传下载 |
-| [自动生成接口](https://aimageheir.github.io/uniBestX/docs/guide/api-generator) | Apifox / OpenAPI 生成 UTS 类型 |
+| [自动生成接口](https://aimageheir.github.io/uniBestX/docs/guide/api-generator) | Apifox / OpenAPI 生成 TypeScript 类型 |
 | [CLI 开发指南](https://aimageheir.github.io/uniBestX/docs/guide/cli) | 各平台运行与构建命令 |
 
 完整目录见[在线文档](https://aimageheir.github.io/uniBestX/docs/)。

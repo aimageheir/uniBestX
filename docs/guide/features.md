@@ -30,7 +30,7 @@
 
 ## 文件上传 (Upload)
 
-基于官方原生 `uni.uploadFile` 封装的文件上传模块（位于 `src/http/upload.uts`）：
+基于官方原生 `uni.uploadFile` 封装的文件上传模块（位于 `src/http/upload.ts`）：
 
 * **全端通用**：全平台原生支持（App Android / iOS / HarmonyOS、微信小程序、H5）。
 * **Token 自动注入**：自动在 header 携带 Token（支持 `ignoreAuth: true` 跳过）。
@@ -45,11 +45,10 @@
 
 ## 状态管理与持久化
 
-基于 `x-pinia-s` (专为 uni-app X 优化的 Pinia)：
+基于官方 Pinia：
 
-* **AppStore (`app.uts`)**：管理应用的全局状态，如主题色、当前语言等。
-* **TokenStore (`token.uts`)**：管理鉴权信息，内置支持单 Token 和双 Token (access + refresh) 模式。
-* **UserStore (`user.uts`)**：管理登录用户的个人信息。
+* **TokenStore (`token.ts`)**：管理鉴权信息，内置支持单 Token 和双 Token (access + refresh) 模式。
+* **UserStore (`user.ts`)**：管理登录用户的个人信息。
 * **自动持久化**：内置持久化插件，状态改变时自动同步到本地设备存储中。
 
 ## i18n 多语言支持
@@ -59,7 +58,7 @@
 * **开箱即用**：内置中文（`zh-CN`）和英文（`en-US`）基础语言包。
 * **系统感知**：能够自动检测并跟随系统语言。
 * **生态兼容**：支持 VSCode `i18n-ally` 插件，提升翻译编辑体验。
-* **全局可用**：不仅能在 Vue 模板中使用，也支持在 `.uts` 脚本文件中调用翻译函数。
+* **全局可用**：不仅能在 Vue 模板中使用，也支持在 `.ts` 脚本文件中调用翻译函数。
 
 ## 页面布局机制 (Layout)
 

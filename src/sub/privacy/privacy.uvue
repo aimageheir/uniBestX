@@ -1,4 +1,4 @@
-<script setup lang="uts">
+<script setup lang="ts">
 /* eslint-disable dot-notation */
 /**
  * 隐私合规页（src/sub/privacy/privacy.uvue）
@@ -9,10 +9,10 @@
  *    按钮为「同意并继续」，且不展示拒绝按钮，避免把老用户挡在门外
  */
 import { computed, ref } from 'vue';
-import { fetchPrivacyContentApi } from '@/src/api/privacy/privacy.uts';
-import type { PrivacyContent } from '@/src/api/privacy/privacy.uts';
-import { getAppTitle, MODE_RECONFIRM, privacyConfig, setPrivacyAgreed } from '@/src/config/index.uts';
-import { toast } from '@/src/utils/toast/index.uts';
+import { fetchPrivacyContentApi } from '@/src/api/privacy/privacy.ts';
+import type { PrivacyContent } from '@/src/api/privacy/privacy.ts';
+import { getAppTitle, MODE_RECONFIRM, privacyConfig, setPrivacyAgreed } from '@/src/config/index.ts';
+import { toast } from '@/src/utils/toast/index.ts';
 import { useRouter } from '@/uni_modules/route-bestX/index.uts';
 
 const router = useRouter();
@@ -53,7 +53,7 @@ definePage({
 /** 是否处于「协议版本变更后再确认」场景 */
 const isReconfirm = ref<boolean>(false);
 
-// —— 页面文案：走页面接口层（@/src/api/privacy/privacy.uts），开发期返回本地数据
+// —— 页面文案：走页面接口层（@/src/api/privacy/privacy.ts），开发期返回本地数据
 const content = ref<PrivacyContent>(FALLBACK_CONTENT);
 
 function loadContent(): void {
@@ -95,7 +95,7 @@ const footerTip = computed((): string => {
 /** 未配置链接时明确提示，避免开发期漏配却无感 */
 function openAgreement(item: AgreementItem): void {
   if (item.url == '') {
-    toast(`请在 src/config/privacy/privacy.uts 配置《${item.label}》地址`);
+    toast(`请在 src/config/privacy/privacy.ts 配置《${item.label}》地址`);
     return;
   }
   router.push({
@@ -123,7 +123,7 @@ function onReject(): void {
   // #endif
 }
 
-onLoad((options: UTSJSONObject | null) => {
+onLoad((options: Record<string, any> | null) => {
   loadContent();
   if (options == null) {
     return;

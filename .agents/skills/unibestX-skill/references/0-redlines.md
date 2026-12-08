@@ -37,7 +37,7 @@
 | **定时器句柄报 `TS2322 不能将类型“Timeout”分配给类型“number”`（⚠️ 这是 VSCode / Volar 诊断，不是 UTS 编译错误）** | `pollingTimer = setInterval(() => { ... }, ms)`（显式 `number` 标注 + 直接赋值；@types/node 经 `vite.config.ts` 把返回值判为 `Timeout`） | 调用点就地双层强转：`pollingTimer = (setInterval(() => { ... }, ms) as any) as number;`（单层 `as number` 报 TS2352；在 `.d.ts` 补全局声明无效；UTS 编译与 `pnpm typecheck` 都不报，只能看 `ts-plugin` 诊断，详见 **1.26**） |
 | **真机 `IndexOutOfBoundsException`** | 数组下标越界检查未前置（JS 返回 `undefined`，Kotlin 直接抛异常） | 边界判断必须与下标读取写进**同一个**短路表达式且判断在前：`i < arr.length && arr[i]` |
 | **真机 `NullPointerException`** | 对可能为 null 的字段直接做 `as` 非空断言（`val.pre as boolean`） | 判空后再断言：`val.pre == null ? null : (val.pre as boolean)` |
-| **多平台条件编译分流** | 门面只用 `#ifdef VUE3-VAPOR` 分流（该宏仅在 App 蒸汽模式生效，H5/小程序落入 VDOM） | 分流条件显式并列平台：`#ifdef VUE3-VAPOR \|\| H5 \|\| WEB \|\| MP` |
+| **禁止保留双渲染兼容层** | 为 H5、小程序或 App 分别维护 Vapor / 旧渲染的平行实现 | 统一使用 Vapor 与 TypeScript 写法，平台差异只通过现有 `@/src/config` 能力常量处理 |
 | **注释中带斜杠的条件编译标记** | 在块注释里写 `// #ifdef` / `// #endif`（触发 `Unbalanced right delimiter` 语法错误） | 注释中提到标记只写标记本身，严禁带前缀斜杠 |
 | **跨分支共享类型从 `.ts` 导出** | 从 `.ts` 文件经 `export *` 转发纯类型（小程序端 uts2js 报错） | 跨分支共享类型统一抽到纯 `.uts` 叶子文件中定义与导出 |
 | **遍历值类型为 `any` 的 Map 报 `error17`** | `map.forEach((value: any, key: string): void => {})` | 去掉类型标注：`map.forEach((value, key) => {})`，或改用 `UTSJSONObject.keys(map)` |

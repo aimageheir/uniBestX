@@ -19,7 +19,7 @@
 规格原定 `src/utils/upgrade/types.uts`。实际实现改为 **`types.ts` + `logic.ts`**，理由：
 
 1. **`.uts` 无法被 node 直接执行**，纯逻辑放 `.uts` 就只能靠「手写一份镜像 `.ts` 去测」，测的不是真实代码 —— 正好命中 SKILL 红线 28（本项目曾用 20/20 全绿的手搭树测试掩盖真机样式丢失）。
-2. **`.uts` 引用运行时 `.ts` 有明确先例**：`src/store/index.uts:70` 的 `import pinia from './vapor/index.ts'`、`:86-88` 的 `export * from './vapor/app.ts'`。
+2. **`.uts` 引用运行时 `.ts` 有明确先例**：`src/store/index.ts:70` 的 `import pinia from './vapor/index.ts'`、`:86-88` 的 `export * from './vapor/app.ts'`。
 3. Node v22.22.2 的 `--experimental-strip-types` 已实测可用，零新增依赖。
 
 ### 调整 2：`index.uts` 不转发类型（规避 SKILL 红线 36）

@@ -32,7 +32,7 @@ Easycom 自动注册，页面中直接使用短横线标签，无需手动 impor
 
 ## TabBar 图标
 
-```uts
+```ts
 {
   iconType: 'icon',
   icon: 'home',

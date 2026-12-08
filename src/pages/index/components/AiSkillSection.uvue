@@ -1,4 +1,4 @@
-<script setup lang="uts">
+<script setup lang="ts">
 type SkillPillarItem = {
   id: string;
   icon: string;
@@ -15,7 +15,7 @@ const pillarList: Array<SkillPillarItem> = [
     icon: '⚡',
     title: '一次编译通过',
     badge: '55 条红线护航',
-    desc: '深度攻克 UTS 名义强类型（禁 interface）、Kotlin 编译解析、运行时 ClassCastException 与循环依赖死锁等，彻底消除 AI 盲写报错'
+    desc: '深度覆盖 TypeScript 类型契约、跨端编译、运行时异常与循环依赖等，彻底消除 AI 盲写报错'
   },
   {
     id: 'token',

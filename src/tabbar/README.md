@@ -1,17 +1,17 @@
 # src/tabbar 底部导航栏（配置驱动 · 五种模式 · 构建期自动生成）
 
-底部 TabBar 采用**配置驱动**：所有 Tab 项（文字、图标、路径、角标、鼓包）集中在 [config.uts](config.uts) 一处声明，剩下的交给构建期插件 `tabbarViewsPlugin` 与运行时驱动层自动完成——**你基本不写 tabbar 的渲染代码**。
+底部 TabBar 采用**配置驱动**：所有 Tab 项（文字、图标、路径、角标、鼓包）集中在 [config.ts](config.ts) 一处声明，剩下的交给构建期插件 `tabbarViewsPlugin` 与运行时驱动层自动完成——**你基本不写 tabbar 的渲染代码**。
 
 三种模式（原生 / 自定义 / 单页容器）共用同一份配置，切换只改 `.env` 里的 `VITE_TABBAR_MODE`，业务代码不用动。
 
-> 🚨 **只改 [config.uts](config.uts)，不要手改 `pages.json`。** 根目录的 `pages.json` 是构建期生成的产物（[pages.config.json](../../pages.config.json) + 页面 `definePage` + 本配置共同生成），手改会在下次编译被覆盖。
+> 🚨 **只改 [config.ts](config.ts)，不要手改 `pages.json`。** 根目录的 `pages.json` 是构建期生成的产物（[pages.config.json](../../pages.config.json) + 页面 `definePage` + 本配置共同生成），手改会在下次编译被覆盖。
 
 ---
 
 ## 三方关系：谁负责什么
 
 ```text
-src/tabbar/config.uts        ← 你改这里（唯一真源）
+src/tabbar/config.ts        ← 你改这里（唯一真源）
         │
         ├──► plugins/vite-plugin-tabbar-views.ts   （构建期：解析配置 → 生成代码）
         │        ├─ 自动生成 src/tabbar/components/TabViews.uvue（单页模式的调度容器）
@@ -21,12 +21,12 @@ src/tabbar/config.uts        ← 你改这里（唯一真源）
         │
         └──► src/tabbar/core/*            （运行时：状态、切换、生命周期、尺寸）
                  └─ 通过 src/tabbar/adapters/* 读取主题、i18n、navbar、系统与业务配置
-                    └─ 由 src/tabbar/index.uts 单层门面统一转发
+                    └─ 由 src/tabbar/index.ts 单层门面统一转发
 ```
 
 | 环节 | 文件 | 什么时候跑 |
 | :--- | :--- | :--- |
-| 配置声明 | [config.uts](config.uts) | 人写 |
+| 配置声明 | [config.ts](config.ts) | 人写 |
 | 代码生成 | [plugins/vite-plugin-tabbar-views.ts](../../plugins/vite-plugin-tabbar-views.ts) | dev 启动 + 配置/页面/pages.json 变更时 |
 | 运行时 | [core/](core/) + [adapters/](adapters/) + [ui/](ui/) | 应用运行期 |
 
@@ -36,36 +36,36 @@ src/tabbar/config.uts        ← 你改这里（唯一真源）
 
 ```text
 src/tabbar/
-├── index.uts                     # 门面：单层转发 config / core / adapters 的公开符号（业务侧 import 入口）
-├── config.uts                    # ⭐ 唯一真源：Tab 列表、颜色、形态、midButton
+├── index.ts                     # 门面：单层转发 config / core / adapters 的公开符号（业务侧 import 入口）
+├── config.ts                    # ⭐ 唯一真源：Tab 列表、颜色、形态、midButton
 ├── tabbar.uvue                   # TabBar 渲染入口（按 config.type 分发到具体 UI 形态）
 ├── core/                         # 核心运行逻辑（业务无关注入点尽量放这里）
-│   ├── types.uts                 #   契约类型：TabBarConfig / CustomTabBarItem / TabBarMidButton
-│   ├── state.uts                 #   tabbarList / curIdx / onTabShow / 角标 / 路径判断
-│   ├── strategy.uts              #   五种模式解析 + 各模式开关量
-│   ├── navigate.uts              #   switchTabbar() / handleTabbarClick() / 原生鼓包事件
-│   ├── tab-navigation.uts        #   Tab 切换前置钩子（来源上下文 / 同步或异步放行）
-│   ├── lifecycle.uts             #   onTabPageShow() / 页面可见性通知
-│   ├── metrics.uts               #   TabBar 高度、安全区、底部预留内边距
-│   ├── tab-key.uts               #   业务标识(tabType) ⇄ 下标 的解析
-│   ├── path.uts                  #   路径规范化与当前路由读取
-│   └── native.uts                #   隐藏原生 tabBar
+│   ├── types.ts                 #   契约类型：TabBarConfig / CustomTabBarItem / TabBarMidButton
+│   ├── state.ts                 #   tabbarList / curIdx / onTabShow / 角标 / 路径判断
+│   ├── strategy.ts              #   五种模式解析 + 各模式开关量
+│   ├── navigate.ts              #   switchTabbar() / handleTabbarClick() / 原生鼓包事件
+│   ├── tab-navigation.ts        #   Tab 切换前置钩子（来源上下文 / 同步或异步放行）
+│   ├── lifecycle.ts             #   onTabPageShow() / 页面可见性通知
+│   ├── metrics.ts               #   TabBar 高度、安全区、底部预留内边距
+│   ├── tab-key.ts               #   业务标识(tabType) ⇄ 下标 的解析
+│   ├── path.ts                  #   路径规范化与当前路由读取
+│   └── native.ts                #   隐藏原生 tabBar
 ├── adapters/                     # 业务桥接层（唯一允许依赖宿主业务的位置）
-│   ├── config.uts                #   注入 Tab 业务配置
-│   ├── theme.uts                 #   明暗主题色
-│   ├── i18n.uts                  #   Tab 文案国际化
-│   ├── navbar.uts                #   navbar 显隐 / 下拉刷新桥接
-│   ├── tab-navigation.uts        #   Tab 切换前置处理入口（第三方接入 / 数据预取）
-│   ├── platform.uts              #   H5 / 支付宝小程序等平台判断
-│   └── system.uts                #   安全区与系统尺寸
+│   ├── config.ts                #   注入 Tab 业务配置
+│   ├── theme.ts                 #   明暗主题色
+│   ├── i18n.ts                  #   Tab 文案国际化
+│   ├── navbar.ts                #   navbar 显隐 / 下拉刷新桥接
+│   ├── tab-navigation.ts        #   Tab 切换前置处理入口（第三方接入 / 数据预取）
+│   ├── platform.ts              #   H5 / 支付宝小程序等平台判断
+│   └── system.ts                #   安全区与系统尺寸
 ├── hooks/                        # 组合式 API（业务侧推荐入口）
-│   ├── useTabbar.uts             #   全局状态、模式与导航动作
-│   ├── useTabbarPage.uts         #   onTabShow / onTabPageShow / 页面可见性
-│   ├── useTabPage.uts            #   模式 4：当前 Tab 的虚拟路由与页面生命周期
-│   ├── useTabPageShell.uts       #   页面文件双身份适配（真实页面 / Tab 子页）
-│   ├── useTabbarTheme.uts        #   明暗主题令牌
-│   ├── useTabbarMetrics.uts      #   高度、安全区与底部预留
-│   └── useTabbarI18n.uts         #   文案国际化与原生 TabBar 同步
+│   ├── useTabbar.ts             #   全局状态、模式与导航动作
+│   ├── useTabbarPage.ts         #   onTabShow / onTabPageShow / 页面可见性
+│   ├── useTabPage.ts            #   模式 4：当前 Tab 的虚拟路由与页面生命周期
+│   ├── useTabPageShell.ts       #   页面文件双身份适配（真实页面 / Tab 子页）
+│   ├── useTabbarTheme.ts        #   明暗主题令牌
+│   ├── useTabbarMetrics.ts      #   高度、安全区与底部预留
+│   └── useTabbarI18n.ts         #   文案国际化与原生 TabBar 同步
 ├── components/
 │   ├── TabViews.uvue             # ⚠️ 构建期自动生成（单页模式的 Tab 调度容器），勿手改
 │   ├── TabPageHost.uvue          #   模式 4 宿主页壳：挂载 TabViews / Tabbar，普通模式直接透传内容
@@ -81,12 +81,12 @@ src/tabbar/
 
 | 你要做的事 | 去哪个文件 |
 | :--- | :--- |
-| 加 / 删 Tab、换文字图标路径 | [config.uts](config.uts) |
+| 加 / 删 Tab、换文字图标路径 | [config.ts](config.ts) |
 | 切换 TabBar 模式（原生 / 自定义 / 单页） | [.env](../../.env) 的 `VITE_TABBAR_MODE` |
-| 切换 UI 形态（胶囊 / 贴底） | [config.uts](config.uts) 的 `type` |
-| 开关液态玻璃效果 | [config.uts](config.uts) 的 `glassEffect`（iOS 原生，其他端毛玻璃降级） |
+| 切换 UI 形态（胶囊 / 贴底） | [config.ts](config.ts) 的 `type` |
+| 开关液态玻璃效果 | [config.ts](config.ts) 的 `glassEffect`（iOS 原生，其他端毛玻璃降级） |
 | 扩展第四种 UI 形态 | 复制 [ui/template.uvue](ui/template.uvue) → 在 [tabbar.uvue](tabbar.uvue) 加分支 |
-| 页面里切 Tab / 监听 Tab | [index.uts](index.uts) 导出的 `useTabbar()` / `useTabbarPage()`（底层函数仍兼容） |
+| 页面里切 Tab / 监听 Tab | [index.ts](index.ts) 导出的 `useTabbar()` / `useTabbarPage()`（底层函数仍兼容） |
 | 改 Tab 页面标题、是否显示导航栏、下拉刷新 | 对应页面的 `definePage`（插件会自动同步进 `TabViews.uvue`） |
 | 调整生成行为（关掉自动建脚手架等） | [vite.config.ts](../../vite.config.ts) 里 `tabbarViewsPlugin({...})` |
 
@@ -96,9 +96,9 @@ src/tabbar/
 
 ### 1. 加一个 Tab
 
-1. 在 [config.uts](config.uts) 的 `list` 数组里追加一项：
+1. 在 [config.ts](config.ts) 的 `list` 数组里追加一项：
 
-   ```uts
+   ```ts
    {
      tabType: 'me',                              // ⭐ 业务标识，见下文
      text: 'tabbar.me',                          // 文案（走 i18n key，或直接写中文）
@@ -122,11 +122,11 @@ src/tabbar/
 
 > 💡 **`tabType` 是业务标识**，供 `onTabShow('index', ...)` 这类订阅使用。它不随 `list` 顺序调整（增删 Tab、插 `midButton`）而失效，比写下标稳。建议全小写、全列表唯一；不配则回退 `tab-${下标}`。
 >
-> 🧹 **删除 Tab 不会删除页面文件**：自动补建只处理“缺失的文件”，不会覆盖已有页面，也不会因为从 `config.uts` 删除某一项而清理对应 `.uvue`。如需关闭自动补建，可在 `tabbarViewsPlugin` 配置中设置 `autoCreatePage: false`。
+> 🧹 **删除 Tab 不会删除页面文件**：自动补建只处理“缺失的文件”，不会覆盖已有页面，也不会因为从 `config.ts` 删除某一项而清理对应 `.uvue`。如需关闭自动补建，可在 `tabbarViewsPlugin` 配置中设置 `autoCreatePage: false`。
 
 ### 2. 中间鼓包按钮 `midButton`
 
-`config.uts` 里那段 `midButton` 默认是**注释掉的**——解开注释即启用，插件会自动把它按居中位置插进列表并直接挂载对应页面；再注释掉即停用。
+`config.ts` 里那段 `midButton` 默认是**注释掉的**——解开注释即启用，插件会自动把它按居中位置插进列表并直接挂载对应页面；再注释掉即停用。
 
 **插件的注释处理**：解析前会剥掉 `//` 行注释与 `/* */` 块注释，所以**用注释来启停 `midButton` 是官方支持的写法**，不会污染生成的代码。
 
@@ -137,7 +137,7 @@ src/tabbar/
 > | 端 | 支持 |
 > | :--- | :--- |
 > | Web 4.0+ | ✅ |
-> | Android(VDOM) / iOS(VDOM) | ✅ |
+> | Android / iOS | ✅ |
 > | 微信小程序 / 鸿蒙 / iOS(Vapor) | ❌ |
 >
 > 若业务必须全端一致的鼓包效果，把 `VITE_TABBAR_MODE` 设为 `2`（自定义 TabBar）——**组件层渲染的鼓包是 100% 全端一致的**，不依赖原生能力。
@@ -152,13 +152,13 @@ src/tabbar/
 | `3` | 纯自定义 TabBar | ❌ 每次重载 | `uni.redirectTo` | **无 `tabBar` 节点**，[App.ku.uvue](../../App.ku.uvue) 渲染 |
 | `4` | 单页容器 TabBar | ✅ 天然保活、零闪烁 | 切容器内索引，**不跳路由** | **无 `tabBar` 节点，且仅宿主页注册真实路由**，[src/pages/index/index.uvue](../pages/index/index.uvue) 渲染 |
 
-本项目默认 `4`。模式解析在 [core/strategy.uts](core/strategy.uts)，业务侧判断当前模式用导出的 `isSinglePageTabbar` / `isNativeTabbar` / `customTabbarEnable` / `needTabbarBottomPadding`。模式 1 / 2 的 `tabBar` 节点由 [plugins/vite-plugin-uni-pages.ts](../../plugins/vite-plugin-uni-pages.ts) 从 [config.uts](config.uts) 生成。
+本项目默认 `4`。模式解析在 [core/strategy.ts](core/strategy.ts)，业务侧判断当前模式用导出的 `isSinglePageTabbar` / `isNativeTabbar` / `customTabbarEnable` / `needTabbarBottomPadding`。模式 1 / 2 的 `tabBar` 节点由 [plugins/vite-plugin-uni-pages.ts](../../plugins/vite-plugin-uni-pages.ts) 从 [config.ts](config.ts) 生成。
 
 > ⚠️ **模式 4 的入口页面只有一个**（`src/pages/index/index.uvue`），其余 Tab 页面在该模式下不参与路由，而是由 `TabViews.uvue` 直接导入页面 `.uvue` 作为子组件挂载。这也是它「零闪烁、状态天然保活」的原因；宿主页自身则通过 `TabPageHost` 的 `#tabHost` slot 注入，避免 `index.uvue → TabViews → index.uvue` 循环引用。
 >
 > 构建插件会把非宿主 Tab 页从 `pages.json` 的主包页面表中移除，只作为组件编译；否则支付宝小程序会为同一个 `.uvue` 同时生成 `createPage` 与 `createComponent`，并报「无 Component() 构造器调用，但 Page() 页面构造器被错误调用」。这些页面的配置仍会写入 `virtual:uni-pages-route-table`，因此 `useTabPage().route.meta / name` 不受影响。
 
-### 4. UI 形态（`config.uts` 的 `type`）
+### 4. UI 形态（`config.ts` 的 `type`）
 
 | 值 | 形态 | 实现 |
 | :--- | :--- | :--- |
@@ -169,9 +169,9 @@ src/tabbar/
 
 1. 复制 [ui/template.uvue](ui/template.uvue) 到 `ui/<你的形态>/index.uvue`；
 2. 在 [tabbar.uvue](tabbar.uvue) 加一个 `v-else-if` 分支；
-3. 把 `config.uts` 的 `type` 改成新值。
+3. 把 `config.ts` 的 `type` 改成新值。
 
-`<Tabbar>` 支持 `type` prop 做形态局部覆盖（不传则读 `config.uts`）；液态玻璃统一由 `config.uts` 的 `glassEffect` 控制。
+`<Tabbar>` 支持 `type` prop 做形态局部覆盖（不传则读 `config.ts`）；液态玻璃统一由 `config.ts` 的 `glassEffect` 控制。
 
 ---
 
@@ -182,7 +182,7 @@ src/tabbar/
 ```ts
 tabbarViewsPlugin({
   enabled: true,
-  configFile: 'src/tabbar/config.uts',
+  configFile: 'src/tabbar/config.ts',
   hostPage: 'src/pages/index/index'   // 模式 4 宿主页；通过 #tabHost slot 提供自身内容
 })
 ```
@@ -191,7 +191,7 @@ tabbarViewsPlugin({
 
 | 行为 | 细节 |
 | :--- | :--- |
-| 解析配置 | 读 `config.uts`，剥掉全部注释后解析 `list` 与 `midButton` |
+| 解析配置 | 读 `config.ts`，剥掉全部注释后解析 `list` 与 `midButton` |
 | 复用页面文件 | 按 `pagePath` 直接导入 `src/pages/<tab>/<tab>.uvue`，不再探测或生成 `views/*View.uvue`；模式 4 下非宿主 Tab 页会自动从 `pages.json` 路由中移除，只作为组件编译 |
 | 宿主页 slot | 检测到 `hostPage` 时不在 `TabViews` 中 import 宿主页，改为渲染 `<slot name="tabHost" />`，由 `TabPageHost` 注入内容 |
 | 避免重复包裹 | `uni-layouts-plugin` 与 `root-plugin` 在模式 4 都会跳过 `TabViews` 直接引用的 Tab 页面：前者不重复包 navbar，后者不重复包 `AppRoot`；宿主页自身仍保留唯一布局与根骨架 |
@@ -199,7 +199,7 @@ tabbarViewsPlugin({
 | 同步页面配置 | 优先从 `pages-meta-cache.ts` 的跨进程快照恢复完整多平台 `definePage` 变体，再以 `pages.json` 与页面源码兜底；把 `title` / `showBack` / `hideNavbar` / `hideStatusBar` / `enablePullDownRefresh` / `customPageClass` / `customPageStyle` 写进 `<TabContent>`，切换 Tab 时动态同步到宿主页唯一的 navbar |
 | 幂等写入 | 内容无变化时不写文件，不触发热重载 |
 
-**触发时机**：dev 启动时；以及这三个文件变更后（100ms 防抖）——`src/tabbar/config.uts`、各 Tab 主页面文件（如 `src/pages/me/me.uvue`）、根目录 `pages.json`。
+**触发时机**：dev 启动时；以及这三个文件变更后（100ms 防抖）——`src/tabbar/config.ts`、各 Tab 主页面文件（如 `src/pages/me/me.uvue`）、根目录 `pages.json`。
 
 **模式 0 下插件整体跳过**（`NO_TABBAR` 不生成任何东西）。
 
@@ -209,9 +209,9 @@ tabbarViewsPlugin({
 
 ## Hooks 用法（推荐）
 
-所有 hooks 都从 [index.uts](index.uts) 门面导入。它们读取的是**同一份全局 TabBar 状态**，不需要 `provide/inject`，也不会因为多个组件分别调用 `useTabbar()` 而产生多份 `curIdx`：
+所有 hooks 都从 [index.ts](index.ts) 门面导入。它们读取的是**同一份全局 TabBar 状态**，不需要 `provide/inject`，也不会因为多个组件分别调用 `useTabbar()` 而产生多份 `curIdx`：
 
-```uts
+```ts
 import {
   useTabPage,
   useTabbar,
@@ -219,15 +219,15 @@ import {
   useTabbarTheme,
   useTabbarMetrics,
   useTabbarI18n
-} from '@/src/tabbar/index.uts';
+} from '@/src/tabbar/index.ts';
 ```
 
 ### 1. `useTabbar()`：状态、模式与导航
 
 适合页面、Navbar、自定义 TabBar UI 读取当前激活项，或执行 Tab 切换、角标更新等操作。
 
-```uts
-import { useTabbar } from '@/src/tabbar/index.uts';
+```ts
+import { useTabbar } from '@/src/tabbar/index.ts';
 
 const {
   curIdx,
@@ -266,7 +266,7 @@ const {
 
 **点击切换示例：**
 
-```uts
+```ts
 /** 自定义 TabBar 点击：交给统一处理器完成模式判断与防连击 */
 function onTabClick(index: number): void {
   handleTabbarClick(index);
@@ -280,8 +280,8 @@ function goMe(): void {
 
 **角标示例：**
 
-```uts
-import { useTabbar, useTabbarPage } from '@/src/tabbar/index.uts';
+```ts
+import { useTabbar, useTabbarPage } from '@/src/tabbar/index.ts';
 
 const { setTabbarItemBadge } = useTabbar();
 const { resolveTabIndexByKey } = useTabbarPage();
@@ -297,8 +297,8 @@ if (meIndex >= 0) {
 
 用于监听某个 Tab 被激活、页面重新显示，以及向上通知宿主页面的可见性变化。
 
-```uts
-import { useTabbarPage } from '@/src/tabbar/index.uts';
+```ts
+import { useTabbarPage } from '@/src/tabbar/index.ts';
 
 const { onTabShow, onTabPageShow } = useTabbarPage();
 
@@ -328,9 +328,9 @@ onTabPageShow('me', (): void => {
 
 宿主页面桥接示例：
 
-```uts
+```ts
 import { onHide, onShow } from '@dcloudio/uni-app';
-import { useTabbar, useTabbarPage } from '@/src/tabbar/index.uts';
+import { useTabbar, useTabbarPage } from '@/src/tabbar/index.ts';
 
 const { setCurIdxByKey } = useTabbar();
 const { notifyPageShow, notifyPageHide } = useTabbarPage();
@@ -353,9 +353,9 @@ onHide((): void => {
 - `onLoad` 首次进入执行一次，`onShow` 每次切回、从子页返回、App 回前台执行，`onHide` 切走 / 进子页 / 切后台执行，`onUnload` 在视图卸载时执行；
 - 跳转继续使用 `useRouter()`，命中 TabBar 路径时自动切 Tab，并把 query 写入该 Tab 的虚拟路由。
 
-```uts
+```ts
 import { useRouter } from '@/uni_modules/route-bestX/index.uts';
-import { useTabPage } from '@/src/tabbar/index.uts';
+import { useTabPage } from '@/src/tabbar/index.ts';
 
 const router = useRouter();
 const {
@@ -402,11 +402,11 @@ function openBasic(): void {
 
 #### 模式 4 的 Tab 切换前置钩子
 
-默认前置处理入口在 [adapters/tab-navigation.uts](adapters/tab-navigation.uts)，业务也可以直接注册自己的处理函数：
+默认前置处理入口在 [adapters/tab-navigation.ts](adapters/tab-navigation.ts)，业务也可以直接注册自己的处理函数：
 
-```uts
-import type { TabNavigationContext, TabNavigationNext } from '@/src/tabbar/index.uts';
-import { registerTabNavigationGuard } from '@/src/tabbar/index.uts';
+```ts
+import type { TabNavigationContext, TabNavigationNext } from '@/src/tabbar/index.ts';
+import { registerTabNavigationGuard } from '@/src/tabbar/index.ts';
 
 registerTabNavigationGuard((context: TabNavigationContext, next: TabNavigationNext): void => {
   if (context.api == 'hostQuery' && context.query.get('from') == 'third-party') {
@@ -436,10 +436,10 @@ Tab 页面 `.uvue` 会同时承担「真实路由页面」与「模式 4 Tab 子
 - 作为模式 4 的宿主页运行时：自动承接 `?tab=basic&id=1` 入口深链、通知页面可见性并安装 Android 返回键处理，不按宿主路由重置当前 Tab；
 - 支付宝小程序中同时隐藏原生「返回首页」按钮。
 
-```uts
-import { useTabPageShell } from '@/src/tabbar/index.uts';
+```ts
+import { useTabPageShell } from '@/src/tabbar/index.ts';
 
-// 普通 Tab 页面：放在 <script setup> 顶层，参数与 config.uts 中的 tabType 一致
+// 普通 Tab 页面：放在 <script setup> 顶层，参数与 config.ts 中的 tabType 一致
 useTabPageShell('basic');
 
 // 模式 4 宿主页：同样只调用这一处，入口深链与生命周期都由 hook 处理
@@ -451,8 +451,8 @@ useTabPageShell('index');
 
 ### 5. `useTabbarTheme()`：主题与高亮色
 
-```uts
-import { useTabbarTheme } from '@/src/tabbar/index.uts';
+```ts
+import { useTabbarTheme } from '@/src/tabbar/index.ts';
 
 const { isDark, themeTokens, activeThemeColor } = useTabbarTheme();
 ```
@@ -467,8 +467,8 @@ const { isDark, themeTokens, activeThemeColor } = useTabbarTheme();
 
 ### 6. `useTabbarMetrics()`：尺寸、安全区与底部预留
 
-```uts
-import { useTabbarMetrics } from '@/src/tabbar/index.uts';
+```ts
+import { useTabbarMetrics } from '@/src/tabbar/index.ts';
 
 const {
   TABBAR_HEIGHT,
@@ -490,13 +490,13 @@ const {
 | `tabbarBottomPaddingClass` | `string` | 页面底部预留工具类名，如 `pb-[80px]` |
 
 - 模板中可直接写 `{{ tabbarPlaceholderHeight }}`，Vue 会自动解包 Ref。
-- 在 `.uts` 脚本中读取响应式尺寸要写 `safeAreaBottom.value`。
+- 在 `.ts` 脚本中读取响应式尺寸要写 `safeAreaBottom.value`。
 - 页面底部避让优先使用 `<TabbarPlaceholder>`，不要自己重复手算高度。
 
 ### 7. `useTabbarI18n()`：文案国际化与原生同步
 
-```uts
-import { useTabbarI18n } from '@/src/tabbar/index.uts';
+```ts
+import { useTabbarI18n } from '@/src/tabbar/index.ts';
 
 const { formatTabbarText, setTabbarItem } = useTabbarI18n();
 
@@ -526,7 +526,7 @@ const homeText = formatTabbarText('tabbar.home');
 
 - hooks 在页面 / 组件的 `<script setup>` 中同步调用，不要放进条件分支或异步回调。
 - `onTabShow()` / `onTabPageShow()` 会注册订阅，同一次 `setup` 中只注册需要的事件，避免重复回调。
-- 业务代码统一从 `@/src/tabbar/index.uts` 导入；不要直接引用 `core/` 或 `adapters/` 内部文件。
+- 业务代码统一从 `@/src/tabbar/index.ts` 导入；不要直接引用 `core/` 或 `adapters/` 内部文件。
 
 ---
 
@@ -534,8 +534,8 @@ const homeText = formatTabbarText('tabbar.home');
 
 hooks 是对底层 API 的组合封装。以下具名函数仍保留导出，兼容已有页面与框架级代码；新业务代码优先使用 hooks。
 
-```uts
-import { switchTabbar, onTabShow, onTabPageShow, curIdx } from '@/src/tabbar/index.uts';
+```ts
+import { switchTabbar, onTabShow, onTabPageShow, curIdx } from '@/src/tabbar/index.ts';
 ```
 
 | API | 说明 |
@@ -576,14 +576,14 @@ import { switchTabbar, onTabShow, onTabPageShow, curIdx } from '@/src/tabbar/ind
 
 | 你要的 | 从哪拿 |
 | :--- | :--- |
-| 切 Tab / 监听 Tab / 读激活项 | `@/src/tabbar/index.uts` 的 `useTabbar()` / `useTabbarPage()`（门面，hooks 优先） |
-| 主题 / 尺寸 / 文案转换 | `@/src/tabbar/index.uts` 的 `useTabbarTheme()` / `useTabbarMetrics()` / `useTabbarI18n()` |
-| 只读配置项（如 `customTabbarConfig`） | `@/src/tabbar/config.uts`（精准导入，避免拉进整包） |
+| 切 Tab / 监听 Tab / 读激活项 | `@/src/tabbar/index.ts` 的 `useTabbar()` / `useTabbarPage()`（门面，hooks 优先） |
+| 主题 / 尺寸 / 文案转换 | `@/src/tabbar/index.ts` 的 `useTabbarTheme()` / `useTabbarMetrics()` / `useTabbarI18n()` |
+| 只读配置项（如 `customTabbarConfig`） | `@/src/tabbar/config.ts`（精准导入，避免拉进整包） |
 | TabBar 组件本体 | `@/src/tabbar/tabbar.uvue` |
 | 模式 4 宿主页壳 | `@/src/tabbar/components/TabPageHost.uvue` |
 | 单页调度容器 | `@/src/tabbar/components/TabViews.uvue` |
 | 高度占位 | `@/src/tabbar/components/TabbarPlaceholder.uvue` |
 
-- ⚠️ **`.uts` / `.uvue` 后缀必须保留**（`@/src/tabbar/index.uts`，不是 `@/src/tabbar`）：去掉后缀 TS 侧会丢补全并报 TS2307。`@` 指向项目根。
+- ⚠️ **`.ts` / `.uvue` 后缀必须保留**（`@/src/tabbar/index.ts`，不是 `@/src/tabbar`）：去掉后缀 TS 侧会丢补全并报 TS2307。`@` 指向项目根。
 - ⚠️ **[core/](core/) 与 [adapters/](adapters/) 下的模块不要从业务代码直接引**：统一走门面，避免绕过公开 API 与形成反向依赖；`adapters/` 是宿主业务桥接层，未来抽成 `uni_modules` 时优先替换这里。
 - ⚠️ **页面跳转一律走 `useRouter()` / `switchTabbar()`**，不要直接写 `uni.switchTab` / `uni.navigateTo`——绕过守卫会让登录拦截、TabBar 分流、路由状态同步同时失效。详见 `uni_modules/route-bestX`。

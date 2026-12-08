@@ -1,7 +1,7 @@
 ---
 trigger: glob
 description: 路由硬性契约 —— 读参数 useRoute、跳转 useRouter、禁止原生导航 API
-globs: src/**/*.uts,src/**/*.ts,src/**/*.vue,src/**/*.uvue
+globs: src/**/*.ts,src/**/*.ts,src/**/*.vue,src/**/*.uvue
 ---
 
 # router-standard（Glob：`src/**/*.{uts,ts,vue,uvue}`）
@@ -10,7 +10,7 @@ globs: src/**/*.uts,src/**/*.ts,src/**/*.vue,src/**/*.uvue
 
 ## MUST
 
-- **导入**：`import { useRoute, useRouter } from '@/uni_modules/route-bestX/index.uts';`（门面 `@/src/router/index.uts` 等价）。
+- **导入**：`import { useRoute, useRouter } from '@/uni_modules/route-bestX/index.uts';`（门面 `@/src/router/index.ts` 等价）。
 - **读当前路由**：一律 `useRoute()`，取参用 `route.query.get('id')`。
 - **跳转**：一律 `useRouter()` 的 `push` / `replace` / `relaunch` / `switchTab` / `back` / `go`。
 - **`query` 值恒为 `string`**，取到后必须显式转类型并给默认值（`parseInt(idText, 10)`）。

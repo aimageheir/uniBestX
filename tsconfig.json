@@ -29,8 +29,7 @@
         "name": "@vue/typescript-plugin",
         "languages": [
           "vue",
-          "uvue",
-          "uts"
+          "uvue"
         ]
       }
     ],
@@ -46,20 +45,15 @@
   "vueCompilerOptions": {
     "extensions": [
       ".vue",
-      ".uvue",
-      ".uts"
-    ],
-    "plugins": [
-      "./.vscode/uts-volar-plugin/index.cjs"
+      ".uvue"
     ]
   },
   "include": [
     "src/**/*.ts",
-    "src/**/*.uts",
     "src/**/*.uvue",
     "src/**/*.vue",
     "*.uvue",
-    "*.uts",
+    "main.ts",
     "manifest.config.ts",
     "vite.config.ts",
     "vitest.config.ts",

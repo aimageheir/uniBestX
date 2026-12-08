@@ -1,7 +1,7 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed, ref } from 'vue';
-import { fetchFooListApi, fetchFooRemoteApi } from '@/src/api/example.uts';
-import type { FooItem, PageResult } from '@/src/api/example.uts';
+import { fetchFooListApi, fetchFooRemoteApi } from '@/src/api/example.ts';
+import type { FooItem, PageResult } from '@/src/api/example.ts';
 import { defaultQueryClient, useMutation, useQuery } from '@/uni_modules/request-bestX/index.uts';
 import type { MutationOptions, QueryFunctionContext, QueryOptions } from '@/uni_modules/request-bestX/index.uts';
 

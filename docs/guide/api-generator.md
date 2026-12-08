@@ -24,7 +24,7 @@ pnpm api:gen
 - 读取 OpenAPI / Apifox 契约。
 - 从示例 JSON 逆向补全缺失字段。
 - 把 `interface` 转为 UTS 可用的 `type`。
-- 保留相对类型导入和 `.uts` 后缀。
+- 保留相对类型导入和 `.ts` 后缀。
 - 同步生成本地 Mock 契约挡板。
 
 ## 生成后检查

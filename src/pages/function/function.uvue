@@ -1,9 +1,9 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import type { ComponentPublicInstance } from 'vue';
-import { useAppRoot } from '@/src/hooks/useAppRoot.uts';
-import { curIdx, resolveTabIndexByKey, useTabPage, useTabPageShell } from '@/src/tabbar/index.uts';
-import { onNavbarPullDownRefresh, stopNavbarPullDownRefresh } from '@/src/layouts/navbar/utils/index.uts';
+import { useAppRoot } from '@/src/hooks/useAppRoot.ts';
+import { curIdx, resolveTabIndexByKey, useTabPage, useTabPageShell } from '@/src/tabbar/index.ts';
+import { onNavbarPullDownRefresh, stopNavbarPullDownRefresh } from '@/src/layouts/navbar/utils/index.ts';
 import { useRouter } from '@/uni_modules/route-bestX/index.uts';
 
 definePage(() => {
@@ -61,9 +61,9 @@ const appRoot = useAppRoot();
 const appRootRef = ref<ComponentPublicInstance | null>(null);
 
 onFunctionLoad(() => {
-  // 💡 模式4的映射关系中，/function.uvue 映射到的实际页面路由是/tab/index，这是因为tabbar/index.uts中定义了映射关系
+  // 💡 模式4的映射关系中，/function.uvue 映射到的实际页面路由是/tab/index，这是因为tabbar/index.ts中定义了映射关系
   // 💡 模式4 useRoute 获取的还是index的
-  // 🔔 模式4，tabbar切换时，不会走beforeEach，因为是index，是根容器, 如需拦截请自行处理src/tabbar/adapters/tab-navigation.uts，一般业务用不动，无需修改
+  // 🔔 模式4，tabbar切换时，不会走beforeEach，因为是index，是根容器, 如需拦截请自行处理src/tabbar/adapters/tab-navigation.ts，一般业务用不动，无需修改
   console.log('onFunctionLoad', '功能 Tab 加载了👋');
   console.log(' - 通过 useAppRoot() 同步获取公共实例能力 (onLoad 无需等待挂载):', appRoot);
   console.log(' - 模板 ref 在 onLoad 阶段尚未 Mount (此时为 null):', appRootRef.value);
@@ -149,7 +149,7 @@ const demoList: Array<FunctionDemoItem> = [
   {
     id: 'rxjs',
     title: 'RxJS 响应式流',
-    desc: 'UTS 自研 rxjs-bestX，演示防抖节流、流式接收与订阅管理。',
+    desc: '自研 rxjs-bestX，演示防抖节流、流式接收与订阅管理。',
     btnText: '进入 RxJS 响应式流功能',
     path: '/src/sub/rxjsFunctionDemo/rxjsFunctionDemo'
   },

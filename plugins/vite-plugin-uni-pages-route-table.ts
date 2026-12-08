@@ -17,7 +17,7 @@ import { loadPlatformPagesJson } from './pages-json-util';
  *
  * 但运行时没有任何 API 能整条读出页面配置 —— 官方的 `$getPageStyle()` 只返回 style 节点；pages.json
  * 本身也不随产物分发（小程序侧被编译成 app.json，且自定义字段全被丢掉）。因此这里在构建期把当前
- * 平台的页面配置表渲染成 `virtual:uni-pages-route-table` 模块，由 `src/router/index.uts` 直接导入，
+ * 平台的页面配置表渲染成 `virtual:uni-pages-route-table` 模块，由 `src/router/index.ts` 直接导入，
  * 不再生成任何物理文件。
  *
  * 本阶段在核心写完 pages.json 之前运行，直接复用即将被序列化的 state；虚拟模块内容按当前构建平台
@@ -146,7 +146,7 @@ export function renderPageRoutesSource(table: Record<string, PageConfig>): strin
     ' * 内容：当前构建平台的 pages.json 页面配置表，供 `useRoute()` 读取页面配置与路由名。',
     ' * 生成时机：每次生成 / 更新 pages.json 时同步刷新。',
     ' */',
-    // 虚拟模块没有 .uts 后缀，Vite 会按 JS 解析；这里不写类型标注，UTS 与 JS 都能直接消费。
+    // 虚拟模块没有 .ts 后缀，Vite 会按 JS 解析；这里不写类型标注，UTS 与 JS 都能直接消费。
     '/** 路径 → 页面配置的 JSON 字符串 */',
     `export const PAGES_ROUTE_TABLE_JSON = ${values.PAGES_ROUTE_TABLE_JSON};`,
     '',
@@ -165,7 +165,7 @@ export function renderPageRoutesSource(table: Record<string, PageConfig>): strin
 /**
  * 把具名导入内联为本地常量。
  *
- * DCloud 的 `uni:app-uts` 会把 `.uts` 源码复制到 `.uvue` 后单独交给 Kotlin 编译器，
+ * DCloud 的 `uni:app-uts` 会把 `.ts` 源码复制到 `.uvue` 后单独交给 Kotlin 编译器，
  * 这条链路只执行 Rollup `transform`，不会为 App 端解析 Vite 虚拟模块。必须在
  * `uni:app-uts` 之前把 import 替换掉，否则 `virtual:` 会原样进入 UTS/Kotlin。
  */
@@ -288,12 +288,13 @@ export default function uniPagesRouteTablePlugin(): Plugin & { uniPagesStage: Pa
     },
 
     transform(code: string, id: string) {
-      if (!code.includes(PAGES_ROUTE_TABLE_MODULE_ID)) {
+      const routeImportPattern = /^\s*(?:import|export)\s[^\n]*from\s+['"]virtual:uni-pages-route-table['"]/m;
+      if (!routeImportPattern.test(code)) {
         return null;
       }
       const filename = id.split('?')[0].replace(/\\/g, '/');
       if (
-        !filename.endsWith('.uts')
+        !filename.endsWith('.ts')
         && !filename.endsWith('.uvue')
         && !filename.endsWith('.vue')
       ) {

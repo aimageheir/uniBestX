@@ -19,20 +19,20 @@ uni.navigateTo / redirectTo / reLaunch / navigateBack
 | 能力 | 位置 | 说明 |
 | :--- | :--- | :--- |
 | 路由引擎 | `uni_modules/route-bestX/` | 跳转、快照、守卫、错误码、URL 工具 |
-| 业务路由层 | `src/router/index.uts` | 创建 `router` 单例、安装业务守卫 |
+| 业务路由层 | `src/router/index.ts` | 创建 `router` 单例、安装业务守卫 |
 | 守卫规则 | `src/router/guards/` | 维护守卫与登录守卫责任链 |
-| 业务配置 | `src/router/config.uts` | 登录页、首页、黑白名单策略 |
+| 业务配置 | `src/router/config.ts` | 登录页、首页、黑白名单策略 |
 | 页面路由表 | `virtual:uni-pages-route-table` | 构建期生成，不落盘 |
 
 页面统一从业务门面导入：
 
-```uts
-import { useRoute, useRouter } from '@/src/router/index.uts';
+```ts
+import { useRoute, useRouter } from '@/src/router/index.ts';
 ```
 
 需要路径工具时从模块入口导入：
 
-```uts
+```ts
 import {
   getCurrentPath,
   getCurrentRoute,
@@ -57,9 +57,9 @@ import {
 | `page` | `any \| null` | 当前栈顶页面实例 |
 | `pages` | `UniPage[]` | 当前页面栈快照 |
 
-```uts
+```ts
 import { computed } from 'vue';
-import { useRoute } from '@/src/router/index.uts';
+import { useRoute } from '@/src/router/index.ts';
 
 definePage({
   name: 'detail',
@@ -101,7 +101,7 @@ const detailQuery = computed((): DetailQuery => {
 
 ### 读取页面 meta
 
-```uts
+```ts
 const meta = route.meta;
 let pageTitle: string = '详情页';
 
@@ -133,8 +133,8 @@ if (meta != null) {
 | `router.go(delta)` | 按步长后退，只支持负数 | `uni.navigateBack` |
 | `router.resolve(to)` | 只解析目标 URL，不跳转 | 返回完整 URL 字符串 |
 
-```uts
-import { useRouter } from '@/src/router/index.uts';
+```ts
+import { useRouter } from '@/src/router/index.ts';
 
 const router = useRouter();
 
@@ -167,8 +167,8 @@ function back(): void {
 
 切换 TabBar 时可以统一使用 `router.push()`，也可明确调用 `switchTabbar()`：
 
-```uts
-import { switchTabbar } from '@/src/tabbar/index.uts';
+```ts
+import { switchTabbar } from '@/src/tabbar/index.ts';
 
 router.push('/src/pages/me/me');
 switchTabbar('/src/pages/me/me');
@@ -199,7 +199,7 @@ next() 放行
 
 ### 登录策略
 
-`src/router/config.uts` 维护登录页、首页与黑白名单：
+`src/router/config.ts` 维护登录页、首页与黑白名单：
 
 | 配置 | 说明 |
 | :--- | :--- |
@@ -211,16 +211,16 @@ next() 放行
 
 未登录访问受保护页面时，守卫会带上 `redirect`：
 
-```uts
+```ts
 const loginUrl = `${LOGIN_PAGE}?redirect=${encodeURIComponent(to.fullPath)}`;
 return next(loginUrl);
 ```
 
 登录页读取并回跳：
 
-```uts
-import { DEFAULT_HOME_PAGE } from '@/src/router/config.uts';
-import { useRoute, useRouter } from '@/src/router/index.uts';
+```ts
+import { DEFAULT_HOME_PAGE } from '@/src/router/config.ts';
+import { useRoute, useRouter } from '@/src/router/index.ts';
 
 const route = useRoute();
 const router = useRouter();
@@ -232,8 +232,8 @@ router.replace(target);
 
 ### 新增业务守卫
 
-1. 在 `src/router/guards/` 新建 `guardXxx.uts`，导出接收 `RouteGuardContext` 的纯函数。
-2. 在 `src/router/guards/index.uts` 中按优先级接入责任链。
+1. 在 `src/router/guards/` 新建 `guardXxx.ts`，导出接收 `RouteGuardContext` 的纯函数。
+2. 在 `src/router/guards/index.ts` 中按优先级接入责任链。
 3. 需要中断或改跳时返回对应决策，全部通过后由流水线统一 `next()`。
 4. 不要在页面 `setup` 中重复注册 `beforeEach`。
 
@@ -241,12 +241,12 @@ router.replace(target);
 
 模式 4 的 Tab 切换发生在宿主页内部，不调用 `uni.switchTab`，因此不会触发 route-bestX 的全局 `beforeEach` / `afterEach`。需要在虚拟 Tab 切换前处理第三方接入、参数换取、埋点或预取时，使用 Tab 级导航守卫：
 
-```uts
+```ts
 import type {
   TabNavigationContext,
   TabNavigationNext
-} from '@/src/tabbar/index.uts';
-import { registerTabNavigationGuard } from '@/src/tabbar/index.uts';
+} from '@/src/tabbar/index.ts';
+import { registerTabNavigationGuard } from '@/src/tabbar/index.ts';
 
 registerTabNavigationGuard((context: TabNavigationContext, next: TabNavigationNext): void => {
   if (context.api == 'hostQuery' && context.query.get('from') == 'third-party') {
@@ -281,7 +281,7 @@ registerTabNavigationGuard((context: TabNavigationContext, next: TabNavigationNe
 
 API 层、工具函数或守卫中不能调用 `useRoute()`，使用路由工具：
 
-```uts
+```ts
 import {
   getCurrentPath,
   getCurrentRoute,
@@ -310,8 +310,8 @@ const isMePage = isSamePath(path, '/src/pages/me/me');
 | `303` | `RELAUNCH_FAILED` | `reLaunch` 失败 |
 | `304` | `SWITCH_TAB_FAILED` | Tab 切换失败 |
 
-```uts
-import router from '@/src/router/index.uts';
+```ts
+import router from '@/src/router/index.ts';
 import { ROUTER_ERROR_CODE } from '@/uni_modules/route-bestX/index.uts';
 import type { RouteTarget } from '@/uni_modules/route-bestX/index.uts';
 
@@ -333,16 +333,16 @@ router.afterEach((_to: RouteTarget, _from: RouteTarget, failure?: any | null): v
 | 切换 Tab | `router.push(tabPath)` / `switchTabbar(tabPath)` |
 | 读取 query | `route.query.get('id')` 后显式转型 |
 | 判断当前页 | `isSamePath(route.path, '/src/pages/me/me')` |
-| 新增登录保护页 | 修改 `src/router/config.uts` 的策略名单 |
+| 新增登录保护页 | 修改 `src/router/config.ts` 的策略名单 |
 
 ## 约束清单
 
-- 页面导入只使用 `@/src/router/index.uts` 或 `@/uni_modules/route-bestX/index.uts`。
+- 页面导入只使用 `@/src/router/index.ts` 或 `@/uni_modules/route-bestX/index.uts`。
 - 所有跳转统一走 `useRouter()` / `switchTabbar()`。
 - 路由信息统一走 `useRoute()`，禁止 `onLoad` 取参和手写 `getCurrentPages()`。
 - query 值先判空再转型，缺失值必须有默认值。
 - `meta` 及嵌套对象逐层判空。
-- 业务守卫只在 `src/router/guards/index.uts` 编排。
+- 业务守卫只在 `src/router/guards/index.ts` 编排。
 - 模式 4 Tab 切换使用 Tab 级守卫，不要桥接回全局路由。
 
 > 更完整的底层 API 见 [`route-bestX` 文档](https://github.com/aimageheir/uniBestX/tree/main/uni_modules/route-bestX) 与 [`src/router/README.md`](https://github.com/aimageheir/uniBestX/blob/main/src/router/README.md)。

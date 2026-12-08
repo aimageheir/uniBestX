@@ -62,7 +62,7 @@ src/utils/upgrade/index.uts  ──► src/api/appVersion.uts ──► src/http
         │
         ├──► src/utils/env/index.uts       (版本号读取)
         ├──► src/utils/i18n/index.uts      (全部文案)
-        ├──► src/utils/toast/index.uts     (轻提示)
+        ├──► src/utils/toast/index.ts     (轻提示)
         └──► src/components/AppUpdateDialog (弹窗 UI)
 ```
 

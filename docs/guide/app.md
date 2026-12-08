@@ -1,13 +1,6 @@
 # App 专题
 
-uni-app X 的 App 端有两种渲染模式，项目默认使用 Vapor，并兼容 VDOM。
-
-| 模式 | 特点 |
-| :--- | :--- |
-| Vapor | 无虚拟 DOM，原生渲染性能更好，项目默认 |
-| VDOM | 传统虚拟 DOM，适合兼容旧组件或排查问题时切换 |
-
-切换入口在 `manifest.config.ts` / `manifest.json` 的 `vapor` 配置。不要长期同时维护两套业务写法。
+项目固定使用 Vapor 渲染模式，页面与业务逻辑统一使用 TypeScript。`manifest.config.ts` 与生成的 `manifest.json` 均锁定 `vapor: true`。
 
 ## App 开发环境
 
@@ -35,7 +28,7 @@ pnpm manifest
 
 ## 真机排查顺序
 
-1. 先跑 Android，UTS 类型与 Kotlin 编译最严格。
+1. 先跑 Android，确认 TypeScript 与 Vapor 构建链路正常。
 2. 清理 `unpackage` 后重新编译，排除旧缓存。
 3. 检查是否出现循环依赖、端专属 API 裸调用或错误的条件编译。
 4. 使用日志定位到具体页面和生命周期，不做盲目重试。

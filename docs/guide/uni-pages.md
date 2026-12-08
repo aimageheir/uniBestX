@@ -20,10 +20,10 @@
 
 ## `definePage` 使用指南
 
-在页面单文件组件 (`.uvue`) 的 `<script lang="uts" setup>` 中，直接使用 `definePage` 宏：
+在页面单文件组件 (`.uvue`) 的 `<script setup lang="ts">` 中，直接使用 `definePage` 宏：
 
 ```html
-<script lang="uts" setup>
+<script setup lang="ts">
 definePage({
   // 1. 首页声明（全工程仅 1 个页面声明，自动置顶排在 pages.json 的第 1 位）
   type: 'home',

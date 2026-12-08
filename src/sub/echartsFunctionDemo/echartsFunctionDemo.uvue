@@ -1,7 +1,7 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { ComponentPublicInstance } from 'vue';
-import { systemInfo } from '@/src/utils/systemInfo/index.uts';
+import { systemInfo } from '@/src/utils/systemInfo/index.ts';
 
 // 微信小程序显式使用分包内组件，避免 easycom 把 uni_modules/e-chart 打进主包
 // #ifdef MP-WEIXIN
@@ -94,7 +94,7 @@ const lineOption = {
       }
     }
   }]
-} as UTSJSONObject;
+} as Record<string, any>;
 
 const barOption = {
   title: {
@@ -149,7 +149,7 @@ const barOption = {
     type: 'bar',
     color: '#10b981'
   }]
-} as UTSJSONObject;
+} as Record<string, any>;
 
 const pieOption = {
   title: {
@@ -180,7 +180,7 @@ const pieOption = {
       { value: 484, name: '联盟广告', itemStyle: { color: '#8b5cf6' } }
     ]
   }]
-} as UTSJSONObject;
+} as Record<string, any>;
 
 function initEchart(): void {
   if (echartRef.value != null) {

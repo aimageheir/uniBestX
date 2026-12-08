@@ -8,7 +8,6 @@
 | :--- | :--- |
 | [`route-bestX`](/guide/route) | 路由引擎、`useRoute` / `useRouter`、全局守卫与页面快照 |
 | [`request-bestX`](/guide/request) | 请求实例、拦截器、缓存、`useQuery` / `useMutation`、流式请求 |
-| `x-pinia-s` | App VDOM 模式下的 Pinia 适配 |
 | `z-paging-x` | 原生分页列表与下拉刷新 |
 | `lime-i18n` | 多语言运行时 |
 | `lime-icon` | Iconify / 字体 / SVG 图标集合 |
@@ -17,7 +16,7 @@
 
 ## 使用原则
 
-```uts
+```ts
 // ✅ 从公开入口导入
 import { useRoute, useRouter } from '@/uni_modules/route-bestX/index.uts';
 
@@ -29,7 +28,7 @@ import { useRoute } from '@/uni_modules/route-bestX/core/route.uts';
 - 插件模块内部必须保持单向依赖，禁止循环依赖。
 - Easycom 范围内的组件直接写短横线标签，不需要手动 import。
 - 页面私有组件必须手动 import。
-- 修改生态插件前先确认 Vapor / VDOM 与目标平台兼容性。
+- 修改生态插件前先确认 Vapor 与目标平台兼容性。
 
 ## 页面配置插件
 

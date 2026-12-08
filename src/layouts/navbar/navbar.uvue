@@ -1,10 +1,10 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed, onActivated, onDeactivated, onMounted, watch } from 'vue';
 import NavBar from '@/src/components/NavBar/NavBar.uvue';
 import TabbarPlaceholder from '@/src/tabbar/components/TabbarPlaceholder.uvue';
-import { formatNavbarTitle, isPageRefresherDisabled, isPageScrollDisabled, refresherBackground } from './utils/index.uts';
-import { activeTabTitle, curIdx, isPageTabbar, isSinglePageTabbar, tabbarList } from '@/src/tabbar/index.uts';
-import { isMpAlipay } from '@/src/config/env/platform.uts';
+import { formatNavbarTitle, isPageRefresherDisabled, isPageScrollDisabled, refresherBackground } from './utils/index.ts';
+import { activeTabTitle, curIdx, isPageTabbar, isSinglePageTabbar, tabbarList } from '@/src/tabbar/index.ts';
+import { isMpAlipay } from '@/src/config/env/platform.ts';
 import { onPageHide, onPageShow } from '@dcloudio/uni-app';
 
 /**
@@ -157,8 +157,8 @@ const props = defineProps({
 /**
  * 获取 pageStyle 对象
  */
-const pageStyleObj = computed((): UTSJSONObject => {
-  return (props.pageStyle ?? {}) as UTSJSONObject;
+const pageStyleObj = computed((): Record<string, any> => {
+  return (props.pageStyle ?? {}) as Record<string, any>;
 });
 
 const pageScrollDirection = computed((): string => {
@@ -459,7 +459,7 @@ function resetNavbarTitle(): void {
 
 /**
  * 响应全局 setNavbarTitle 事件：动态修改导航栏标题
- * 支持传入 string 字符串，或形如 { title: string } 的 UTSJSONObject 对象
+ * 支持传入 string 字符串，或形如 { title: string } 的 Record<string, any> 对象
  * @param title 新标题或包含 title 属性的配置对象
  */
 function onSetNavbarTitle(title: any | null): void {
@@ -468,7 +468,7 @@ function onSetNavbarTitle(title: any | null): void {
       setNavbarTitle(title as string);
     }
     else {
-      const obj = title as UTSJSONObject;
+      const obj = title as Record<string, any>;
       // eslint-disable-next-line dot-notation
       const t = obj['title'] != null ? `${obj['title']}` : null;
       if (t != null && t.length > 0) {
@@ -529,7 +529,7 @@ function handleScroll(e: UniScrollEvent): void {
   }
   uni.$emit('onNavbarPageScroll', {
     scrollTop: Math.ceil(scrollTop)
-  } as UTSJSONObject);
+  } as Record<string, any>);
 }
 
 /**
@@ -902,7 +902,7 @@ defineExpose({
       <TabbarPlaceholder :is-tabbar-page="isTabbarPage" :tab-index="curIdx" />
     </scroll-view>
 
-    <!-- 2. 原生全端（Android VDOM / iOS / Web / 微信小程序）：原生极速流畅滚动，彻底剥离 touch 事件 -->
+    <!-- 2. 原生全端（Android / iOS / Web / 微信小程序）：原生极速流畅滚动，彻底剥离 touch 事件 -->
     <scroll-view
       v-else-if="useCustomRefresher"
       :direction="pageScrollDirection"

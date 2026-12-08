@@ -14,10 +14,10 @@
   取数据 = `$callMethod('readPayloadSummary')` / `$callMethod('getLastAction')`。
   所以本组件自己拿局部 ref 存回执 —— 它不依赖任何全局响应式状态。
 -->
-<script setup lang="uts">
+<script setup lang="ts">
 import { ref } from 'vue';
-import { useModalStore } from '@/src/store/index.uts';
-import type { IModalPayload } from '@/src/store/index.uts';
+import { useModalStore } from '@/src/store/index.ts';
+import type { IModalPayload } from '@/src/store/index.ts';
 
 defineOptions({
   name: 'SwiperModalTrigger',
@@ -74,7 +74,7 @@ function handleOpen(): void {
  *
  * 走的是 `$callMethod('readPayloadSummary')` / `$callMethod('getLastAction')`，
  * 两者都返回 string —— 对象强转在 Kotlin 端有 ClassCastException 风险
- * （项目红线「严禁把回调结果强转 UTSJSONObject」同类），故组件侧只暴露返回 string 的取值方法。
+ * （项目红线「严禁把回调结果强转 Record<string, any>」同类），故组件侧只暴露返回 string 的取值方法。
  */
 function handleReadFromInstance(): void {
   const inst = modalStore.getInstance(MODAL_KEY);

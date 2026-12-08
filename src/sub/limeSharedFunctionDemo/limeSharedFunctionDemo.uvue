@@ -1,4 +1,4 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { addUnit } from '@/uni_modules/lime-shared/addUnit';
 import { camelCase } from '@/uni_modules/lime-shared/camelCase';
@@ -79,13 +79,13 @@ const chunkNumbersText: string = JSON.stringify(chunk<number>(uniqNumbers, 3));
 /** shuffle 是原地打乱，故每次先复制一份再打乱，避免改动上面的 uniqNumbers */
 const shuffledNumbersText = ref<string>(JSON.stringify(uniqNumbers));
 /** 待拷贝的原始对象：只演示顶层字段隔离，故用扁平结构 */
-const rawUserObj: UTSJSONObject = { name: 'unibestX', age: 25 };
+const rawUserObj: Record<string, any> = { name: 'unibestX', age: 25 };
 const rawUserAge = ref<number>(get(rawUserObj, 'age', 0) as number);
-const clonedUserObj = ref<UTSJSONObject>(cloneDeep<UTSJSONObject>(rawUserObj));
+const clonedUserObj = ref<Record<string, any>>(cloneDeep<Record<string, any>>(rawUserObj));
 const clonedUserAge = ref<number>(get(clonedUserObj.value, 'age', 0) as number);
 
 // —— 第 7 张卡：对象路径安全取值
-const profileObj: UTSJSONObject = {
+const profileObj: Record<string, any> = {
   user: {
     info: {
       name: 'UniAppX Developer',
@@ -120,9 +120,9 @@ function equalText(flag: boolean): string {
 }
 
 // —— 第 9 张卡：深比较
-const equalObjA: UTSJSONObject = { name: 'unibestX', version: 1 };
-const equalObjB: UTSJSONObject = { name: 'unibestX', version: 1 };
-const equalObjC: UTSJSONObject = { name: 'unibestX', version: 2 };
+const equalObjA: Record<string, any> = { name: 'unibestX', version: 1 };
+const equalObjB: Record<string, any> = { name: 'unibestX', version: 1 };
+const equalObjC: Record<string, any> = { name: 'unibestX', version: 2 };
 const isEqualSameText: string = equalText(isEqual(equalObjA, equalObjB));
 const isEqualDiffText: string = equalText(isEqual(equalObjA, equalObjC));
 const isEqualNullText: string = equalText(isEqual(null, null));

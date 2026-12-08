@@ -1,11 +1,11 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed, onMounted, onUnmounted } from 'vue';
-import { isH5 } from '@/src/tabbar/adapters/platform.uts';
+import { isH5 } from '@/src/tabbar/adapters/platform.ts';
 import {
   useTabbar,
   useTabbarMetrics,
   useTabbarTheme
-} from '@/src/tabbar/index.uts';
+} from '@/src/tabbar/index.ts';
 import TabbarItem from './TabbarItem.uvue';
 
 /** TabBar 全局状态、配置与导航动作 */
@@ -24,7 +24,7 @@ const { isDark, themeTokens } = useTabbarTheme();
 /** TabBar 高度、底部安全区与页面占位尺寸 */
 const { TABBAR_HEIGHT, safeAreaBottom, tabbarPlaceholderHeight } = useTabbarMetrics();
 
-/** 是否启用液态玻璃背景（由 config.uts 的 glassEffect 统一控制） */
+/** 是否启用液态玻璃背景（由 config.ts 的 glassEffect 统一控制） */
 const glassEnabled = computed<boolean>((): boolean => {
   return customTabbarConfig.glassEffect == true;
 });

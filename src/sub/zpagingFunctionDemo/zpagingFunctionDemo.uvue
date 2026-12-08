@@ -1,4 +1,4 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { ComponentPublicInstance } from 'vue';
 
@@ -32,13 +32,13 @@ const customBottom = ref<number>(120);
 const windowWidth = ref<number>(uni.getWindowInfo().windowWidth);
 
 // 回顶样式：解除原生 76rpx (38px) 宽高的死限制，允许胶囊自然伸展并支持动态响应 bottom
-const backToTopStyle = computed((): UTSJSONObject => {
+const backToTopStyle = computed((): Record<string, any> => {
   return {
     width: 'auto',
     height: 'auto',
     bottom: `${customBottom.value}px`,
     right: '20px'
-  } as UTSJSONObject;
+  } as Record<string, any>;
 });
 
 // 状态机核心控制变量（完全对齐 nested-scroll：1=首批不足一屏, 2=自动调接口补齐中, 3=铺满待触底报错, 4=报错重试中, 5=全部加载完成）

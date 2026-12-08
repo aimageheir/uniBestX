@@ -1,7 +1,7 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useThemeStore } from '@/src/store/index.uts';
-import type { IModalPayload } from '@/src/store/index.uts';
+import { useThemeStore } from '@/src/store/index.ts';
+import type { IModalPayload } from '@/src/store/index.ts';
 
 const props = defineProps({
   /** 弹窗显隐控制 */
@@ -81,6 +81,8 @@ const displayTitle = computed((): string => {
   return payloadTitle.value.length > 0 ? payloadTitle.value : props.title;
 });
 
+const hasHeader = computed((): boolean => props.title.length > 0 || props.showClose);
+
 const themeStore = useThemeStore();
 const isDark = computed((): boolean => themeStore.state.isDark);
 
@@ -129,7 +131,7 @@ function isOpened(): boolean {
  *
  * ⚠️ 刻意返回 string 而不是对象：调用方走 `$callMethod`，其返回值类型是 `any | null`，
  * 把 `any` 强转回对象类型在 Kotlin 端有抛 ClassCastException 的风险
- * （与项目红线「严禁把回调结果强转 UTSJSONObject」同类问题）。
+ * （与项目红线「严禁把回调结果强转 Record<string, any>」同类问题）。
  */
 /** 取数据：读回最近一次关闭动作（经 ref 读取，返回 string 同上为避险） */
 function getLastAction(): string {
@@ -170,7 +172,7 @@ defineExpose({
         <!-- 头部插槽 / 默认标题栏 -->
         <slot name="header">
           <view
-            v-if="props.title.length > 0 || props.showClose"
+            v-if="hasHeader"
             class="tabbar-modal-header"
           >
             <view class="tabbar-modal-title-wrap">
@@ -255,7 +257,7 @@ defineExpose({
       <!-- 头部插槽 / 默认标题栏 -->
       <slot name="header">
         <view
-          v-if="props.title.length > 0 || props.showClose"
+          v-if="hasHeader"
           class="tabbar-modal-header"
         >
           <view class="tabbar-modal-title-wrap">

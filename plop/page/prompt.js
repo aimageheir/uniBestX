@@ -115,12 +115,12 @@ export default {
       templateFile: 'plop/page/page.uvue.hbs'
     });
 
-    // 若需要接口文件，按规范生成到 src/api/<module>/<name>.uts
+    // 若需要接口文件，按规范生成到 src/api/<module>/<name>.ts
     if (data.needApi) {
       actions.push({
         type: 'add',
-        path: 'src/api/{{ camelCase targetModule }}/{{ camelCase name }}.uts',
-        templateFile: 'plop/page/api.uts.hbs',
+        path: 'src/api/{{ camelCase targetModule }}/{{ camelCase name }}.ts',
+        templateFile: 'plop/page/api.ts.hbs',
         abortOnFail: false
       });
     }

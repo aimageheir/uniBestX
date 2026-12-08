@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pkg from 'openapi-ts-request';
 import readConfigPkg from 'openapi-ts-request/dist/readConfig.js';
-import { transformGeneratedServiceCode, transformGeneratedTypesCode } from './openapi-uts-transform.mjs';
+import { transformGeneratedServiceCode } from './openapi-ts-transform.mjs';
 
 const { generateService } = pkg;
 const { readConfig } = readConfigPkg;
@@ -96,10 +96,9 @@ function enhanceOpenApiSchemaWithExamples(openAPIData) {
 }
 
 /**
- * 将指定目录下的所有生成 .ts 文件转化为 uni-app X 规范的 .uts 文件，
- * 并修正模块导入后缀（如 ./types -> ./types.uts）
+ * 规范生成目录下的 TypeScript 文件，并补全相对模块的 .ts 导入后缀
  */
-function postProcessUtsFiles(targetDir) {
+function postProcessTsFiles(targetDir) {
   if (!fs.existsSync(targetDir))
     return;
 
@@ -109,39 +108,32 @@ function postProcessUtsFiles(targetDir) {
     const fullPath = path.join(targetDir, entry.name);
 
     if (entry.isDirectory()) {
-      postProcessUtsFiles(fullPath);
+      postProcessTsFiles(fullPath);
       continue;
     }
 
     if (entry.isFile() && entry.name.endsWith('.ts') && !entry.name.endsWith('.d.ts')) {
       let content = fs.readFileSync(fullPath, 'utf8');
 
-      // 0. 服务文件：把 UTS 不支持的内联对象字面量类型 / 对象展开改写成具名 type + 统一配置构造函数
+      // 0. 将生成器默认请求配置统一为项目网络层格式
       if (content.includes('export function ')) {
         content = transformGeneratedServiceCode(content);
       }
 
-      // 0b. 数据模型文件：把嵌套的对象字面量类型递归提升为具名 type（UTS110111101）
-      if (entry.name === 'types.ts' || /^export type \w+ = \{\n[\s\S]*\n  \w+\??: \{/.test(content)) {
-        content = transformGeneratedTypesCode(content);
-      }
-
-      // 1. 将相对导入补全为 .uts 后缀（满足 uni-app X 跨端编译及 uts2js 静态解析要求）
+      // 1. 将相对导入补全为 .ts 后缀
       content = content.replace(/from '(\.\/[^']+)'/g, (match, p1) => {
-        if (p1.endsWith('.uts'))
+        if (p1.endsWith('.ts'))
           return match;
-        return `from '${p1}.uts'`;
+        return `from '${p1}.ts'`;
       });
       content = content.replace(/from "(\.\/[^"]+)"/g, (match, p1) => {
-        if (p1.endsWith('.uts'))
+        if (p1.endsWith('.ts'))
           return match;
-        return `from "${p1}.uts"`;
+        return `from "${p1}.ts"`;
       });
 
-      // 2. 写入 .uts 文件并移除旧的 .ts 文件
-      const utsPath = path.join(targetDir, entry.name.replace(/\.ts$/, '.uts'));
-      fs.writeFileSync(utsPath, content, 'utf8');
-      fs.unlinkSync(fullPath);
+      // 2. 覆盖生成文件，项目统一使用 .ts 扩展
+      fs.writeFileSync(fullPath, content, 'utf8');
     }
   }
 }
@@ -439,8 +431,8 @@ async function main() {
     console.log(`📡 正在解析接口规范: ${conf.schemaPath || `Apifox 项目 ${conf.apifoxConfig?.projectId}`} -> ${serversPath}`);
     await generateService(conf);
 
-    console.log(`🔧 正在转换为 uni-app X 标准 .uts 格式并修正引用...`);
-    postProcessUtsFiles(serversPath);
+    console.log(`🔧 正在规范化 TypeScript 接口文件与模块引用...`);
+    postProcessTsFiles(serversPath);
 
     // 全自动生成本地 Mock 契约挡板
     if (capturedOpenAPIData) {

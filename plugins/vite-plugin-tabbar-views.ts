@@ -10,7 +10,7 @@ export type TabbarViewsOptions = {
   enabled?: boolean;
   /** 缺失 Tab 页面时是否自动补建模板，默认 true；只会新增，不会覆盖或删除已有页面 */
   autoCreatePage?: boolean;
-  /** TabBar 配置文件路径，默认 'src/tabbar/config.uts' */
+  /** TabBar 配置文件路径，默认 'src/tabbar/config.ts' */
   configFile?: string;
   /** 生成的 TabViews 调度组件路径，默认 'src/tabbar/components/TabViews.uvue' */
   targetFile?: string;
@@ -95,7 +95,7 @@ function readTabbarPageEntry(block: string): TabbarPageEntry | null {
   };
 }
 
-/** 读取 config.uts 中 list 与 midButton 的页面项 */
+/** 读取 config.ts 中 list 与 midButton 的页面项 */
 export function readTabbarPageEntries(projectRoot: string, configFile: string): TabbarPageEntry[] {
   const configPath = path.resolve(projectRoot, configFile);
   if (!fs.existsSync(configPath)) {
@@ -150,12 +150,34 @@ function toPascalCase(value: string): string {
   return /^\d/.test(safe) ? `Tab${safe}` : safe;
 }
 
-/** 生成 UTS 单引号字符串字面量 */
+/** 生成 TypeScript 单引号字符串字面量 */
 function toSingleQuoted(value: string): string {
   return `'${value.replace(/\\/g, '\\\\').replace(/'/g, '\\\'')}'`;
 }
 
 /** 渲染缺失 Tab 页面的最小可运行模板 */
+/**
+ * 保持 SFC 的标准块顺序：先 <script setup>，再 <template>，最后 <style>
+ */
+function normalizeSfcBlockOrder(source: string): string {
+  const scriptStart = source.indexOf('<script');
+  const templateStart = source.indexOf('<template>');
+  if (templateStart < 0 || scriptStart < 0 || scriptStart < templateStart) {
+    return source;
+  }
+
+  const templateEnd = source.indexOf('</template>', templateStart);
+  const scriptEnd = source.indexOf('</script>', scriptStart);
+  if (templateEnd < 0 || scriptEnd < 0) {
+    return source;
+  }
+
+  const templateBlock = source.slice(templateStart, templateEnd + '</template>'.length);
+  const scriptBlock = source.slice(scriptStart, scriptEnd + '</script>'.length);
+  const remaining = `${source.slice(0, templateStart)}${source.slice(templateEnd + '</template>'.length, scriptStart)}${source.slice(scriptEnd + '</script>'.length)}`.trim();
+  return `${scriptBlock}\n\n${templateBlock}${remaining == '' ? '' : `\n\n${remaining}`}\n`;
+}
+
 export function renderTabPageScaffold(entry: TabbarPageEntry): string {
   const pageName = path.basename(entry.pagePath);
   const safePageName = pageName != '' ? pageName : entry.tabType;
@@ -164,14 +186,14 @@ export function renderTabPageScaffold(entry: TabbarPageEntry): string {
   const title = entry.text != '' ? entry.text : safePageName;
   const routeVar = `${camelName}Route`;
 
-  return `<template>
+  return normalizeSfcBlockOrder(`<template>
   <view class="flex flex-col">
     <text>${pascalName}View</text>
   </view>
 </template>
 
-<script setup lang="uts">
-import { useTabPage, useTabPageShell } from '@/src/tabbar/index.uts';
+<script setup lang="ts">
+import { useTabPage, useTabPageShell } from '@/src/tabbar/index.ts';
 import { useRouter } from '@/uni_modules/route-bestX/index.uts';
 
 definePage(() => {
@@ -207,9 +229,9 @@ const _router = useRouter();
 
 // 与普通页面一致的首次进入 / 显示 / 隐藏生命周期
 on${pascalName}Load(() => {
-  // 💡 模式4的映射关系中，/${safePageName}.uvue 映射到的实际页面路由是/tab/index，这是因为tabbar/index.uts中定义了映射关系
+  // 💡 模式4的映射关系中，/${safePageName}.uvue 映射到的实际页面路由是/tab/index，这是因为tabbar/index.ts中定义了映射关系
   // 💡 模式4 useRoute 获取的还是index的
-  // 🔔 模式4，tabbar切换时，不会走beforeEach，因为是index，是根容器, 如需拦截请自行处理src/tabbar/adapters/tab-navigation.uts，一般业务用不动，无需修改
+  // 🔔 模式4，tabbar切换时，不会走beforeEach，因为是index，是根容器, 如需拦截请自行处理src/tabbar/adapters/tab-navigation.ts，一般业务用不动，无需修改
   console.log(${toSingleQuoted(`${safePageName}页面路径`)}, ${routeVar}.value.fullPath);
   console.log(${toSingleQuoted(`on${pascalName}Load`)}, ${toSingleQuoted(`${safePageName} Tab 挂载了👋`)});
 });
@@ -226,11 +248,11 @@ on${pascalName}Hide(() => {
 </script>
 
 <style scoped></style>
-`;
+`);
 }
 
 /**
- * 为 config.uts 中尚不存在页面文件的 Tab 补建模板。
+ * 为 config.ts 中尚不存在页面文件的 Tab 补建模板。
  *
  * 只新增、不覆盖、不删除：已有页面保持不变；从 Tab 配置中删除某项后，其页面文件也不会被清理。
  * @returns 本次新生成的页面相对路径
@@ -239,7 +261,7 @@ export function scaffoldMissingTabPages(projectRoot: string, options: TabbarView
   if (options.autoCreatePage === false) {
     return [];
   }
-  const configFile = options.configFile ?? 'src/tabbar/config.uts';
+  const configFile = options.configFile ?? 'src/tabbar/config.ts';
   const entries = readTabbarPageEntries(projectRoot, configFile);
   const created: string[] = [];
   for (let i = 0; i < entries.length; i++) {
@@ -354,7 +376,7 @@ function mergeEquivalentViewVariants(variants: ViewEntryVariant[]): ViewEntryVar
  * 普通 Tab 直接复用页面 .uvue；宿主页通过 tabHost slot 注入，避免页面自引用。
  */
 export function generateTabViews(projectRoot: string, options: TabbarViewsOptions = {}): void {
-  const configFile = options.configFile ?? 'src/tabbar/config.uts';
+  const configFile = options.configFile ?? 'src/tabbar/config.ts';
   const configPath = path.resolve(projectRoot, configFile);
   if (!fs.existsSync(configPath)) {
     return;
@@ -624,17 +646,17 @@ export function generateTabViews(projectRoot: string, options: TabbarViewsOption
     })
     .join('\n');
 
-  const tabViewsContent = `<template>
+  const tabViewsContent = normalizeSfcBlockOrder(`<template>
   <view class="tab-views-container" style="position: relative; display: flex; flex-direction: column; flex: 1; height: 100%;">
 ${contentBlocks}
   </view>
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
 ${importLines}
 import TabContent from './TabContent.uvue';
 import { reactive, watch } from 'vue';
-import { useTabbar } from '@/src/tabbar/index.uts';
+import { useTabbar } from '@/src/tabbar/index.ts';
 
 const { curIdx } = useTabbar();
 const renderedTabs: Array<boolean> = reactive([${viewsEntries.map(() => 'false').join(', ')}]);
@@ -664,7 +686,7 @@ function isTabRendered(index: number): boolean {
   height: 100%;
 }
 </style>
-`;
+`);
 
   let existingContent = '';
   if (fs.existsSync(tabViewsFilePath)) {
@@ -683,7 +705,7 @@ function isTabRendered(index: number): boolean {
 }
 
 /**
- * 根据 config.uts 自动同步 TabViews.uvue 调度组件的插件
+ * 根据 config.ts 自动同步 TabViews.uvue 调度组件的插件
  */
 export default function tabbarViewsPlugin(options: TabbarViewsOptions = {}): Plugin {
   let projectRoot = '';
@@ -743,12 +765,12 @@ export default function tabbarViewsPlugin(options: TabbarViewsOptions = {}): Plu
       if (options.enabled === false) {
         return;
       }
-      const configFile = options.configFile ?? 'src/tabbar/config.uts';
+      const configFile = options.configFile ?? 'src/tabbar/config.ts';
       const configAbsPath = path.resolve(projectRoot, configFile);
 
       server.watcher.on('change', (file) => {
         const norm = path.resolve(file);
-        // 1. config.uts 改动触发
+        // 1. config.ts 改动触发
         if (norm === configAbsPath) {
           try {
             scaffoldMissingTabPages(projectRoot, options);

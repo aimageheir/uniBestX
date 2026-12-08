@@ -47,7 +47,7 @@ export default defineManifestConfig({
   'versionCode': '100',
   'uni-app-x': {
     'styleIsolationVersion': '2',
-    'vapor-default-script-lang': 'uts',
+    'vapor-default-script-lang': 'ts',
     'vapor': true,
     'vapor-render-target': 'bytecode'
   },

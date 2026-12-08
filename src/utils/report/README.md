@@ -8,11 +8,11 @@
 
 ```text
 src/utils/report/
-├── index.uts              # 门面：export * 自 error.uts 与 track.uts（业务侧统一从这引）
-├── track.uts              # 行为埋点：track / trackPageView / trackClick + 上报地址与 stub
-├── error.uts              # 异常上报：reportError / reportErrorMessage + 脱敏 + 上报地址与 stub
+├── index.ts              # 门面：export * 自 error.ts 与 track.ts（业务侧统一从这引）
+├── track.ts              # 行为埋点：track / trackPageView / trackClick + 上报地址与 stub
+├── error.ts              # 异常上报：reportError / reportErrorMessage + 脱敏 + 上报地址与 stub
 └── internal/
-    └── common.uts         # currentPagePath()：取页面栈顶路由，失败返回空串
+    └── common.ts         # currentPagePath()：取页面栈顶路由，失败返回空串
 ```
 
 ---
@@ -34,8 +34,8 @@ src/utils/report/
 
 ### 1. 上报一个异常
 
-```uts
-import { reportError, reportErrorMessage } from '@/src/utils/report/index.uts';
+```ts
+import { reportError, reportErrorMessage } from '@/src/utils/report/index.ts';
 
 // 带原始错误对象：自动提取 message 与 stack，并先做脱敏
 reportError(err, '自动检查更新失败');
@@ -50,8 +50,8 @@ reportErrorMessage('支付回调签名校验不通过');
 
 ### 2. 打一个埋点
 
-```uts
-import { track, trackClick, trackPageView } from '@/src/utils/report/index.uts';
+```ts
+import { track, trackClick, trackPageView } from '@/src/utils/report/index.ts';
 
 track('order_submit', '{"amount":99,"channel":"wechat"}'); // 自定义事件 + 属性
 trackClick('btn_login');                                   // 点击：语义上等于 track('click', …)
@@ -59,7 +59,7 @@ trackPageView();                                           // 曝光：page 缺�
 trackPageView('/pages/detail/detail');                     // 显式指定页面（如上报的是上一个页面）
 ```
 
-**属性必须传 JSON 字符串**（`propsJson: string`），不是 `UTSJSONObject` —— UTS 侧跨端传对象字面量有类型风险，这里是刻意收成字符串的。
+**属性必须传 JSON 字符串**（`propsJson: string`），不是 `Record<string, any>` —— UTS 侧跨端传对象字面量有类型风险，这里是刻意收成字符串的。
 
 ⚠️ `trackClick(name)` 会把 name 直接拼进 `{"name":"…"}`，**含双引号会破坏 JSON 结构**，命名只用字母 / 数字 / 下划线。
 
@@ -67,21 +67,21 @@ trackPageView('/pages/detail/detail');                     // 显式指定页面
 
 两步，二选一即可（推荐先配地址，再改 stub）：
 
-```uts
+```ts
 // 1. 在应用启动处配地址（例如 App.uvue 的 onLaunch）
-import { setTrackEndpoint, setErrorReportUrl } from '@/src/utils/report/index.uts';
+import { setTrackEndpoint, setErrorReportUrl } from '@/src/utils/report/index.ts';
 setTrackEndpoint('https://api.example.com/track');
 setErrorReportUrl('https://api.example.com/client-error');
 ```
 
-```uts
+```ts
 // 2. 改 stub 函数体，把 payload 发出去（签名一个字都不要改）
-// track.uts
+// track.ts
 export function onTrackStub(payload: TrackPayload): void {
   // http.post(trackEndpoint, payload as any);   // 也可以在这里接第三方 SDK
 }
 
-// error.uts
+// error.ts
 export function onErrorReportStub(payload: ErrorReportPayload): void {
   // http.post(reportUrl, payload as any);
 }
@@ -93,7 +93,7 @@ export function onErrorReportStub(payload: ErrorReportPayload): void {
 
 ## API
 
-### 埋点（`track.uts`）
+### 埋点（`track.ts`）
 
 | 导出 | 签名 | 说明 |
 | :--- | :--- | :--- |
@@ -106,7 +106,7 @@ export function onErrorReportStub(payload: ErrorReportPayload): void {
 
 `TrackPayload = { event, propsJson, page, time }`（`time` 为 `Date.now()` 毫秒数）。
 
-### 异常（`error.uts`）
+### 异常（`error.ts`）
 
 | 导出 | 签名 | 说明 |
 | :--- | :--- | :--- |

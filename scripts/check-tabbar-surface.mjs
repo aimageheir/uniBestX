@@ -2,7 +2,7 @@
 /**
  * TabBar 门面导出面快照检查
  *
- * 静态解析 src/tabbar/index.uts 的 `export *` 图，列出可经 `@/src/tabbar` 导入的全部顶层
+ * 静态解析 src/tabbar/index.ts 的 `export *` 图，列出可经 `@/src/tabbar` 导入的全部顶层
  * 符号。用于重构期间证明「对外契约只减不增、且减少的正是预期的那几个」。
  *
  * 用法（参数必须显式给出；不认识的参数一律报错退出）：
@@ -57,7 +57,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const FACADE = path.join(ROOT, 'src/tabbar/index.uts');
+const FACADE = path.join(ROOT, 'src/tabbar/index.ts');
 const BASELINE = path.join(ROOT, 'docs/superpowers/plans/tabbar-surface-baseline.txt');
 const USAGE = '用法：node scripts/check-tabbar-surface.mjs [--write | --expect <数量>]';
 
@@ -125,12 +125,12 @@ function looksLikeRealComment(prefix) {
   return true;
 }
 
-/** 解析模块路径，依次尝试：原样、补 .uts、补 .ts、补 /index.uts、补 /index.ts */
+/** 解析模块路径，依次尝试原路径、.ts 与 /index.ts。 */
 function resolveModule(fromFile, spec) {
   const base = spec.startsWith('@/')
     ? path.join(ROOT, spec.slice(2))
     : path.resolve(path.dirname(fromFile), spec);
-  const candidates = [base, `${base}.uts`, `${base}.ts`, path.join(base, 'index.uts'), path.join(base, 'index.ts')];
+  const candidates = [base, `${base}.ts`, path.join(base, 'index.ts')];
   for (const c of candidates) {
     if (fs.existsSync(c) && fs.statSync(c).isFile())
       return c;

@@ -1,4 +1,4 @@
-<script lang="uts" setup>
+<script setup lang="ts">
 const condition = ref(true);
 const extra = ref('text-[93.54rpx] bg-[#d2e252]');
 const flag = ref(true);

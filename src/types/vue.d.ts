@@ -11,7 +11,7 @@ declare global {
    * Vue 3 / UTS <script setup> 宏函数：定义组件可触发的自定义事件
    *
    * 示例：
-   * ```uts
+   * ```ts
    * const emit = defineEmits(['change', 'update'])
    * const emit = defineEmits<{
    *   (e: 'change', id: number): void
@@ -31,7 +31,7 @@ declare global {
    * Vue 3 / UTS <script setup> 宏函数：定义组件的 Props 属性
    *
    * 示例：
-   * ```uts
+   * ```ts
    * const props = defineProps({
    *   title: { type: String, default: '' }
    * })

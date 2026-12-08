@@ -4,7 +4,7 @@
 
 **目标：** 把 `src/tabbar/helper/`（更名后为 `src/tabbar/internal/`）从「两个文件装八种职责」拆成 5 个单一职责的叶子文件，把模块对外导出收敛为单层门面、收回 8 个不该外露的符号（导出面 41 → 33），并把 `themeColor` 迁到主题域以解开 `store ↔ tabbar` 双向依赖——全程不改变任何运行时行为。
 
-**架构：** `src/tabbar/index.uts` 是模块唯一对外门面，对 5 个叶子文件做**单层** `export *`（不使用无先例的具名再导出语法）。叶子文件按职责划分：`strategy`（策略判定）、`metrics`（尺寸/视口计算）、`state`（列表与激活状态）、`navigate`（跳转行为）、`native`（平台桥接）。`themeColor` 上移到 `src/utils/theme/index.uts`，`store → tabbar` 的直接依赖边随之消除；经 `i18n` 中介的间接环是改造前既有状况，本次不动（详见下表后的说明）。
+**架构：** `src/tabbar/index.ts` 是模块唯一对外门面，对 5 个叶子文件做**单层** `export *`（不使用无先例的具名再导出语法）。叶子文件按职责划分：`strategy`（策略判定）、`metrics`（尺寸/视口计算）、`state`（列表与激活状态）、`navigate`（跳转行为）、`native`（平台桥接）。`themeColor` 上移到 `src/utils/theme/index.uts`，`store → tabbar` 的直接依赖边随之消除；经 `i18n` 中介的间接环是改造前既有状况，本次不动（详见下表后的说明）。
 
 **技术栈：** uni-app X / UTS (`.uts`) / Vue 3 / Pinia（vapor + vdom 双分支）/ Tailwind CSS 4。无测试框架，验证依赖静态导出面快照 + 真实编译产物。
 
@@ -24,7 +24,7 @@
 | 项目内**无** `export { x } from '...'` 先例 | 全仓 grep 无命中。故门面一律用已验证的单层 `export *` |
 | 项目内**无** `src/tabbar/index.d.uts.ts`，但 `@/src/tabbar` 已被 3 个 `.uvue` 正常导入 | 无扩展名的目录路径不需要配套声明文件；红线 39 只约束「以字面 `xxx.uts` 路径导入」的情形 |
 | `unpackage/dist/build/web/` 的 H5 产物**被 git 跟踪**，每次 `pnpm build:h5` 会重写约 55 个文件 | 建立基线时跑过一次构建，`git status` 随即出现大量 ` D`（旧 hash js）+ `??`（新 hash js） |
-| 存在一条**改造前就有**的间接依赖环：`store/*/app` → `utils/i18n` → `tabbar/helper` → `store` | `src/store/vapor/app.ts:4` 与 `src/store/vdom/app.uts:3` 均 `import i18n from '@/src/i18n/index.uts'`；`src/utils/i18n/index.uts:2` `import { tabbarList } from '../../tabbar/helper/index.uts'`；而 tabbar 的 `themeTokens` 反过来 `import { useAppStore } from '@/src/store'` |
+| 存在一条**改造前就有**的间接依赖环：`store/*/app` → `utils/i18n` → `tabbar/helper` → `store` | `src/store/vapor/app.ts:4` 与 `src/store/vdom/app.uts:3` 均 `import i18n from '@/src/i18n/index.ts'`；`src/utils/i18n/index.uts:2` `import { tabbarList } from '../../tabbar/helper/index.uts'`；而 tabbar 的 `themeTokens` 反过来 `import { useAppStore } from '@/src/store'` |
 
 > **关于「解开双向依赖」的准确表述**：任务 1 解开的是 `store → tabbar` 的**直接**边（`themeColor`）。经 `i18n` 中介的间接环**本次不动**——它改造前就存在且当前工作正常。若要彻底切断，做法与 `themeColor` 同构：把暗色标志也上移到主题域（新增 `isDark` ref，由 app store 写入），`themeTokens` 改读它而不再 `useAppStore()`。那属于独立改动，不在本计划范围，需要时另开规格。
 
@@ -35,7 +35,7 @@
 
    **该会话会实时改动工作区，以下是会实际撞到的四件事**（任务 2 实施与审查期间实测）：
 
-   - `main.uts` 被插入十几行 `console.log('[probe-guard] …')` 探针，`manifest.json` 被摘掉 `"vapor": true` 与 `"vapor-render-target": "bytecode"`（切到 VDOM 模式做真机 Kotlin 验证），`pages.json` 被删除 `routerGuardProbe/routerGuardProbe` 条目（该探针页面源文件已被删，两者一致，不是竞态残骸）。**这三个文件当前是脏的，不是你造成的，不要还原、不要提交、不要"修好"它们。**
+   - `main.ts` 被插入十几行 `console.log('[probe-guard] …')` 探针，`manifest.json` 被摘掉 `"vapor": true` 与 `"vapor-render-target": "bytecode"`（切到 VDOM 模式做真机 Kotlin 验证），`pages.json` 被删除 `routerGuardProbe/routerGuardProbe` 条目（该探针页面源文件已被删，两者一致，不是竞态残骸）。**这三个文件当前是脏的，不是你造成的，不要还原、不要提交、不要"修好"它们。**
    - 有常驻 `uni.js` 进程（`-p h5` / `-p app` / `-p mp-weixin`），HBuilderX 开着本项目 watch。
    - 因此 **`pnpm build:h5` 的编译本身照常成功**（`项目 unibestX 编译成功。` 会正常打出），但收尾的 `scripts/build-h5.mjs` `restorePages()` 可能因 `.pages.json.bak` 被并发构建删掉而抛 `copyfile ENOENT`，脚本以 exit 1 结束。**这不算你的失败**——判据是**编译结论行**，不是脚本 exit code。
    - ⚠️ **`pages.json` 已经是脏的，不要用「它是否为空」判断你有没有搞坏它。** 正确做法是**跑构建前后各记一次基线**：
@@ -69,7 +69,7 @@
 
 | 文件 | 职责 |
 | --- | --- |
-| `scripts/check-tabbar-surface.mjs` | 静态解析 `src/tabbar/index.uts` 的 `export *` 图，输出/断言门面导出面 |
+| `scripts/check-tabbar-surface.mjs` | 静态解析 `src/tabbar/index.ts` 的 `export *` 图，输出/断言门面导出面 |
 | `src/tabbar/internal/strategy.uts` | 策略枚举与模式判定（`TABBAR_STRATEGY_MAP`、`parseTabbarStrategy`、`selectedTabbarStrategy`、`isSinglePageTabbar`、`isNativeTabbar`、`needHideNativeTabbar`、`tabbarType`、`customTabbarEnable`） |
 | `src/tabbar/internal/metrics.uts` | 尺寸常量与视口/主题计算（`TABBAR_HEIGHT`、`TABBAR_CONTAINER_HEIGHT`、`themeTokens`、`safeAreaBottom`、`isVersionGte525`、`tabbarPlaceholderHeight`） |
 | `src/tabbar/internal/state.uts` | 列表与激活状态（`tabbarList`、`curIdx`、`setCurIdx`、`setCurIdxByPath`、`syncCurIdxByCurrentPage`、`isPageTabbar`、`setTabbarItemBadge`、`onTabShow`） |
@@ -80,7 +80,7 @@
 
 | 文件 | 改动 |
 | --- | --- |
-| `src/tabbar/index.uts` | 任务 3 把聚合行改为 `./internal`；任务 4-7 改为对 5 个叶子文件单层 `export *` |
+| `src/tabbar/index.ts` | 任务 3 把聚合行改为 `./internal`；任务 4-7 改为对 5 个叶子文件单层 `export *` |
 | `src/utils/theme/index.uts` | 新增 `export const themeColor = ref(getDefaultTheme())` |
 | `src/store/vapor/app.ts`、`src/store/vdom/app.uts` | `themeColor` 改从主题域导入 |
 | `src/tabbar/helper/index.uts` | 任务 3 随目录更名移至 `internal/`，此后逐任务掏空，任务 7 删除 |
@@ -119,7 +119,7 @@
 /**
  * TabBar 门面导出面快照检查
  *
- * 静态解析 src/tabbar/index.uts 的 `export *` 图，列出可经 `@/src/tabbar` 导入的全部顶层
+ * 静态解析 src/tabbar/index.ts 的 `export *` 图，列出可经 `@/src/tabbar` 导入的全部顶层
  * 符号。用于重构期间证明「对外契约只减不增、且减少的正是预期的那几个」。
  *
  * 用法（参数必须显式给出；不认识的参数一律报错退出）：
@@ -174,7 +174,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const FACADE = path.join(ROOT, 'src/tabbar/index.uts');
+const FACADE = path.join(ROOT, 'src/tabbar/index.ts');
 const BASELINE = path.join(ROOT, 'docs/superpowers/plans/tabbar-surface-baseline.txt');
 const USAGE = '用法：node scripts/check-tabbar-surface.mjs [--write | --expect <数量>]';
 
@@ -747,7 +747,7 @@ return themeColor.value.length > 0 ? themeColor.value : appStore.state.theme;
 
 同一份改动在**基线**（未搬家）上 exit 0、0 条非噪声 error；搬家后新增 4 条 error。原计划把归一排在最后，等于让任务 3、4、5、6 各自带着一个编译不过的中间态。
 
-**为什么前置是安全的**：门面 `src/tabbar/index.uts` 当前 `export *` 了 `./config`、`./helper`、`./types`，下表**全部 12 处**所需的符号现在就能从门面拿到。归一化只改 import 路径字符串、不动具名导入列表，因此**对门面导出面零影响**——阶梯值 41 → 40 保持不变。
+**为什么前置是安全的**：门面 `src/tabbar/index.ts` 当前 `export *` 了 `./config`、`./helper`、`./types`，下表**全部 12 处**所需的符号现在就能从门面拿到。归一化只改 import 路径字符串、不动具名导入列表，因此**对门面导出面零影响**——阶梯值 41 → 40 保持不变。
 
 **文件：** 见下方清单，全部改为 `@/src/tabbar`
 
@@ -792,12 +792,12 @@ return themeColor.value.length > 0 ? themeColor.value : appStore.state.theme;
 grep -rn "tabbar/helper\|from './helper'\|from '../../helper'" src/ App.uvue App.ku.uvue --include='*.uts' --include='*.uvue' --include='*.ts'
 ```
 
-预期：**唯一命中是 `src/tabbar/index.uts` 的 `export * from './helper';`**。那是门面自身的聚合行，要到**任务 3**（目录更名）才改掉、**任务 7** 才移除，本步骤不要动它。除此之外不应有任何输出。
+预期：**唯一命中是 `src/tabbar/index.ts` 的 `export * from './helper';`**。那是门面自身的聚合行，要到**任务 3**（目录更名）才改掉、**任务 7** 才移除，本步骤不要动它。除此之外不应有任何输出。
 
 > **已全仓扫过、确认无需改动、也不要顺手改的两处**（实施前用 `grep -rn "tabbar" --include='*.uts' --include='*.uvue' --include='*.ts'` 排除 `node_modules/`、`unpackage/` 复核过）：
 >
 > - `plugins/vite-plugin-tabbar-views.ts:170` 的 `import { curIdx, onTabShow } from '@/src/tabbar';`——它在一段**模板字符串**里（插件用反引号拼出的 `viewTemplate`），是自动生成 `View.uvue` 时写进产出文件的代码，不是插件自身的导入语句。路径本就是门面路径，**正确，勿动**。
-> - `src/utils/systemInfo/index.uts:2` 的 `import { customTabbarConfig } from '../../tabbar/config.uts';`——指向 `config.uts`，本次**不搬家**（规格 §2 明确把这条同模块环形依赖列为非目标）。**勿动**。
+> - `src/utils/systemInfo/index.ts:2` 的 `import { customTabbarConfig } from '../../tabbar/config.uts';`——指向 `config.uts`，本次**不搬家**（规格 §2 明确把这条同模块环形依赖列为非目标）。**勿动**。
 >
 > `src/pages/index/index.uvue:18-19` 直接导入 `TabViews.uvue` 与 `tabbar.uvue` 这两个**组件**，与导出面无关，同样勿动。
 
@@ -844,7 +844,7 @@ git commit -m "refactor: 统一 tabbar 模块对外导入入口为 @/src/tabbar"
 
 **文件：**
 - 移动：`src/tabbar/helper/` → `src/tabbar/internal/`（其中含 `index.uts`、`store.uts`）
-- 修改：`src/tabbar/index.uts`（门面那一行）
+- 修改：`src/tabbar/index.ts`（门面那一行）
 - 修改：`README.md:590`（文档小节标题引用了旧目录名）
 
 > 📌 **已确认：没有任何构建配置硬编码 `tabbar/helper`**（任务 3 派发前实测）。`tsconfig.json`、`vite.config.ts`、`package.json`、`pages.json`、`manifest.json`、`plugins/`、`scripts/` 中**一次 `helper` 都没有出现**（`package.json` 的 `@uni-helper/*` 与 `eslint.config.mjs` 的 `uniHelper` 是 npm scope，非路径）。全仓对 `tabbar/helper` 的其余命中只有三类：构建产物里的源码路径日志串（下次构建即重写）、`docs/` 下本次重构自己的文档、以及 `README.md:590`。**所以更名不会静默打断任何构建链路**，实施者无需重新验证这一点。
@@ -857,7 +857,7 @@ git commit -m "refactor: 统一 tabbar 模块对外导入入口为 @/src/tabbar"
 
 - [ ] **步骤 2：改门面那一行**
 
-`src/tabbar/index.uts` 现在是：
+`src/tabbar/index.ts` 现在是：
 
 ```uts
 export * from './config';
@@ -918,7 +918,7 @@ grep -rn "tabbar/helper\|from './helper'\|from '../../helper'" src/ App.uvue App
 - [ ] **步骤 7：Lint 无新增问题**
 
 ```bash
-env -u VSCODE_PID -u VSCODE_CWD -u VSCODE_ESM_ENTRYPOINT pnpm eslint src/tabbar/index.uts src/tabbar/internal/index.uts src/tabbar/internal/store.uts
+env -u VSCODE_PID -u VSCODE_CWD -u VSCODE_ESM_ENTRYPOINT pnpm eslint src/tabbar/index.ts src/tabbar/internal/index.uts src/tabbar/internal/store.uts
 ```
 
 预期：exit 0
@@ -928,7 +928,7 @@ env -u VSCODE_PID -u VSCODE_CWD -u VSCODE_ESM_ENTRYPOINT pnpm eslint src/tabbar/
 `git mv` 已自动暂存了目录改名，只需补上步骤 2、步骤 3 改过的两个文件：
 
 ```bash
-git add src/tabbar/index.uts README.md
+git add src/tabbar/index.ts README.md
 git commit -m "refactor: 把 tabbar 内部实现目录 helper 更名为 internal"
 ```
 
@@ -939,7 +939,7 @@ git commit -m "refactor: 把 tabbar 内部实现目录 helper 更名为 internal
 **文件：**
 - 创建：`src/tabbar/internal/strategy.uts`
 - 修改：`src/tabbar/internal/index.uts`（摘掉整段策略代码）
-- 修改：`src/tabbar/index.uts`（门面加一行）
+- 修改：`src/tabbar/index.ts`（门面加一行）
 
 - [ ] **步骤 1：创建 `src/tabbar/internal/strategy.uts`**
 
@@ -1042,7 +1042,7 @@ import { isNativeTabbar, isSinglePageTabbar, selectedTabbarStrategy, TABBAR_STRA
 
 - [ ] **步骤 3：门面加一行**
 
-`src/tabbar/index.uts` 改为：
+`src/tabbar/index.ts` 改为：
 
 ```uts
 export * from './config';
@@ -1068,7 +1068,7 @@ export * from './types';
 - [ ] **步骤 6：Commit**
 
 ```bash
-git add src/tabbar/internal/strategy.uts src/tabbar/internal/index.uts src/tabbar/index.uts
+git add src/tabbar/internal/strategy.uts src/tabbar/internal/index.uts src/tabbar/index.ts
 git commit -m "refactor: 拆出 tabbar 策略判定为独立叶子文件，删除 4 个零引用派生死常量"
 ```
 
@@ -1079,7 +1079,7 @@ git commit -m "refactor: 拆出 tabbar 策略判定为独立叶子文件，删�
 **文件：**
 - 创建：`src/tabbar/internal/metrics.uts`
 - 修改：`src/tabbar/internal/index.uts`
-- 修改：`src/tabbar/index.uts`
+- 修改：`src/tabbar/index.ts`
 
 - [ ] **步骤 1：创建 `src/tabbar/internal/metrics.uts`**
 
@@ -1087,7 +1087,7 @@ git commit -m "refactor: 拆出 tabbar 策略判定为独立叶子文件，删�
 import { useAppStore } from '@/src/store';
 import { getThemeTokens } from '@/src/utils/theme/index.uts';
 import type { ThemeTokens } from '@/src/utils/theme/index.uts';
-import { isCompilerVersionGte, safeAreaInsets, TABBAR_BASE_HEIGHT } from '@/src/utils/systemInfo/index.uts';
+import { isCompilerVersionGte, safeAreaInsets, TABBAR_BASE_HEIGHT } from '@/src/utils/systemInfo/index.ts';
 
 /** tabbar 白色底板高度（px），基准值统一引用 systemInfo 中的 TABBAR_BASE_HEIGHT */
 export const TABBAR_HEIGHT: number = TABBAR_BASE_HEIGHT;
@@ -1137,14 +1137,14 @@ export const tabbarPlaceholderHeight = computed<number>((): number => {
 import { useAppStore } from '@/src/store';
 import { getThemeTokens } from '@/src/utils/theme/index.uts';
 import type { ThemeTokens } from '@/src/utils/theme/index.uts';
-import { isCompilerVersionGte, safeAreaInsets, TABBAR_BASE_HEIGHT } from '@/src/utils/systemInfo/index.uts';
+import { isCompilerVersionGte, safeAreaInsets, TABBAR_BASE_HEIGHT } from '@/src/utils/systemInfo/index.ts';
 ```
 
 保留 `import { customTabbarConfig } from '../config';`（中间按钮相关代码仍在用）与 `import { watch } from 'vue';`（`onTabShow` 仍在）。
 
 - [ ] **步骤 3：门面加一行**
 
-`src/tabbar/index.uts` 改为：
+`src/tabbar/index.ts` 改为：
 
 ```uts
 export * from './config';
@@ -1167,7 +1167,7 @@ export * from './types';
 - [ ] **步骤 6：Commit**
 
 ```bash
-git add src/tabbar/internal/metrics.uts src/tabbar/internal/index.uts src/tabbar/index.uts
+git add src/tabbar/internal/metrics.uts src/tabbar/internal/index.uts src/tabbar/index.ts
 git commit -m "refactor: 拆出 tabbar 尺寸与视口计算为独立叶子文件"
 ```
 
@@ -1179,7 +1179,7 @@ git commit -m "refactor: 拆出 tabbar 尺寸与视口计算为独立叶子文�
 - 创建：`src/tabbar/internal/state.uts`
 - 删除：`src/tabbar/internal/store.uts`
 - 修改：`src/tabbar/internal/index.uts`（摘掉 store 转发、store 导入与 `onTabShow`）
-- 修改：`src/tabbar/index.uts`
+- 修改：`src/tabbar/index.ts`
 
 - [ ] **步骤 1：创建 `src/tabbar/internal/state.uts`**
 
@@ -1353,7 +1353,7 @@ import { curIdx, setCurIdx, setCurIdxByPath, tabbarList } from './state.uts';
 
 - [ ] **步骤 4：门面加一行、换一行**
 
-`src/tabbar/index.uts` 改为：
+`src/tabbar/index.ts` 改为：
 
 ```uts
 export * from './config';
@@ -1384,7 +1384,7 @@ export * from './types';
 - [ ] **步骤 8：Commit**
 
 ```bash
-git add src/tabbar/internal/state.uts src/tabbar/internal/store.uts src/tabbar/internal/index.uts src/tabbar/index.uts
+git add src/tabbar/internal/state.uts src/tabbar/internal/store.uts src/tabbar/internal/index.uts src/tabbar/index.ts
 git commit -m "refactor: store.uts 迁为 state.uts 并收拢列表派生内部化"
 ```
 
@@ -1395,7 +1395,7 @@ git commit -m "refactor: store.uts 迁为 state.uts 并收拢列表派生内部�
 **文件：**
 - 创建：`src/tabbar/internal/navigate.uts`、`src/tabbar/internal/native.uts`
 - 删除：`src/tabbar/internal/index.uts`
-- 修改：`src/tabbar/index.uts`
+- 修改：`src/tabbar/index.ts`
 
 - [ ] **步骤 1：创建 `src/tabbar/internal/navigate.uts`**
 
@@ -1532,7 +1532,7 @@ export function initNativeMidButtonTap(): void {
 - [ ] **步骤 2：创建 `src/tabbar/internal/native.uts`**
 
 ```uts
-import { isCompilerVersionGte } from '@/src/utils/systemInfo/index.uts';
+import { isCompilerVersionGte } from '@/src/utils/systemInfo/index.ts';
 
 /**
  * 隐藏系统原生 TabBar 并根据编译器版本动态适配 H5 底部容器
@@ -1590,7 +1590,7 @@ export function safeHideNativeTabBar(): void {
 
 - [ ] **步骤 4：门面移除 internal 聚合行**
 
-`src/tabbar/index.uts` 改为最终形态：
+`src/tabbar/index.ts` 改为最终形态：
 
 ```uts
 export * from './config';
@@ -1617,7 +1617,7 @@ export * from './types';
 - [ ] **步骤 7：Commit**
 
 ```bash
-git add src/tabbar/internal/navigate.uts src/tabbar/internal/native.uts src/tabbar/internal/index.uts src/tabbar/index.uts
+git add src/tabbar/internal/navigate.uts src/tabbar/internal/native.uts src/tabbar/internal/index.uts src/tabbar/index.ts
 git commit -m "refactor: 拆出跳转与平台桥接叶子文件，删除 internal 聚合层"
 ```
 
@@ -1805,7 +1805,7 @@ git commit -m "docs: README 目录树同步 tabbar 模块拆分后的结构"
 ## 验收标准
 
 - [ ] `src/tabbar/internal/` 下只有 5 个文件：`strategy.uts`、`metrics.uts`、`state.uts`、`navigate.uts`、`native.uts`；`index.uts` 与 `store.uts` 均已删除
-- [ ] `src/tabbar/index.uts` 为单层 `export *`，无 `export * from './internal'` 这类二次转发
+- [ ] `src/tabbar/index.ts` 为单层 `export *`，无 `export * from './internal'` 这类二次转发
 - [ ] `node scripts/check-tabbar-surface.mjs` 报告「已移除」恰好 8 个预期符号、「新增」为空
 - [ ] `grep -rn "tabbar/internal" src/` 无输出
 - [ ] `grep -rn "themeColor" src/tabbar/` 只在新位置（`@/src/utils/theme/index.uts`）的导入行出现

@@ -1,7 +1,7 @@
 ---
 trigger: glob
 description: 页面硬性契约 —— definePage 必填、根容器骨架、数据只走接口层
-globs: src/**/*.uts,src/**/*.ts,src/**/*.vue,src/**/*.uvue
+globs: src/**/*.ts,src/**/*.ts,src/**/*.vue,src/**/*.uvue
 ---
 
 # page-standard（Glob：`src/**/*.{uts,ts,vue,uvue}`）
@@ -18,7 +18,7 @@ globs: src/**/*.uts,src/**/*.ts,src/**/*.vue,src/**/*.uvue
 - **下拉刷新开了就必须闭环**：配 `onNavbarPullDownRefresh` + `stopNavbarPullDownRefresh`，且只写在 `definePage` 顶层。
 - **分页 / 长列表一律优先用 `<z-paging-x>`**（内置 `list-view` 虚拟复用、触底自动追加、下拉刷新、空态与 loading）；只有 `<z-paging-x>` 覆盖不了的场景（非分页的纯长列表、瀑布流特殊布局）才手写 `<list-view>` + `<list-item>`。**严禁用 `<scroll-view>` 承载长列表。**
 - **组件库优先**：`uni_modules/*/components/` 与根 `components/` 的组件直接写短横线标签，不手动 import；**页面私有组件（`src/pages/*/components/`）必须手动 import**。
-- **数据一律经接口层**：页面根组件 / 模块组件只调 `@/src/api/<module>/<file>.uts` 的 `fetchXxxApi()`，不直接 `http.get`、不写死假数据。
+- **数据一律经接口层**：页面根组件 / 模块组件只调 `@/src/api/<module>/<file>.ts` 的 `fetchXxxApi()`，不直接 `http.get`、不写死假数据。
 - **TabBar 页不建 `views/`**：页面 `.uvue` 本身就是根组件，模式 4 下由 `TabViews` 直接复用；需要虚拟路由 / 生命周期时调用 `useTabPage()`，需要兼容真实页面与 Tab 子页双身份时调用 `useTabPageShell(tabType)`。同一业务模块的多个非 TabBar 页面聚合在 `src/sub/<module>/<page>/`。
 - **取数边界**：只有页面根组件和 `modules/<block>/<Block>Module.uvue` 可以发请求；`components/`、`common/`、模块 `components/` 和 `src/components/` 只做纯展示。
 - **页面结构按分册 5 生成**：先定「普通页 / TabBar 页 → 目录树 → 组件层级 → 谁调接口」，再写代码；简单业务默认只写根页面，`components/`、`common/`、`modules/` 均按需创建，禁止为了拆而拆。

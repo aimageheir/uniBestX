@@ -82,7 +82,7 @@ import {
   statusBarHeight,
   navBarHeight,
   safeAreaBottom
-} from '@/src/utils/systemInfo/index.uts';
+} from '@/src/utils/systemInfo/index.ts';
 
 // 页面内部自定义滚动区高度
 const contentHeight = computed((): number => availableHeight.value);
@@ -121,8 +121,6 @@ const contentHeight = computed((): number => availableHeight.value);
 | `getOssUploadUrl()` | `() => string` | OSS 文件直传服务地址。 |
 | `getStreamUrl()` | `() => string` | SSE 流式推送或实时通讯服务地址。 |
 | `getCompilePlatform()` | `() => string` | 当前编译平台（`app-android`, `app-ios`, `app-harmony`, `h5`, `mp-weixin` 等）。 |
-| `getCompileMode()` | `() => string` | 当前渲染编译模式（`vapor` 或 `vdom`）。 |
-| `isVaporMode()` | `() => boolean` | 当前是否处于 Vue 3 Vapor 模式。 |
 | `getTabBarMode()` | `() => string` | 当前生效的 TabBar 模式（`native` 或 `custom`）。 |
 | `isNativeTabBar()` | `() => boolean` | 当前是否为原生 TabBar 模式。 |
 | `env` / `envUtils` | `EnvUtils` 单例 | 环境变量集成单例工具。 |
@@ -171,7 +169,7 @@ if (isDev()) {
 
 在进行业务页面开发时，除 `systemInfo` 和 `env` 外，以下工具库位于 `@/src/utils/` 下，已全面适配 uni-app X 原生平台与强类型规范，必须优先调用：
 
-### 7.4.1 轻提示与 Loading：`@/src/utils/toast/index.uts`
+### 7.4.1 轻提示与 Loading：`@/src/utils/toast/index.ts`
 
 - **导出方法**：
   - `toast(message: string)`：简易黑色背景无图标轻提示，防御原生大对勾乌龙，时长 1500ms。
@@ -299,9 +297,9 @@ import { addUnit } from '../../uni_modules/lime-shared/addUnit';
 
    ```ts
    // ✅ 正确规范写法
-   import { availableHeight, statusBarHeight } from '@/src/utils/systemInfo/index.uts';
+   import { availableHeight, statusBarHeight } from '@/src/utils/systemInfo/index.ts';
    import { getApiBaseUrl, isDev } from '@/src/config/env/env.uts';
-   import { toast, showLoading, hideLoading } from '@/src/utils/toast/index.uts';
+   import { toast, showLoading, hideLoading } from '@/src/utils/toast/index.ts';
 
    // ❌ 错误穿透写法
    import { statusBarHeight } from '../../../../utils/systemInfo/index.uts';
@@ -326,7 +324,7 @@ import { addUnit } from '../../uni_modules/lime-shared/addUnit';
 
 ## 7.7 工具库使用自检清单与 11 条红线
 
-- [ ] **红线 1**：严禁在页面各处直接调用 `uni.getSystemInfoSync()`，一律优先从 `@/src/utils/systemInfo/index.uts` 引入响应式变量或使用 `sys` 单例。
+- [ ] **红线 1**：严禁在页面各处直接调用 `uni.getSystemInfoSync()`，一律优先从 `@/src/utils/systemInfo/index.ts` 引入响应式变量或使用 `sys` 单例。
 - [ ] **红线 2**：严禁在 `<style>` 或行内样式中写 `height: 100vh` 或 `width: 100vw`，高度撑满一律使用 `flex-1` 或绑定 `:style="{ height: availableHeight + 'px' }"`。
 - [ ] **红线 3**：严禁在代码中写死 `http://...`、本地开发 IP 或 OSS 资源绝对域名，一律通过 `getApiBaseUrl()`、`getOssBaseUrl()` 动态读取。
 - [ ] **红线 4**：严禁使用 `process.env.NODE_ENV === 'development'` 判断环境，一律使用 `isDev()`、`isProd()`、`isTest()`。
@@ -356,22 +354,21 @@ import {
   safeAreaBottom,
   windowWidth,
   sys
-} from '@/src/utils/systemInfo/index.uts';
+} from '@/src/utils/systemInfo/index.ts';
 
 // ---------- 2. 环境与域名：不读 process.env / import.meta.env ----------
 import {
   isDev,
   isProd,
   getApiBaseUrl,
-  getCurrentEnvName,
-  isVaporMode
-} from '@/src/config/env/env.uts';
+  getCurrentEnvName
+} from '@/src/config/env/env.ts';
 
 // ---------- 3. 平台判断：编译期常量，不走手写 #ifdef ----------
-import { isApp, isH5, isMpWeixin } from '@/src/config/env/platform.uts';
+import { isApp, isH5, isMpWeixin } from '@/src/config/env/platform.ts';
 
 // ---------- 4. 轻提示：不直接 uni.showToast ----------
-import { toast, toastSuccess, toastError, showLoading, hideLoading } from '@/src/utils/toast/index.uts';
+import { toast, toastSuccess, toastError, showLoading, hideLoading } from '@/src/utils/toast/index.ts';
 
 // ---------- 5. 路由：useRouter / useRoute ----------
 import { useRoute, useRouter } from '@/uni_modules/route-bestX/index.uts';
@@ -403,7 +400,7 @@ function onLoad(): void {
   const today: string = dayuts().format('YYYY-MM-DD');
   md5('hello').then(
     (hash: string): void => {
-      console.log(sizeText, today, hash, getApiBaseUrl(), isDev(), isApp, isH5, isMpWeixin, isVaporMode(), sys.isAndroid());
+      console.log(sizeText, today, hash, getApiBaseUrl(), isDev(), isApp, isH5, isMpWeixin, sys.isAndroid());
       hideLoading();
     },
     (err: any): void => {
@@ -433,10 +430,10 @@ function onLoad(): void {
 
 | 需求 | 用什么 | 不要用什么 |
 | :--- | :--- | :--- |
-| 视口 / 状态栏 / 安全区 | `@/src/utils/systemInfo/index.uts` 的响应式变量 | `uni.getSystemInfoSync()`、`100vh` |
+| 视口 / 状态栏 / 安全区 | `@/src/utils/systemInfo/index.ts` 的响应式变量 | `uni.getSystemInfoSync()`、`100vh` |
 | 环境 / 域名 | `@/src/config/env/env.uts` | `process.env` / `import.meta.env` / 硬编码 IP |
-| 平台判断 | `@/src/config/env/platform.uts` 常量 | 散落 `#ifdef` |
-| Toast / Loading | `@/src/utils/toast/index.uts` | `uni.showToast` |
+| 平台判断 | `@/src/config/env/platform.ts` 常量 | 散落 `#ifdef` |
+| Toast / Loading | `@/src/utils/toast/index.ts` | `uni.showToast` |
 | 跳转 / 取参 | `useRouter()` / `useRoute()` | `uni.navigateTo` / `onLoad(options)` |
 | 日期 / 加密 / 单位 / 大数 / 颜色 / hooks | `uni_modules/` 六个生态库 | 手写实现 |
 | 滚动 / 触底 / 下拉刷新 | `@/src/layouts/navbar/utils/index.uts` | `onPageScroll` / `onReachBottom` |
@@ -450,7 +447,7 @@ function onLoad(): void {
 
 ```uts
 import { computed } from 'vue';
-import { availableHeight, statusBarHeight } from '@/src/utils/systemInfo/index.uts';
+import { availableHeight, statusBarHeight } from '@/src/utils/systemInfo/index.ts';
 
 /** 页面内容可用高度（框架已扣状态栏 / 导航栏 / TabBar） */
 const contentHeight = computed((): number => availableHeight.value);
@@ -473,7 +470,7 @@ if (isDev()) {
 ### 7.9.3 按平台走不同业务分支
 
 ```uts
-import { isApp, isH5, isMpWeixin } from '@/src/config/env/platform.uts';
+import { isApp, isH5, isMpWeixin } from '@/src/config/env/platform.ts';
 
 function getShareTip(): string {
   if (isMpWeixin) {
@@ -489,7 +486,7 @@ function getShareTip(): string {
 ### 7.9.4 统一 Toast 与 Loading 收尾
 
 ```uts
-import { showLoading, hideLoading, toastError } from '@/src/utils/toast/index.uts';
+import { showLoading, hideLoading, toastError } from '@/src/utils/toast/index.ts';
 
 function submit(): void {
   showLoading('提交中...');
@@ -638,11 +635,11 @@ Activity 泄漏（分册 3.26）；具名回调 + `onUnmounted` 注销。
 
 | 能力 | 导入 | 备注 |
 | :--- | :--- | :--- |
-| 可用高度 / 状态栏 / 导航栏 / TabBar / 安全区 | `@/src/utils/systemInfo/index.uts` | 响应式 `computed` |
+| 可用高度 / 状态栏 / 导航栏 / TabBar / 安全区 | `@/src/utils/systemInfo/index.ts` | 响应式 `computed` |
 | 窗口 / 屏幕尺寸 | 同上 | `windowWidth` / `screenHeight` |
-| 平台判断 | `@/src/config/env/platform.uts` | `isApp` / `isH5` / `isMpWeixin` |
+| 平台判断 | `@/src/config/env/platform.ts` | `isApp` / `isH5` / `isMpWeixin` |
 | 环境判断 / 域名 / OSS | `@/src/config/env/env.uts` | `isDev()` / `getApiBaseUrl()` |
-| Toast / Loading | `@/src/utils/toast/index.uts` | `toast` / `toastSuccess` / `showLoading` |
+| Toast / Loading | `@/src/utils/toast/index.ts` | `toast` / `toastSuccess` / `showLoading` |
 | 路由跳转 / 取参 | `@/uni_modules/route-bestX/index.uts` | 分册 8 |
 | 手动跳登录页 | `@/src/utils/auth/toLoginPage.uts` | 1s 节流 |
 | 滚动 / 触底 / 下拉刷新 / 改标题 | `@/src/layouts/navbar/utils/index.uts` | 布局接管时必用 |

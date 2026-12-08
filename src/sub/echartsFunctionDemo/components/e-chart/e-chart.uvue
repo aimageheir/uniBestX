@@ -1,4 +1,4 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed, ref, watch, onMounted, getCurrentInstance } from 'vue'
 
 // #ifdef WEB || MP
@@ -9,8 +9,8 @@ import { getRandomId, addUnitRpx, getWindowInfo } from './js/util.js'
 // #endif
 
 // #ifdef APP
-import WebviewEchart from './uts/WebviewEchart.uts'
-import { getRandomId, addUnitRpx } from './uts/util.uts'
+import WebviewEchart from './uts/WebviewEchart.ts'
+import { getRandomId, addUnitRpx } from './uts/util.ts'
 // #endif
 
 defineOptions({
@@ -60,7 +60,7 @@ function onCanvasReady() {
 }
 
 // #ifdef WEB
-function initWeb(option: UTSJSONObject) {
+function initWeb(option: Record<string, any>) {
   if (echarts.setPlatformAPI) {
     echarts.setPlatformAPI({
       loadImage: (src, onload, onerror) => {
@@ -103,7 +103,7 @@ function getCanvasQuery(): any {
 // #endif
 
 // #ifdef MP
-async function initMP(option: UTSJSONObject) {
+async function initMP(option: Record<string, any>) {
   const { node, ctx, width, height, devicePixelRatio } = await getMpCanvas()
 
   const canvas = node ? new UniCanvas(ctx, canvasId, true, node) : new UniCanvas(ctx, canvasId, false)
@@ -185,37 +185,25 @@ function getMpCanvas(): Promise<any> {
 // #endif
 
 // #ifdef APP
-function initAPP(option: UTSJSONObject): UTSJSONObject | null {
+function initAPP(option: Record<string, any>): Record<string, any> | null {
   let elem: UniWebViewElement | null = null
-  let ctx: WebviewContext | null = null
 
-  // 1. 优先尝试 uni.getElementById (适配 Vapor 蒸汽模式)
   try {
-    const el = uni.getElementById(canvasId) as UniWebViewElement | null
-    if (el != null) {
-      elem = el
-    }
+    elem = uni.getElementById(canvasId) as UniWebViewElement | null
   } catch (_e) {}
 
-  // 2. 尝试 uni.createWebviewContext (适配 VDOM 模式)
-  if (elem == null) {
-    try {
-      ctx = uni.createWebviewContext(canvasId)
-    } catch (_e) {}
-  }
-
-  echartObj.value = new WebviewEchart(canvasId, ctx, elem)
+  echartObj.value = new WebviewEchart(canvasId, elem)
   echartObj.value!.init(props.theme)
   echartObj.value?.setOption(option)
   setTimeout(() => {
     echartObj.value?.init(props.theme)
     echartObj.value?.setOption(option)
   }, 120)
-  return { echartObj: echartObj.value } as UTSJSONObject
+  return { echartObj: echartObj.value } as Record<string, any>
 }
 // #endif
 
-async function init(option: UTSJSONObject): Promise<any> {
+async function init(option: Record<string, any>): Promise<any> {
   // #ifdef WEB
   return initWeb(option)
   // #endif
@@ -238,7 +226,7 @@ function getEchartObj(): any | null {
   // #endif
 }
 
-function setOption(option: UTSJSONObject) {
+function setOption(option: Record<string, any>) {
   // #ifdef APP
   echartObj.value?.setOption(option)
   // #endif
@@ -247,8 +235,8 @@ function setOption(option: UTSJSONObject) {
   // #endif
 }
 
-function getOption(): Promise<UTSJSONObject> {
-  return new Promise<UTSJSONObject>(resolve => {
+function getOption(): Promise<Record<string, any>> {
+  return new Promise<Record<string, any>>(resolve => {
     // #ifdef APP
     echartObj.value!.getOption(resolve)
     // #endif
@@ -261,7 +249,7 @@ function getOption(): Promise<UTSJSONObject> {
 function getWidth(): Promise<number> {
   return new Promise<number>(resolve => {
     // #ifdef APP
-    echartObj.value!.getWidth((e: UTSJSONObject) => {
+    echartObj.value!.getWidth((e: Record<string, any>) => {
       resolve(e['width'] as number)
     })
     // #endif
@@ -274,7 +262,7 @@ function getWidth(): Promise<number> {
 function getHeight(): Promise<number> {
   return new Promise<number>(resolve => {
     // #ifdef APP
-    echartObj.value!.getHeight((e: UTSJSONObject) => {
+    echartObj.value!.getHeight((e: Record<string, any>) => {
       resolve(e['height'] as number)
     })
     // #endif
@@ -300,7 +288,7 @@ function resize() {
 }
 
 // #ifdef WEB || MP
-function onTouchstart(e: UTSJSONObject) {
+function onTouchstart(e: Record<string, any>) {
   const event = wrapTouch(e)
   const zrxy = getZrXy(event.touches)
   const handler = echartObj.getZr().handler
@@ -309,7 +297,7 @@ function onTouchstart(e: UTSJSONObject) {
   handler.processGesture(event, 'start')
 }
 
-function onTouchmove(e: UTSJSONObject) {
+function onTouchmove(e: Record<string, any>) {
   const event = wrapTouch(e)
   const zrxy = getZrXy(event.touches)
   const handler = echartObj.getZr().handler
@@ -317,7 +305,7 @@ function onTouchmove(e: UTSJSONObject) {
   handler.processGesture(event, 'change')
 }
 
-function onTouchend(e: UTSJSONObject) {
+function onTouchend(e: Record<string, any>) {
   const event = wrapTouch(e)
   const zrxy = getZrXy(event.changedTouches)
   const handler = echartObj.getZr().handler
@@ -326,13 +314,13 @@ function onTouchend(e: UTSJSONObject) {
   handler.processGesture(event, 'end')
 }
 
-function wrapTouch(e: UTSJSONObject) {
+function wrapTouch(e: Record<string, any>) {
   wrapTouches(e.changedTouches)
   wrapTouches(e.touches)
   return e
 }
 
-function wrapTouches(touches: UTSJSONObject[] = []) {
+function wrapTouches(touches: Record<string, any>[] = []) {
   for (const touch of touches) {
     // #ifdef WEB
     const rect = echartCanvas.getBoundingClientRect()
@@ -346,7 +334,7 @@ function wrapTouches(touches: UTSJSONObject[] = []) {
   }
 }
 
-function getZrXy(touches: UTSJSONObject[] = []): UTSJSONObject {
+function getZrXy(touches: Record<string, any>[] = []): Record<string, any> {
   const touch = touches[0] || {}
   return {
     zrX: touch.x,
@@ -360,7 +348,7 @@ function getZrXy(touches: UTSJSONObject[] = []): UTSJSONObject {
 
 function canvasToTempFilePath(): Promise<string> {
   return new Promise<string>((resolve, reject) => {
-    const fail = (e: UTSJSONObject) => {
+    const fail = (e: Record<string, any>) => {
       uni.showModal({ title: '保存失败', content: JSON.stringify(e), showCancel: false })
       reject(e)
     }
@@ -398,7 +386,7 @@ function canvasToTempFilePath(): Promise<string> {
 
     // #ifdef APP
     echartObj.value?.canvasToTempFilePath({
-      success: (e: UTSJSONObject) => {
+      success: (e: Record<string, any>) => {
         const base64 = e['base64'] as string
         const fileSystemManager = uni.getFileSystemManager()
         const filePath = `${uni.env.USER_DATA_PATH}/${Date.now()}.png`
@@ -410,7 +398,7 @@ function canvasToTempFilePath(): Promise<string> {
             resolve(filePath)
           },
           fail: (err) => {
-            fail(err as UTSJSONObject)
+            fail(err as Record<string, any>)
           }
         } as WriteFileOptions)
       },
@@ -420,7 +408,7 @@ function canvasToTempFilePath(): Promise<string> {
   })
 }
 
-function showLoading(option: UTSJSONObject) {
+function showLoading(option: Record<string, any>) {
   // #ifdef APP
   echartObj.value?.showLoading(option)
   // #endif

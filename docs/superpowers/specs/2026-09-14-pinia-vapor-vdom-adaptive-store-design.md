@@ -39,7 +39,7 @@ src/store/
 
 > **实现状态（2026-09-15 修正）**：本节原写的 `#ifdef APP-ANDROID && !VUE3-VAPOR` 判据**不可用**，已按下面的实测结论改为平台枚举。原判据的问题在于 `VUE3-VAPOR` 在 H5 / 小程序上恒为 `false`，会用错分支。
 
-**判据（已落地于 `src/store/index.uts`）**：
+**判据（已落地于 `src/store/index.ts`）**：
 
 - **官方 Pinia 分支**：`#ifdef VUE3-VAPOR || H5 || WEB || MP`
   引入 `src/store/vapor/`，使用官方 `pinia` 与 `pinia-plugin-persistedstate`。
@@ -113,8 +113,8 @@ export default pinia;
 ### 3.2 Android VDOM 实现 (`src/store/vdom/`)
 保持现有生产级 `x-pinia-s` 的完整实现不变，移至 `src/store/vdom/` 目录下。
 
-### 3.3 统一门面设计 (`src/store/index.uts`)
-所有 Pinia 实例与 Store 集中在 `src/store/index.uts` 中统一由条件编译分发。**实际实现**如下（`export default pinia` 必须放在条件块之外，两个分支各自只 `import` 不导出）：
+### 3.3 统一门面设计 (`src/store/index.ts`)
+所有 Pinia 实例与 Store 集中在 `src/store/index.ts` 中统一由条件编译分发。**实际实现**如下（`export default pinia` 必须放在条件块之外，两个分支各自只 `import` 不导出）：
 
 ```uts
 // 1. 共享类型：与平台无关，恒定向外转发（必须在所有 #ifdef 之外）

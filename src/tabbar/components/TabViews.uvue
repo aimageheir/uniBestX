@@ -1,3 +1,30 @@
+<script setup lang="ts">
+import BasicPage from '@/src/pages/basic/basic.uvue';
+import FunctionPage from '@/src/pages/function/function.uvue';
+import MePage from '@/src/pages/me/me.uvue';
+import TabContent from './TabContent.uvue';
+import { reactive, watch } from 'vue';
+import { useTabbar } from '@/src/tabbar/index.ts';
+
+const { curIdx } = useTabbar();
+const renderedTabs: Array<boolean> = reactive([false, false, false, false]);
+
+if (curIdx.value >= 0 && curIdx.value < renderedTabs.length) {
+  renderedTabs[curIdx.value] = true;
+}
+
+watch(curIdx, (nextIdx: number): void => {
+  if (nextIdx >= 0 && nextIdx < renderedTabs.length) {
+    renderedTabs[nextIdx] = true;
+  }
+});
+
+/** 首次激活后常驻保活；未访问过的 Tab 不创建页面组件 */
+function isTabRendered(index: number): boolean {
+  return renderedTabs[index] == true;
+}
+</script>
+
 <template>
   <view class="tab-views-container" style="position: relative; display: flex; flex-direction: column; flex: 1; height: 100%;">
     <!-- #ifdef H5 -->
@@ -46,33 +73,6 @@
     </TabContent>
   </view>
 </template>
-
-<script setup lang="uts">
-import BasicPage from '@/src/pages/basic/basic.uvue';
-import FunctionPage from '@/src/pages/function/function.uvue';
-import MePage from '@/src/pages/me/me.uvue';
-import TabContent from './TabContent.uvue';
-import { reactive, watch } from 'vue';
-import { useTabbar } from '@/src/tabbar/index.uts';
-
-const { curIdx } = useTabbar();
-const renderedTabs: Array<boolean> = reactive([false, false, false, false]);
-
-if (curIdx.value >= 0 && curIdx.value < renderedTabs.length) {
-  renderedTabs[curIdx.value] = true;
-}
-
-watch(curIdx, (nextIdx: number): void => {
-  if (nextIdx >= 0 && nextIdx < renderedTabs.length) {
-    renderedTabs[nextIdx] = true;
-  }
-});
-
-/** 首次激活后常驻保活；未访问过的 Tab 不创建页面组件 */
-function isTabRendered(index: number): boolean {
-  return renderedTabs[index] == true;
-}
-</script>
 
 <style lang="scss" scoped>
 .tab-views-container {

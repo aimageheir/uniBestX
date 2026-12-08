@@ -2,7 +2,6 @@
   "files.associations": {
     "*.dbclient-js": "javascript",
     "*.uvue": "vue",
-    "*.uts": "uts",
     "pages.json": "jsonc",
     "pages.config.json": "jsonc",
     "manifest.json": "jsonc"
@@ -25,29 +24,10 @@
     }
   ],
 
-  // uni-app x: 启用 Volar 对 .uts / .uvue 文件的解析（跳转定义、补全、类型提示）。
-  //
-  // 为什么必须显式把 "uts" 加进来：
-  //   Volar 客户端处理文档前会先做一次语言过滤 ——
-  //     if (!includeLanguages.includes(document.languageId)) return;
-  //   `vue.server.includeLanguages` 的默认值只有 ["vue"]。而 `files.associations`
-  //   把 `*.uvue` 映射成 languageId `vue`（所以 uvue 天然被接管、一直能跳），
-  //   却把 `*.uts` 映射成 languageId `uts`（不在默认列表 → Volar 直接 return）。
-  //   于是 .uts 只能落到 DCloud 的 `hbuilderx-language-services`，它走的是异步增量
-  //   索引：索引就绪时能跳，被文件监听打回后立刻失效 ——
-  //   这正是「重启能点、过一会儿点不动」「uvue 能跳、uts 不能跳」的根因。
-  //
-  // 注意：不存在 `vue.server.additionalExtensions` 这个配置项（Volar 3.3.13 无此键），
-  // 写它不报错但也完全无效，必须用 `vue.server.includeLanguages`。
-  // 改完需要重启扩展宿主（Volar 会弹「Please restart extension host」提示）。
-  //
-  // 配套依赖（缺一不可）：
-  //   1) tsconfig.json 的 `vueCompilerOptions.extensions` 含 ".uts"
-  //   2) .vscode/uts-volar-plugin/index.cjs 把 .uts 当 TS script 解析
+  // uni-app X 单文件组件使用 Vue 语言服务。
   "vue.server.includeLanguages": [
     "vue",
-    "uvue",
-    "uts"
+    "uvue"
   ],
 
   // 启用内置 TS/JS 验证，支持函数必填参数与参数类型校验报错提示
@@ -56,32 +36,10 @@
   "typescript.suggest.paths": true,
   "javascript.suggest.paths": true,
 
-  // uni-app x: 关掉 DCloud 扩展的「条件编译置灰」，否则 .uts 里不匹配当前目标平台的条件编译块会整块变暗。
-  //
-  // 现象：`.uts` 里第一个 `// #ifdef` 之后的成片分支看起来"亮度不对"，像被禁用。
-  // 它**不是**主题问题，也**不是** VSCode 对未使用代码的淡化，而是
-  // dcloud-ide.hbuilderx-language-services 自带的功能（该扩展只贡献了这一个设置项，默认 true）。
-  // 实现在扩展的 jsservice/out/hxHandler.js：
-  //     handleConditionalCompilationChange()
-  //       → requestTsServer("getDisableTextRanges")   // 向它的 TS 服务要「被条件编译禁用」的行范围
-  //       → applyDecoration(..., ranges, editor)      // 对整行设 decoration
-  //       → createTextEditorDecorationType({ isWholeLine: true,
-  //             backgroundColor: "editor.embeddedCodeBackground",
-  //             color: "editor.embeddedCodeForeground" })
-  // 因为是**整行**刷底色 + 前景色，观感就是"整块变暗"，而不是某个标识符变暗。
-  // 范围**不是** TS 的 7027，而是它按「当前目标平台」（TargetManager.target()，本机未配置时默认
-  // APP-ANDROID）把文件过一遍预处理器算出来的「该平台编不出来」的行，见扩展里
-  // uniapp/out/target/target_highlight_controler.js 的 getDisableTextRanges()：
-  // 逐行判断该行是否落在当前平台编译产物的 sourceRanges 里，不在就整行刷灰。
-  // 所以代码里一切多分支 `#ifdef` 派发函数（getCompilePlatform / isVaporMode / getCompileMode …）整片都会被刷。
-  //
-  // 置灰本意是提示"当前平台跑不到的分支"，但本项目大量用 #ifdef 做平台派发，通篇置灰反而干扰阅读；
-  // 要看平台差异时用条件编译高亮（uni-helper.uni-highlight）就够了。想恢复提示删掉本行即可。
+  // 条件编译分支较多，关闭整行置灰以保持代码可读性。
   "enable.conditional.compilation.graying": false,
 
-  // 必须保持 true：6133（声明未使用）的淡化靠它。另一路会淡化代码的 7027（#ifdef 多分支派发被 TS
-  // 误判成「不可达」）已在**代码侧**消除 —— 见 src/config/env/env.uts 的 isVaporMode()/getCompilePlatform()
-  // 等 5 处「条件编译段只赋值、统一 return」的写法。所以在 .uts 里保持 true 也不会再误伤条件编译段。
+  // 保留未使用变量提示，便于发现迁移后的遗留代码。
   "editor.showUnused": true,
 
   // 路径别名补全插件配置 (Path Intellisense / Path Autocomplete)
@@ -198,9 +156,6 @@
   "[uvue]": {
     "editor.defaultFormatter": "dbaeumer.vscode-eslint"
   },
-  "[uts]": {
-    "editor.defaultFormatter": "dbaeumer.vscode-eslint"
-  },
   "i18n-ally.localesPaths": [
     "src/i18n/locales"
   ],
@@ -210,7 +165,6 @@
   "i18n-ally.displayLanguage": "zh-CN",
   "i18n-ally.include": [
     "src/**/*.uvue",
-    "src/**/*.uts",
     "src/**/*.vue",
     "src/**/*.ts",
     "src/**/*.js"
@@ -262,7 +216,6 @@
     "easycom",
     "uniCloud",
     "nativeplugins",
-    "vdom",
     "waterflow",
     "flowitem",
     "listview",

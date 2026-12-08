@@ -199,7 +199,7 @@ function dispatchRedirect(url: string | null, api: string): void {
 
 **与现有实现的等价性**：原 `doIntercept` 在重定向时同样一律使用 `uni.navigateTo`（仅 TabBar 页面改走 `switchTabbar`），不区分是哪个 API 触发的。本次保持该行为不变，`api` 参数仅作日志用途。
 
-`installRouteInterceptor()` 内部先调 `setupRouterGuard()` 再 `uni.addInterceptor(...)`，因此 [main.uts](https://github.com/cq112233/unibestX/blob/main/main.uts) **无需改动**。
+`installRouteInterceptor()` 内部先调 `setupRouterGuard()` 再 `uni.addInterceptor(...)`，因此 [main.ts](https://github.com/cq112233/unibestX/blob/main/main.ts) **无需改动**。
 
 ---
 
@@ -270,12 +270,12 @@ harness 放在 `scripts/guard-test/`，不参与主工程编译。
 | 文件 | 动作 |
 | --- | --- |
 | `src/router/location.uts` | 新增 |
-| `src/router/config.uts` | 修改：新增 `judgeIsExcludePath()`、`buildLoginRedirectUrl()`、外部 token 默认有效期常量 |
+| `src/router/config.ts` | 修改：新增 `judgeIsExcludePath()`、`buildLoginRedirectUrl()`、外部 token 默认有效期常量 |
 | `src/router/guard/types.uts` | 新增 |
 | `src/router/guard/createTokenGuard.uts` | 新增 |
 | `src/router/guard/createPageGuard.uts` | 新增 |
 | `src/router/guard/createAfterGuard.uts` | 新增 |
 | `src/router/guard/index.uts` | 新增 |
 | `src/router/interceptor.uts` | 修改：瘦身 |
-| `src/router/index.uts` | 修改：+1 行转发 |
+| `src/router/index.ts` | 修改：+1 行转发 |
 | `scripts/guard-test/` | 新增：node harness 测试 |

@@ -4,14 +4,14 @@
   作者：cq112233
   ========================================================================
 -->
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import {
   useTabbar,
   useTabbarI18n,
   useTabbarMetrics,
   useTabbarTheme
-} from '@/src/tabbar/index.uts';
+} from '@/src/tabbar/index.ts';
 
 const props = defineProps({
   /** 悬浮 TabBar 容器高度（默认 64px） */
@@ -50,7 +50,7 @@ const { activeThemeColor, isDark, themeTokens } = useTabbarTheme();
 /** 底部安全区高度 */
 const { safeAreaBottom } = useTabbarMetrics();
 
-/** 是否启用液态玻璃背景（由 config.uts 的 glassEffect 统一控制） */
+/** 是否启用液态玻璃背景（由 config.ts 的 glassEffect 统一控制） */
 const glassEnabled = computed<boolean>((): boolean => {
   return customTabbarConfig.glassEffect == true;
 });
@@ -122,7 +122,7 @@ const sliderWidthPercent = computed<number>((): number => {
  * 动态滑块平移动画样式（transition 声明在静态类里，此处只下发 transform）
  *
  * ⚠️ 必须返回字符串：App 端（5.31 蒸汽模式 / 字节码，真机与云打包均复现）把
- * 「值类型为 UTSJSONObject 的 computed/ref」直接绑给 :style 时，整条样式会被静默丢弃，
+ * 「值类型为 Record<string, any> 的 computed/ref」直接绑给 :style 时，整条样式会被静默丢弃，
  * 滑块恒定停在第 0 项；返回字符串、或把对象字面量内联进模板，均正常。
  */
 const sliderStyle = computed<string>((): string => {

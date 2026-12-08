@@ -9,8 +9,14 @@ declare global {
     [key: string]: any;
   };
 
+  type UniWebViewElement = {
+    evalJS: (code: string) => void;
+  };
+
   export interface Uni {
     env?: UniEnv;
+    /** 获取当前页面内指定 id 的原生组件实例 */
+    getElementById: (id: string) => UniWebViewElement | null;
 
     // ==========================================
     // 补齐 uni-app X 专有的 uni.exit()
@@ -47,31 +53,31 @@ declare global {
   // ==========================================
   // uni-app X / UTS 核心对象与生命周期全局声明
   // ==========================================
-  // UTSJSONObject：UTS 内置的 JSON 对象类型（uni.request 返回体、_serialize/_hydrate 等）。
+  // JsonObject：UTS 内置的 JSON 对象类型（uni.request 返回体、_serialize/_hydrate 等）。
   //
   // ⚠️ 只能声明为纯索引签名（等价 Record<string, any>），不得附加具名方法，否则必踩以下坑：
   //   - 交叉 + 方法可选（`Record<string, any> & { getString?: ... }`）：
-  //     `obj['k']` / `obj.k` 可用，但 `data.getNumber('id')` 报 TS2722
-  //     「不能调用可能是未定义的对象」（src/api/example.uts 曾如此）。
+  //     `obj['k']` / `obj.k` 可用，但 `data['id']` 报 TS2722
+  //     「不能调用可能是未定义的对象」（src/api/example.ts 曾如此）。
   //   - 交叉 + 方法必选（`Record<string, any> & { getString: ... }`）：
-  //     调用可用，但 `{ ... } as UTSJSONObject` 报 TS2352、赋值报 TS2739 / TS2322
+  //     调用可用，但 `{ ... } as JsonObject` 报 TS2352、赋值报 TS2739 / TS2322
   //     （字面量缺 getString 等必选成员）—— 项目内此类断言逾百处。
   //     （已实测：TS 的索引签名无法满足具名必选属性，故「必选方法 + 索引签名」也不可行。）
   //   - 方法集 | Record<string, any>（联合）：调用与断言可用，但 `obj['k']` / `obj.k`
   //     报 TS7053 / TS2339（联合的每个成员都须具备该索引签名 / 属性）。
-  // 故取纯索引签名：`obj['k']`、`obj.k`、`data.getNumber('id')`、`as UTSJSONObject`、
+  // 故取纯索引签名：`obj['k']`、`obj.k`、`data['id']`、`as JsonObject`、
   // `= {}` 五种写法全部通过。代价是具名方法调用结果为 any（项目已接受该取舍）。
   //
   // ⚠️ 附带代价：**不能给这些方法传泛型实参**。`obj.getArray` 经索引签名解析为 any，
-  //    写 `data.getArray<string>('roles', [])` 会报 TS2347「非类型化函数调用不能接受类型参数」。
+  //    写 `data['roles']` 会报 TS2347「非类型化函数调用不能接受类型参数」。
   //    需要元素类型时，改用带类型标注的默认值反推，例如：
   //      const defaultRoles: Array<string> = [];
-  //      const roles = data.getArray('roles', defaultRoles) ?? defaultRoles;
+  //      const roles = data['roles'] ?? defaultRoles;
   //    （UTS 真源侧 `getArray<T>(key, defaultValue)` 本身支持泛型，仅 TS 侧声明受限。）
-  type UTSJSONObject = Record<string, any>;
-  const UTSJSONObject: {
-    new (obj?: any): UTSJSONObject;
-    (obj?: any): UTSJSONObject;
+  type JsonObject = Record<string, any>;
+  const JsonObject: {
+    new (obj?: any): JsonObject;
+    (obj?: any): JsonObject;
     keys: (obj: any) => string[];
     values: (obj: any) => any[];
     assign: (target: any, ...sources: any[]) => any;
@@ -82,7 +88,7 @@ declare global {
   //
   // 为什么需要补：
   //   `#ifdef APP-ANDROID` 段里写的不是 `uni.*`，而是 UTS 直通原生的全局
-  //   （src/hooks/useBackPressExit.uts:63、:71）。它们的声明由 HBuilderX 自带的 uts-types
+  //   （src/hooks/useBackPressExit.ts:63、:71）。它们的声明由 HBuilderX 自带的 uts-types
   //   提供，**不挂在** npm 包 @dcloudio/types 里：
   //     · UTSAndroid —— HBuilderX plugins/uniapp-uts-v1/uts-types/app-android/UTSAndroid.d.ts
   //                     文件末尾 `declare global { var UTSAndroid : UTSAndroid; }`；
@@ -95,7 +101,7 @@ declare global {
   //
   // 为什么只补这么点：
   //   HBuilderX 的 android.d.ts 有 13 万行（整棵 Android SDK 类树），UTSAndroid 自己也有 30+ 成员；
-  //   全量搬进来既没必要、又会与上方 UTSJSONObject 这类兜底声明互相打架。此处只补**项目实际用到**的成员，
+  //   全量搬进来既没必要、又会与上方 JsonObject 这类兜底声明互相打架。此处只补**项目实际用到**的成员，
   //   将来要用别的（如 UTSAndroid.getTopPageActivity()）再照真源签名逐个加。
   //
   // ⚠️ 三条红线（下笔前先看）：
@@ -125,7 +131,7 @@ declare global {
   /**
    * uni-app X App-Android 原生能力入口（仅 `#ifdef APP-ANDROID` 内可用）。
    * ⚠️ 真源写的是 `var`，这里用 `const`：一是 ESLint `vars-on-top` 不接受全局 `var`
-   *    （本文件既有的 `const UTSJSONObject` / `const ref` 同理），二是项目内只读不写。
+   *    （本文件既有的 `const JsonObject` / `const ref` 同理），二是项目内只读不写。
    */
   const UTSAndroid: UTSAndroidApi;
 
@@ -192,7 +198,7 @@ declare global {
   /** web-view 组件 @message 回调参数类型 */
   type UniWebViewMessageEvent = {
     detail: {
-      data: Array<UTSJSONObject>;
+      data: Array<JsonObject>;
     };
   };
 
@@ -207,7 +213,7 @@ declare global {
   //   · `uni.onAppRoute` / `uni.offAppRoute` 在编辑器里**能**解析 —— 走的是
   //     @dcloudio/types 的 uni-patches/wx（`onAppRoute(listener: UniNamespace.OnAppRouteCallback)`），
   //     那个回调参数类型是命名空间内的，**没有**提升成全局名；
-  //   · 于是 `.uts` 里写 `(event: AppRouteEvent)` 报 TS2304「找不到名称」，
+  //   · 于是 `.ts` 里写 `(event: AppRouteEvent)` 报 TS2304「找不到名称」，
   //     而 UTS→Kotlin 编译是过的（Kotlin 侧真源认它）—— 只瞎编辑器，不瞎编译。
   //
   // ⚠️ `openType` 真源是内置全局联合类型 `AppRouteOpenType`
@@ -224,10 +230,10 @@ declare global {
   // ==========================================
   /** 应用路由完成事件（uni.onAppRoute 的回调参数） */
   type AppRouteEvent = {
-    /** 路由页面路径，**不含开头的斜杠**（官方口径，由 route-state.uts 的 cleanPath 归一补上） */
+    /** 路由页面路径，**不含开头的斜杠**（官方口径，由 route-state.ts 的 cleanPath 归一补上） */
     path: string;
     /** 页面参数（键值对，无参数时为空对象） */
-    query: UTSJSONObject;
+    query: JsonObject;
     /** 触发来源（真源为 AppRouteOpenType 联合，此处受限于回调逆变只能放宽成 string，见上） */
     openType: string;
     /** 路由目标页面是否存在 */
@@ -237,7 +243,7 @@ declare global {
     /** 路由事件唯一标识 */
     routeEventId: string;
     /** 触发路由的页面实例（可空） */
-    page?: UTSJSONObject | null;
+    page?: JsonObject | null;
     /** 画中画模式（可空） */
     pipMode?: 'min' | 'max' | null;
     /** 渲染引擎（可空） */
@@ -510,9 +516,9 @@ declare global {
   //      所以 HBuilderX 里裸写 `RequestTask` 不报错。
   //   2) VSCode / tsconfig 侧挂的是 npm 包 `@dcloudio/types`，它把三者关在
   //      `declare namespace UniNamespace` 内（base/request.d.ts:1,113），**未提升到全局**，
-  //      于是 .uts 里裸写 `RequestTask` 会报 TS2304「找不到名称」。
+  //      于是 .ts 里裸写 `RequestTask` 会报 TS2304「找不到名称」。
   //   3) 不能改用 `UniNamespace.RequestTask` 绕开：`declare namespace` 只是 TS 的 d.ts 语法，
-  //      并非 UTS 运行时语法，写进 .uts 源码会被 HBuilderX 编译报错。
+  //      并非 UTS 运行时语法，写进 .ts 源码会被 HBuilderX 编译报错。
   //
   // 故按 HBuilderX 真源签名补齐全局声明（真源：utssdk/interface.d.ts:1760 起）。
   // ⚠️ 必须用 `type` 而非 `interface`：scripts/gen-uts-dts.mjs 注明「项目禁用 interface」。
@@ -586,7 +592,7 @@ declare global {
   //
   // `uni.request(...)` 的返回类型是 `UniNamespace.RequestTask`（来自 @dcloudio/types，
   // 即 Vue2 时代 uni-app 的类型），它只有 abort / onHeadersReceived / offHeadersReceived，
-  // **没有** uni-app X 才有的 `onChunkReceived` —— 于是 stream.uts 里
+  // **没有** uni-app X 才有的 `onChunkReceived` —— 于是 stream.ts 里
   // `task.onChunkReceived(...)` 报 TS2339「RequestTask 上不存在属性 onChunkReceived」。
   //
   // 用声明合并（interface 可合并）就地补齐，无需改动 @dcloudio/types。
@@ -650,7 +656,7 @@ declare global {
     // 其 GetDeviceInfoResult（uni/legacy/uni.d.ts:3213）只有 deviceBrand / deviceModel /
     // deviceId / deviceType / devicePixelRatio / deviceOrientation / brand / model /
     // system / platform 这批经典字段，**整份没有** osTheme / osName / osVersion 等
-    // uni-app X 才返回的字段，于是 `uni.getDeviceInfo().osTheme`（src/theme/index.uts:91）
+    // uni-app X 才返回的字段，于是 `uni.getDeviceInfo().osTheme`（src/theme/index.ts:91）
     // 在 VSCode 里报 TS2339「类型"GetDeviceInfoResult"上不存在属性"osTheme"」。
     //
     // 真源：HBuilderX uni-app x dts
@@ -712,7 +718,7 @@ declare global {
   // TS2339「类型"PageInstance<AnyObject, {}>"上不存在属性"options"」。
   //
   // 真源：HBuilderX uni-app x dts
-  //   @dcloudio/uni-app-x/types/native/UniPage.d.ts → `options: UTSJSONObject`
+  //   @dcloudio/uni-app-x/types/native/UniPage.d.ts → `options: JsonObject`
   // 平台矩阵（真源 @uniPlatform）：Android unixVer 4.31 / iOS 4.31 / Web 4.31 / 微信小程序 √。
   // 真源是 `interface`，这里同样用声明合并补齐（注意类型参数要与原声明逐字一致，否则无法合并）；
   // 该 interface 属于 `declare namespace Page`（不是 UniNamespace），故补在 Page 命名空间下。
@@ -724,20 +730,16 @@ declare global {
   namespace Page {
     interface PageInstanceBaseProps<_D extends AnyObject = any> {
       /** 页面的路由参数信息（App 4.31+ / Web 4.31+ / 微信小程序） */
-      options?: UTSJSONObject;
+      options?: JsonObject;
     }
   }
 
   // ==========================================
   // UTS 扩展的 JSON 静态方法
   //
-  // HBuilderX 内置 UTS 运行时提供 `JSON.parseObject`（把字符串解析为 UTSJSONObject，
   // 解析失败返回 null），但 @dcloudio/types 未覆盖。此处合并进全局 JSON 接口。
-  // 真源用法：src/store/vdom/i18n.uts:16、src/http/request/request.uts:124 等。
+  // 兼容 uni-app X 运行时提供的扩展方法。
   // ==========================================
-  interface JSON {
-    parseObject: (text: string) => any;
-  }
 }
 
 export {};

@@ -1,10 +1,10 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
 import type { ComponentPublicInstance } from 'vue';
-import { useModalStore } from '@/src/store/index.uts';
+import { useModalStore } from '@/src/store/index.ts';
 import TabbarMaskModal from '@/src/components/TabbarMaskModal/TabbarMaskModal.uvue';
 import SwiperModalTrigger from './components/SwiperModalTrigger.uvue';
-import { useRoute } from '@/src/router/index.uts';
+import { useRoute } from '@/src/router/index.ts';
 
 const route = useRoute();
 definePage({

@@ -107,8 +107,8 @@
   1. **Tailwind 类名**：严禁 `bg-[red]`、`text-[red]`、`border-[blue]`，推荐 `text-[#ffffff]`、`bg-[#ffffff]`、`border-[#e2e8f0]`；避免使用直接依赖 CSS 变量的英文类（如 `text-white`、`bg-white` 推荐显式写为 `text-[#ffffff]`、`bg-[#ffffff]`）。
   2. **`<style>` 样式表**：根据项目 Stylelint 规则 `'color-named': ['never', { severity: 'warning' }]`，样式表中严禁书写 `color: red;`、`background-color: white;`，必须全部转为标准十六进制 `color: #ff0000;`、`background-color: #ffffff;`。
   3. **行内样式与动态 `:style`**：统一书写十六进制或通过主题 Token 注入十六进制。
-- **原因**：原生平台对 CSS 命名颜色的解析不一致，极易失效；且预设类名在鸿蒙 VDOM 或作用域插槽中可能丢失 CSS 变量继承退化为黑色。
-- **鸿蒙 VDOM 白色双重防护**：在插槽（slot）、下拉刷新、悬浮按钮等容器内的白色文字，强烈建议使用 `class="text-[#ffffff]"` 并叠加内联样式 `:style="{ color: '#ffffff' }"` 确保 100% 稳定呈现白色。
+- **原因**：原生平台对 CSS 命名颜色的解析不一致，极易失效；且预设类名在鸿蒙原生渲染或作用域插槽中可能丢失 CSS 变量继承并退化为黑色。
+- **鸿蒙白色文字双重防护**：在插槽（slot）、下拉刷新、悬浮按钮等容器内的白色文字，强烈建议使用 `class="text-[#ffffff]"` 并叠加内联样式 `:style="{ color: '#ffffff' }"` 确保 100% 稳定呈现白色。
 
 ```html
 <!-- ❌ 错误：使用英文命名颜色（Tailwind 与 <style> 均会触发 ESLint / Stylelint 警告与原生解析失效） -->
@@ -223,11 +223,11 @@
 ## 2.11 阴影使用限制（严禁过度依赖阴影）
 
 - **铁律**：**严禁过度依赖阴影（`box-shadow` 或 Tailwind `shadow-*` 类名）**。
-- **原因**：在安卓原生端，**VDOM 渲染模式与 Vapor 模式对阴影的底层渲染机制存在明显差异**（如 Elevation 高度映射、扩散模糊度与裁切表现不一致），极易导致同一界面在不同编译模式或不同安卓基座版本下显示效果不一致，甚至可能导致部分卡片边缘渲染异常或掉帧。
+- **原因**：在安卓原生端，阴影的 Elevation 映射、扩散模糊度与裁切表现容易被设备实现差异放大，甚至导致部分卡片边缘渲染异常或掉帧。
 - **正确做法**：界面层级与卡片质感优先采用**浅色细腻边框**（如 `border-[1px] border-solid border-[#e2e8f0]` 或 `border-[#f1f5f9]`）结合**浅色背景微反差**（如 `bg-[#f8fafc]`、`bg-[#ffffff]`）进行区分。若确需投影，仅可使用极其轻微的弱阴影，避免深重大面积阴影。
 
 ```html
-<!-- ❌ 错误：靠深重阴影做层级，VDOM 与蒸汽模式的阴影渲染机制不同，两端表现不一致且容易掉帧 -->
+<!-- ❌ 错误：靠深重阴影做层级，不同设备上的阴影表现不一致且容易掉帧 -->
 <view class="bg-[#ffffff] rounded-[12px] p-[16px] shadow-[0_8px_24px_rgba(0,0,0,0.2)]">
   <text class="text-[14px] text-[#1e293b]">卡片内容</text>
 </view>
@@ -1102,7 +1102,7 @@ function cellStyle(colCount: number): string {
 ### ⑬ 靠重阴影做层级
 
 ```html
-<!-- ❌ VDOM 与 Vapor 阴影表现不一致，容易掉帧 -->
+<!-- ❌ 深重阴影容易产生设备差异与掉帧 -->
 <view class="shadow-[0_8px_24px_rgba(0,0,0,0.2)]"></view>
 
 <!-- ✅ 浅边框 + 背景微反差 -->
@@ -1157,7 +1157,7 @@ H5 的 `uni-view` 自带 `overflow:hidden`，溢出元素必须**直挂**滚动�
 | `vertical-align` | ❌（只警告） | 支持 | `margin` 位移 |
 | `color` | 仅 `text` / `button` / `input` / `textarea` | 任意元素 | 颜色类下沉到 `<text>` |
 | 命名颜色 | ❌ 解析不一致 | 支持 | 十六进制 |
-| `box-shadow` | ⚠️ VDOM / Vapor 表现不同 | 支持 | 浅边框 + 背景微反差 |
+| `box-shadow` | ⚠️ 原生设备表现差异较大 | 支持 | 浅边框 + 背景微反差 |
 | `transition` 动态 `:style` | ⚠️ 掉帧 | 正常 | 固化在静态类 |
 | `background-image` 于 `flatten` 元素 | ❌ | 支持 | 不拍平 |
 | `overflow`（H5 `uni-view`） | 默认可见 | **默认 hidden** | 溢出元素直挂滚动容器（2.22） |

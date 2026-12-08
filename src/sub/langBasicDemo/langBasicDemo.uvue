@@ -1,9 +1,9 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed } from 'vue';
-import { $t, getI18nText, isI18nKeyLike, setNavigationBarTitle } from '@/src/i18n/utils/index.uts';
-import { useI18nStore } from '@/src/store/index.uts';
-import { setTabbarItem } from '@/src/tabbar/index.uts';
-import { toast } from '@/src/utils/toast/index.uts';
+import { $t, getI18nText, isI18nKeyLike, setNavigationBarTitle } from '@/src/i18n/utils/index.ts';
+import { useI18nStore } from '@/src/store/index.ts';
+import { setTabbarItem } from '@/src/tabbar/index.ts';
+import { toast } from '@/src/utils/toast/index.ts';
 
 definePage({
   debug: false,
@@ -114,7 +114,7 @@ function switchLanguage(lang: string): void {
         </view>
         <text class="text-[12px] leading-[18px] text-[#64748b]">{{ langUsageDesc }}</text>
         <view class="w-full rounded-[10px] bg-[#0f172a] p-[12px] mt-[10px]">
-          <text class="text-[11px] leading-[18px] text-[#e2e8f0]" style="font-family: monospace;">import { $t, getI18nText } from '@/src/i18n/utils/index.uts';</text>
+          <text class="text-[11px] leading-[18px] text-[#e2e8f0]" style="font-family: monospace;">import { $t, getI18nText } from '@/src/i18n/utils/index.ts';</text>
           <text class="text-[11px] leading-[18px] text-[#38bdf8] mt-[2px]" style="font-family: monospace;">const text = $t('message.welcome');</text>
           <text class="text-[11px] leading-[18px] text-[#38bdf8] mt-[2px]" style="font-family: monospace;">const named = $t('message.hello', { msg: 'hi' });</text>
           <text class="text-[11px] leading-[18px] text-[#38bdf8] mt-[2px]" style="font-family: monospace;">useI18nStore().setLocale('en-US');</text>
@@ -265,7 +265,7 @@ function switchLanguage(lang: string): void {
         <text class="text-[12px] leading-[18px] text-[#64748b]">{{ langCardTitleDesc }}</text>
 
         <view class="w-full rounded-[10px] bg-[#0f172a] p-[12px] mt-[10px]">
-          <text class="text-[11px] leading-[18px] text-[#e2e8f0]" style="font-family: monospace;">import { setNavigationBarTitle } from '@/src/i18n/utils/index.uts';</text>
+          <text class="text-[11px] leading-[18px] text-[#e2e8f0]" style="font-family: monospace;">import { setNavigationBarTitle } from '@/src/i18n/utils/index.ts';</text>
           <text class="text-[11px] leading-[18px] text-[#38bdf8] mt-[2px]" style="font-family: monospace;">setNavigationBarTitle('basic.langTitle');</text>
         </view>
 

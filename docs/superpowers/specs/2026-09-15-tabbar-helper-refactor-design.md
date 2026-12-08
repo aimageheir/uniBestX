@@ -25,7 +25,7 @@
 
 ### 1.3 三个结构性缺陷（不只是"看着乱"）
 
-1. **门面套娃**：`src/tabbar/index.uts` → `export * from './helper'` → `export * from './store'`，同一顶层符号经历两层星号转发。这正是 `unibestX-skill` 1.1.12 与红线 21 点名的形态（"被聚合的子模块自身不得再对外做整包重导出"）。
+1. **门面套娃**：`src/tabbar/index.ts` → `export * from './helper'` → `export * from './store'`，同一顶层符号经历两层星号转发。这正是 `unibestX-skill` 1.1.12 与红线 21 点名的形态（"被聚合的子模块自身不得再对外做整包重导出"）。
 2. **store ↔ tabbar 双向依赖**：`helper/index.uts` 顶层 `import { useAppStore } from '@/src/store'`；而 `src/store/vapor/app.ts`、`src/store/vdom/app.uts` 又 `import { themeColor } from '@/src/tabbar/helper'`，且 `app.ts` 在模块体即写 `themeColor.value`，初始化顺序敏感。`themeColor` 语义上属于主题域，寄居在 tabbar 里属职责错位。
 3. **导出面一半是内部细节**：`tabbarCacheEnable`、`hasNativeTabbarConfig`、`isNoTabbar`、`isCapsuleTabbar` 全项目零引用；`customTabbarEnable` 则**有且仅有一处引用**——根组件 `App.ku.uvue:14` 的模板 `v-if="customTabbarEnable && isCurrentPageTabbar"`（第 20 行导入），它是自定义 TabBar 的渲染开关，**必须保留**。此外 `buildFullTabbarList`、`customTabbarList`、`handleClickBulge` 仅文件内使用。
 
@@ -48,7 +48,7 @@
 
 - **不改任何运行时行为**。本次是纯搬家 + 导出面收敛。
 - 不动 `ui/` 与 `components/` 的布局。（原「不重命名 `helper/` 目录」一条在用户评审时被推翻：该目录更名为 `internal/`，见 §3.5。）
-- 不处理 `src/utils/systemInfo/index.uts` 反向 import `src/tabbar/config.uts` 这一处同模块内的环形依赖（记录备查，不在本次范围）。
+- 不处理 `src/utils/systemInfo/index.ts` 反向 import `src/tabbar/config.ts` 这一处同模块内的环形依赖（记录备查，不在本次范围）。
 
 ## 3. 目标结构
 
@@ -76,7 +76,7 @@
 
 ### 3.2 门面收敛为单层
 
-`src/tabbar/index.uts` 直接对叶子文件做单层 `export *`：
+`src/tabbar/index.ts` 直接对叶子文件做单层 `export *`：
 
 ```uts
 export * from './config';
@@ -88,7 +88,7 @@ export * from './internal/navigate.uts';
 export * from './internal/native.uts';
 ```
 
-**为什么用 `export *` 而不是显式具名再导出**：`export { x } from './y.uts'` 在本项目内无任何先例，属未验证语法；而单层 `export *` 是修好后的 `src/store/index.uts` 已经验证过的写法。在 UTS 的诸多已知陷阱面前，选择已验证形态优于语法优雅。
+**为什么用 `export *` 而不是显式具名再导出**：`export { x } from './y.uts'` 在本项目内无任何先例，属未验证语法；而单层 `export *` 是修好后的 `src/store/index.ts` 已经验证过的写法。在 UTS 的诸多已知陷阱面前，选择已验证形态优于语法优雅。
 
 ### 3.3 themeColor 迁至主题域
 
@@ -190,7 +190,7 @@ grep -nE "^export function get[A-Z]" src/utils/theme/index.uts
 ## 7. 完成标准
 
 - `internal/` 下 5 个文件，各自职责单一，无 `index.uts` / `store.uts`。
-- `src/tabbar/index.uts` 为单层门面，无两层星号转发。
+- `src/tabbar/index.ts` 为单层门面，无两层星号转发。
 - `themeColor` 位于 `src/utils/theme/index.uts`，`src/store` 不再被 tabbar 反向引用。
 - 全部 12 处消费者 import 归一为 `@/src/tabbar`（另 3 处 `themeColor` 来源改走主题域）。
 - `README.md` 的**正文**不再引用已不存在的 `src/tabbar/helper` 路径（第 590 行小节标题已在任务 3 改掉）。**第 320 行的目录树条目不在任务 3 范围**——该目录树在本次重构前就已整体过时（它列出的 `custom/`、顶层 `TabbarItem.uvue`、顶层 `index.uvue` 均不存在，`src/utils/` 一段还把子目录写成了扁平文件），而任务 4-7 会立刻再次改变 `internal/` 的形态，此刻重写必然作废。故该树留到结构定型后由**任务 8 步骤 8** 一次性更新。

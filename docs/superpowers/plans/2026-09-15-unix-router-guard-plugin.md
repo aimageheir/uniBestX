@@ -33,7 +33,7 @@
 - 真机 VDOM/Kotlin：`编译为android class` 出现、编译阶段 `error` 0 命中、`编译成功`；插件代码进入 `unpackage/cache/.app-android/src/index.kt`（命中 18 处）、无 `__1` 改名
 - 真机运行：8 条场景全部符合预期（含 `switchTab` / `reLaunch` / `navigateBack` 的 App 端强转、无限改跳深度上限、漏调 `next` 的 fail-safe、`uninstall` 卸载）
 - 静态回归：`pnpm build:h5` ✅；`npx eslint .` 与基线一致（3 error 全在既有文件），插件与 harness **0 error**
-- 临时物：`main.uts` / `App.uvue` / `pages.json` / `pages.config.json` / `manifest.json` 全部还原，`src/sub/routerGuardProbe/` 已删除，`grep -rn routerGuardProbe` 0 命中
+- 临时物：`main.ts` / `App.uvue` / `pages.json` / `pages.config.json` / `manifest.json` 全部还原，`src/sub/routerGuardProbe/` 已删除，`grep -rn routerGuardProbe` 0 命中
 
 ### 计划外发现并修掉的一个真实缺陷：重定向计数被污染
 
@@ -68,7 +68,7 @@ if (redirectDepth > maxRedirectDepth) {
 | `uni.addInterceptor` / `removeInterceptor` 的真实签名 | 框架声明 `.../uni-interceptor/utssdk/interface.d.ts`：`addInterceptor(name, interceptor)`；`removeInterceptor(name, interceptor \| null)` |
 | 各跳转 API 的 options 在 App 端是**不同的 Kotlin 类**，必须按 API 分别强转 | 既有代码 `src/router/interceptor.uts:177-245` 的四个 interceptor 对象 |
 | 本项目 UTS 被 `.ts`/`.uvue` 导入时需要配套 `*.d.uts.ts`；但 **uni_modules 下的 `.uts` 不需要** | 全仓 `find uni_modules -name "*.d.uts.ts"` 为 0 命中；`tsconfig.json` 的 `exclude` 含 `uni_modules` |
-| `main.uts` / `App.uvue` 是全局入口，可临时接线做真机验证 | `main.uts` 调用 `createApp()`；`App.uvue` 的 `onShow` 里已调 `checkDirectEntry` |
+| `main.ts` / `App.uvue` 是全局入口，可临时接线做真机验证 | `main.ts` 调用 `createApp()`；`App.uvue` 的 `onShow` 里已调 `checkDirectEntry` |
 
 ## UTS→Kotlin 验证通道（任务 0 实测修正，**实施者必读**）
 
@@ -140,7 +140,7 @@ grep -aE "error:|kotlin编译失败" <log> # 0 命中
 | --- | --- |
 | `src/sub/routerGuardProbe/routerGuardProbe.uvue` | 任务 0 的 UTS 探针 + 任务 10 的人工回归入口 |
 
-**只改 1 行（验证后还原）：** `main.uts` —— 临时 `import` 探针页用到的插件符号，逼编译器真的编译它。
+**只改 1 行（验证后还原）：** `main.ts` —— 临时 `import` 探针页用到的插件符号，逼编译器真的编译它。
 
 **追加 1 条忽略规则：** `.gitignore` 增加 `scripts/router-guard-test/.build/`（harness 运行目录，勿提交）。
 
@@ -181,7 +181,7 @@ grep -aE "error:|kotlin编译失败" <log> # 0 命中
 
 **文件：**
 - 创建：`src/sub/routerGuardProbe/routerGuardProbe.uvue`
-- 修改：`main.uts`（临时，导入探针里定义的符号，逼编译器编译）
+- 修改：`main.ts`（临时，导入探针里定义的符号，逼编译器编译）
 
 - [x] **步骤 1：清掉遗留目录**
 
@@ -311,9 +311,9 @@ runAll();
 
 - [x] **步骤 3：逼编译器真的编译这些类型**
 
-`src/sub/**` 的页面会被自研 vite 插件扫描并写进 `pages.json`，但探针里的类型是页面**内部**的，只要页面被编译就够；不过为了确保编译发生在 Kotlin 阶段而不是被摇树掉，在 `main.uts` 顶部临时加一行导入：
+`src/sub/**` 的页面会被自研 vite 插件扫描并写进 `pages.json`，但探针里的类型是页面**内部**的，只要页面被编译就够；不过为了确保编译发生在 Kotlin 阶段而不是被摇树掉，在 `main.ts` 顶部临时加一行导入：
 
-修改 `main.uts`，在 `import { installRouteInterceptor } ...` 之后插入：
+修改 `main.ts`，在 `import { installRouteInterceptor } ...` 之后插入：
 
 ```uts
 // TODO(临时): 探针页编译验证用，任务 10 结束后删除
@@ -354,7 +354,7 @@ D: id:1;
 - [x] **步骤 7：Commit**
 
 ```bash
-git add src/sub/routerGuardProbe/routerGuardProbe.uvue main.uts
+git add src/sub/routerGuardProbe/routerGuardProbe.uvue main.ts
 git commit -m "test(router-guard): 新增 UTS 探针页，验证函数类型剩余参数等三项假设"
 ```
 
@@ -1732,7 +1732,7 @@ git commit -m "chore(unix-router-guard): 修掉 lint 报出的问题"
 
 - [x] **步骤 1：把插件接进 App 入口（临时）**
 
-修改 `main.uts`：把任务 0 的探针页 import 换成本插件的导入，并临时装配一次（**任务 10 结束后整段还原**）：
+修改 `main.ts`：把任务 0 的探针页 import 换成本插件的导入，并临时装配一次（**任务 10 结束后整段还原**）：
 
 ```uts
 import { createRouter } from './uni_modules/unix-router-guard';
@@ -1780,7 +1780,7 @@ probeRouter.afterEach((to: RouteTarget, from: RouteTarget): void => {
 运行：`grep -c "unix-router-guard\|installInterceptors" unpackage/cache/.app-android/src/index.kt`
 
 > 路径以实际产物为准（`unpackage/cache/.app-android/` 下的 `.kt` 文件）。预期：**≥ 1**。
-> 若为 0 说明代码根本没进 Kotlin 编译（例如被摇树掉），必须回头检查 `main.uts` 的临时接线是否生效。
+> 若为 0 说明代码根本没进 Kotlin 编译（例如被摇树掉），必须回头检查 `main.ts` 的临时接线是否生效。
 
 - [x] **步骤 4：确认没有 `__1` 改名**
 
@@ -1789,7 +1789,7 @@ probeRouter.afterEach((to: RouteTarget, from: RouteTarget): void => {
 
 ### ✅ 执行结果（2026-09-15 真机实测，步骤 1-4 已完成）
 
-- **步骤 1 临时接线**：`main.uts` 顶部装配 `createRouter({ debug: true })` + 两个 `beforeEach`（A / B，用于验注销语义）+ 一个 `afterEach`。
+- **步骤 1 临时接线**：`main.ts` 顶部装配 `createRouter({ debug: true })` + 两个 `beforeEach`（A / B，用于验注销语义）+ 一个 `afterEach`。
 - **步骤 2 真机构建**（设备 `JTK5T19928025722`，Huawei TAS-AL00）：
   - **VDOM/Kotlin 通道**（临时删掉 `manifest.json` 的 `vapor` / `vapor-render-target`）：`编译为android class` 出现（≥1）、编译阶段 `error:` / `编译失败` **0 命中**、`项目 unibestX 编译成功。`
   - **蒸汽/字节码通道**（`manifest.json` 还原后）：`编译成功`，应用真机启动正常。
@@ -1804,13 +1804,13 @@ probeRouter.afterEach((to: RouteTarget, from: RouteTarget): void => {
 
 **文件：**
 - 修改：`src/sub/routerGuardProbe/routerGuardProbe.uvue`（加触发按钮）
-- 修改：`main.uts`（把临时守卫换成下面的分流守卫）
+- 修改：`main.ts`（把临时守卫换成下面的分流守卫）
 - 删除：`src/sub/routerGuardProbe/routerGuardProbe.uvue`
-- 还原：`main.uts`
+- 还原：`main.ts`
 
 - [x] **步骤 1：换成按路径分流的临时守卫**
 
-把 `main.uts` 里任务 9 的临时守卫改成：
+把 `main.ts` 里任务 9 的临时守卫改成：
 
 ```uts
 // TODO(临时): 真机回归用，本任务结束后整段删除
@@ -1882,7 +1882,7 @@ function goBack(): void {
 }
 ```
 
-> `probeRouter` 需要在这个页面里可见：把 `main.uts` 里的临时 `probeRouter` 改成 `src/sub/routerGuardProbe/probe.ts` 导出的单例，页面 `import` 它。这是**临时接线**，任务结束随临时文件一起删除。
+> `probeRouter` 需要在这个页面里可见：把 `main.ts` 里的临时 `probeRouter` 改成 `src/sub/routerGuardProbe/probe.ts` 导出的单例，页面 `import` 它。这是**临时接线**，任务结束随临时文件一起删除。
 
 - [x] **步骤 3：逐条核对（真机 + 控制台日志）**
 
@@ -1903,10 +1903,10 @@ function goBack(): void {
 
 ```bash
 rm -rf src/sub/routerGuardProbe
-git checkout -- main.uts
+git checkout -- main.ts
 ```
 
-预期：`git status --short` 中不再出现 `main.uts` 与 `src/sub/routerGuardProbe/`。
+预期：`git status --short` 中不再出现 `main.ts` 与 `src/sub/routerGuardProbe/`。
 
 - [x] **步骤 5：确认清理后仍能编译**
 
@@ -1922,7 +1922,7 @@ git commit -m "test(unix-router-guard): 完成真机回归矩阵并移除临时�
 
 ### ✅ 执行结果（2026-09-15 真机实测，步骤 1-6 已完成）
 
-> **与计划原文的一处偏差（已用等价手段覆盖，覆盖面不减）**：步骤 1/2 原设计是「探针页加 7 个按钮 + 按路径分流的守卫」**人工点击**。实际改为**在 `main.uts` 里用 `setTimeout` 依次驱动 8 个场景**（守卫链与跳转门面完全同一套，只是触发源从点击换成定时器），因为设备是无人值守远程操作、点击无法自动化。步骤 3 的核对项因此按「场景」重排如下表。
+> **与计划原文的一处偏差（已用等价手段覆盖，覆盖面不减）**：步骤 1/2 原设计是「探针页加 7 个按钮 + 按路径分流的守卫」**人工点击**。实际改为**在 `main.ts` 里用 `setTimeout` 依次驱动 8 个场景**（守卫链与跳转门面完全同一套，只是触发源从点击换成定时器），因为设备是无人值守远程操作、点击无法自动化。步骤 3 的核对项因此按「场景」重排如下表。
 
 - **步骤 1-2 驱动**：`createRouter({ debug: true })` + 一个 `beforeEach`（内嵌 `/probe-loop-a` ⇄ `/probe-loop-b` 两个改跳分支）+ 一个 `afterEach`；8 个场景各一个导出函数，由 `createApp` 的 `setTimeout` 在 3s / 7s / 11s / 15s / 19s / 23s / 27s / 31s 依次触发。
 - **步骤 3 真机核对（设备 `JTK5T19928025722`，VDOM/Kotlin 通道，日志 `/tmp/e2e-matrix.log`）—— 8 条全部通过**：
@@ -1939,7 +1939,7 @@ git commit -m "test(unix-router-guard): 完成真机回归矩阵并移除临时�
 | S8 | `uninstall()` 后再 `push` | 之后**再无任何 `[probe-guard]` 日志** | 拦截器确实被移除（`uni.removeInterceptor(api, null)` 生效） |
 
 - **关于 `error: java.lang.NoSuchFieldError: No field curIdx … IndexKt`**：首现于 `17:22:15`，在 `编译成功`（17:23:01）与 `编译为android class` **之后**、应用启动之后，是既存的**运行时**增量编译缓存与基座不匹配问题，**不是插件编译错误**；本轮编译阶段 `编译失败` **0 命中**、`项目 unibestX 编译成功。` 命中 3 次。
-- **步骤 4 清理**：移除 `main.uts` / `App.uvue` 的全部临时接线，删除 `src/sub/routerGuardProbe/` 整目录，移除 `pages.json` 与 `pages.config.json` 里的探针页登记，还原 `manifest.json`（`git diff manifest.json` 为空）。`grep -rn routerGuardProbe`（排除 `unpackage` / `docs`）→ **0 命中**。
+- **步骤 4 清理**：移除 `main.ts` / `App.uvue` 的全部临时接线，删除 `src/sub/routerGuardProbe/` 整目录，移除 `pages.json` 与 `pages.config.json` 里的探针页登记，还原 `manifest.json`（`git diff manifest.json` 为空）。`grep -rn routerGuardProbe`（排除 `unpackage` / `docs`）→ **0 命中**。
 - **步骤 5 清理后编译**：✅ `项目 unibestX 编译成功。` + `✅ H5 打包成功，产物目录：unpackage/dist/build/web`（插件本体此时不被任何页面引用，构建不受影响）。
 - **步骤 6 Commit**：`test(unix-router-guard): 完成真机回归矩阵并移除临时验证页`。
 
@@ -1962,7 +1962,7 @@ uni-app X 的导航守卫运行时。零业务依赖：只依赖 `uni` 全局，
 
 ## 安装
 
-把 `unix-router-guard` 放进 `uni_modules/`，在 `main.uts` 里创建一次：
+把 `unix-router-guard` 放进 `uni_modules/`，在 `main.ts` 里创建一次：
 
 ```uts
 import { createRouter } from '@/uni_modules/unix-router-guard';

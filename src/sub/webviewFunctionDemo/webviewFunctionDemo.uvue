@@ -1,7 +1,7 @@
-<script setup lang="uts">
+<script setup lang="ts">
 /* eslint-disable dot-notation */
 import { ref } from 'vue';
-import { availableHeight } from '@/src/utils/systemInfo/index.uts';
+import { availableHeight } from '@/src/utils/systemInfo/index.ts';
 import { useRouter } from '@/uni_modules/route-bestX/index.uts';
 
 const router = useRouter();
@@ -23,7 +23,7 @@ const defaultDemoUrl = '/static/webview/index.html';
 const targetUrl = ref<string>(defaultDemoUrl);
 
 // 参数解析：优先使用传入的 url（供隐私协议等外链使用），未传时回退到默认演示页面
-onLoad((options: UTSJSONObject | null) => {
+onLoad((options: Record<string, any> | null) => {
   if (options != null) {
     const raw = options['url'] as string | null;
     if (raw != null && raw != '') {
@@ -39,7 +39,7 @@ function onWebviewMessage(event: UniWebViewMessageEvent): void {
   const detail = event.detail;
   const data = detail.data;
   if (data != null && data.length > 0) {
-    const lastItem = data[data.length - 1] as UTSJSONObject;
+    const lastItem = data[data.length - 1] as Record<string, any>;
     const msgType = lastItem['type'] as string | null;
     if (msgType == 'NAVIGATE_BACK') {
       router.back();

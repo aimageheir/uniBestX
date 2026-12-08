@@ -1,6 +1,6 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useThemeStore } from '@/src/store/index.uts';
+import { useThemeStore } from '@/src/store/index.ts';
 import {
   applyNavbarTheme,
   getSystemTheme,
@@ -8,8 +8,8 @@ import {
   isDarkMode,
   THEME_COLOR_PRESETS,
   themeColor
-} from '@/src/theme/index.uts';
-import { toast } from '@/src/utils/toast/index.uts';
+} from '@/src/theme/index.ts';
+import { toast } from '@/src/utils/toast/index.ts';
 
 definePage({
   debug: false,
@@ -117,7 +117,7 @@ onMounted(() => {
           主题色与亮暗色板全部由 theme.json 单源驱动：useThemeStore().setTheme() 换主色、setThemeMode() 切外观模式，二者都会同步写入全局 CSS 变量（--theme-color / --bg-color / --card-bg 等）并自动持久化。跟随系统时由 initThemeMode() 监听系统深浅色变化。
         </text>
         <view class="w-full rounded-[10px] p-[12px] mt-[10px] bg-[#0f172a]">
-          <text class="text-[11px] leading-[18px] text-[#e2e8f0]" :style="{ fontFamily: 'monospace' }">import { useThemeStore } from '@/src/store/index.uts';</text>
+          <text class="text-[11px] leading-[18px] text-[#e2e8f0]" :style="{ fontFamily: 'monospace' }">import { useThemeStore } from '@/src/store/index.ts';</text>
           <text class="text-[11px] leading-[18px] text-[#38bdf8] mt-[2px]" :style="{ fontFamily: 'monospace' }">const themeStore = useThemeStore();</text>
           <text class="text-[11px] leading-[18px] text-[#38bdf8] mt-[2px]" :style="{ fontFamily: 'monospace' }">themeStore.setTheme('#0957DE');</text>
           <text class="text-[11px] leading-[18px] text-[#38bdf8] mt-[2px]" :style="{ fontFamily: 'monospace' }">themeStore.setThemeMode('dark');</text>
@@ -171,7 +171,7 @@ onMounted(() => {
             <text v-if="currentTheme == item" class="text-[16px] font-bold text-[#ffffff]">✓</text>
           </view>
         </view>
-        <text class="text-[11px] leading-[16px]" :style="{ color: textSub }">色板来源：THEME_COLOR_PRESETS（src/theme/index.uts）</text>
+        <text class="text-[11px] leading-[16px]" :style="{ color: textSub }">色板来源：THEME_COLOR_PRESETS（src/theme/index.ts）</text>
       </view>
 
       <!-- 2. 外观模式 -->

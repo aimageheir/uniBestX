@@ -12,7 +12,7 @@
 
 ```text
 src/theme/
-└── index.uts        # ⭐ 唯一文件：常量、令牌读取、运行环境应用、变更监听、ThemeUtils 单例
+└── index.ts        # ⭐ 唯一文件：常量、令牌读取、运行环境应用、变更监听、ThemeUtils 单例
 ```
 
 | 你要做的事 | 用哪个 API |
@@ -30,8 +30,8 @@ src/theme/
 
 ### 1. 读当前主色（响应式）
 
-```uts
-import { themeColor } from '@/src/theme/index.uts';
+```ts
+import { themeColor } from '@/src/theme/index.ts';
 
 // 主色变化时，依赖它的 computed / 模板会自动刷新
 const activeColor = computed((): string => themeColor.value);
@@ -39,11 +39,11 @@ const activeColor = computed((): string => themeColor.value);
 
 ### 2. 读设计令牌（跟随深浅色）
 
-```uts
+```ts
 import { computed } from 'vue';
-import { getThemeTokens } from '@/src/theme/index.uts';
-import type { ThemeTokens } from '@/src/theme/index.uts';
-import { useThemeStore } from '@/src/store/index.uts';
+import { getThemeTokens } from '@/src/theme/index.ts';
+import type { ThemeTokens } from '@/src/theme/index.ts';
+import { useThemeStore } from '@/src/store/index.ts';
 
 // 标准写法：令牌随 isDark 变化自动重算（TabBar / NavBar 内部就是这么用的）
 const tokens = computed((): ThemeTokens => getThemeTokens(useThemeStore().state.isDark));
@@ -58,8 +58,8 @@ const tokens = computed((): ThemeTokens => getThemeTokens(useThemeStore().state.
 <view :class="themeStore.state.isDark ? 'dark' : ''" :style="themeStyle">
 ```
 
-```uts
-const themeStyle = computed((): UTSJSONObject => {
+```ts
+const themeStyle = computed((): Record<string, any> => {
   return getRootThemeStyle(themeStore.state.theme, themeStore.state.isDark);
 });
 ```
@@ -70,8 +70,8 @@ const themeStyle = computed((): UTSJSONObject => {
 
 ### 4. 换肤 / 切外观（走 store，别直调 apply）
 
-```uts
-import { useThemeStore } from '@/src/store/index.uts';
+```ts
+import { useThemeStore } from '@/src/store/index.ts';
 
 const themeStore = useThemeStore();
 
@@ -125,13 +125,13 @@ themeStore.setThemeMode('dark');  // 'auto' | 'light' | 'dark'：同步 setAppTh
 ```text
 theme.json（亮/暗配色，唯一真源）
       │
-      └──► src/theme/index.uts        getThemeTokens / getRootThemeStyle / themeColor
+      └──► src/theme/index.ts        getThemeTokens / getRootThemeStyle / themeColor
                │
                ├──► App.ku.uvue                  根容器绑 CSS 变量 + applyNavbarTheme
                ├──► App.uvue                     useThemeStore().initThemeMode() + applyThemeColor
-               ├──► src/store/*/theme.uts        useThemeStore()（setTheme / setThemeMode 是唯一写入口）
-               ├──► src/tabbar/adapters/theme.uts   isDark / themeTokens / activeThemeColor
-               └──► src/layouts/navbar/utils/theme.uts  navbarThemeTokens / refresherBackground
+               ├──► src/store/*/theme.ts        useThemeStore()（setTheme / setThemeMode 是唯一写入口）
+               ├──► src/tabbar/adapters/theme.ts   isDark / themeTokens / activeThemeColor
+               └──► src/layouts/navbar/utils/theme.ts  navbarThemeTokens / refresherBackground
 ```
 
 ---

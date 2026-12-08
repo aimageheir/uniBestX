@@ -272,51 +272,28 @@ class SystemUtils {
 - **错误码**（一错两态，同一根因）：
   1. **编译期**：`.uts` 文件引用处报 `error18 找不到名称"useTokenStore"`（`参考: compiler-known-issues.html#error18`）；
   2. **运行期**：`.uvue` 页面调用处崩溃 `java.lang.NoSuchMethodError: No static method getUseAppStore()Lkotlin/jvm/functions/Function0; in class Luni/UNIB120614/IndexKt`。
-- **底层原理**：UTS 在 Android 端会把**多个 `.uts` 源文件合并**生成同一个 Kotlin 文件（如 `unpackage/cache/.app-android/src/index.kt`，Kotlin 类名 `IndexKt`）。当同一个顶层符号（如 `useAppStore`）被 **两层门面重复 `export *` 转发**（例如 `src/store/index.uts` → `./vdom/app.uts`，同时 `src/store/vdom/index.uts` 也 → `./app`），合并后会产生重名声明，UTS 编译器将后者**自动改名为 `useAppStore__1`**：
-  - `.uts` 文件内的调用点会被**同步改写**为 `useTokenStore__1()`，因此 `.uts` 之间可能"看起来正常"；
-  - `.uvue` 页面编译为**独立的 Kotlin 文件**（如 `App.ku.kt`），其调用点不会同步改写，仍写 `useAppStore()` → Kotlin 按顶层属性生成 getter 访问 `IndexKt.getUseAppStore()` → 该静态方法不存在 → 编译期 or 运行期崩溃。
+- **底层原理**：入口文件重复转发同一顶层符号容易形成循环依赖和重复导出，打包器会创建额外绑定，运行时可能得到被改名或未初始化的实现。
+  - 业务文件之间的调用点可能仍能解析到新绑定，看起来正常；
+  - 页面入口按原名称导入时，可能访问到不存在的绑定，表现为编译期或运行期崩溃。
 - **强制规范**：
-  1. 一个顶层符号**只允许在一层门面中 `export *` 转发**；门面链严禁套娃（`index.uts` 再 `export *` 一个同样做 `export *` 的 `index.uts`）；
-  2. 本项目 `src/store/index.uts` 是**唯一**门面，`src/store/vdom/index.uts`、`src/store/vapor/index.uts` 只负责创建并默认导出 pinia 实例，**严禁再 `export *` 转发 stores**；
-  3. 同理，新增聚合门面（如 `src/tabbar/index.uts`、`src/router/index.uts`）时，被聚合的子模块自身不得再对外做整包重导出，避免形成两层转发。
-- **排查方法（人工定位）**：直接检查生成的 Kotlin 产物，若出现 `useXxx__1`、`val useAppStore__1 =` 字样即命中：
+  1. 一个顶层符号只允许经过一层门面转发，门面链严禁套娃；
+  2. 本项目 `src/store/index.ts` 是唯一门面，叶子文件直接导出实际 store，禁止在叶子目录再建整包重导出入口；
+  3. 新增聚合门面时，被聚合的子模块自身不得再对外整包重导出。
+- **错误示例**：
 
-  ```bash
-  grep -n "val use" unpackage/cache/.app-android/src/index.kt
-  ```
+```ts
+// ❌ src/feature/index.ts —— 子模块内部重复转发
+export * from './app.ts';
+export * from './token.ts';
 
-- **❌ 错误示例**（两层 `export *` 转发同一 store，导致 `useAppStore__1`）：
-
-```uts
-// ❌ src/store/vdom/index.uts —— 子模块内部又转发一次
-export default pinia;
-export * from './app';
-export * from './token';
-export * from './user';
-
-// ❌ src/store/index.uts —— 门面再次转发，形成两层重导出
-export * from './vdom/app.uts';
-export * from './vdom/token.uts';
-export * from './vdom/user.uts';
+// ❌ src/index.ts —— 门面再次转发，形成两层重导出
+export * from './feature/index.ts';
 ```
 
-```uts
-// ✅ src/store/vdom/index.uts —— 只创建并默认导出 pinia 实例
-export default pinia;
-```
-
-```uts
-// ✅ src/store/index.uts —— 唯一门面，单层转发到具体实现文件
-// #ifdef !VUE3-VAPOR
-import pinia from './vdom/index.uts';
-// #endif
-export default pinia;
-
-// #ifdef !VUE3-VAPOR
-export * from './vdom/app.uts';
-export * from './vdom/token.uts';
-export * from './vdom/user.uts';
-// #endif
+```ts
+// ✅ src/index.ts —— 唯一门面，单层转发叶子文件
+export * from './feature/app.ts';
+export * from './feature/token.ts';
 ```
 
 ## 1.13 局部声明在**其自身的初始化表达式内不可见** —— `const timerId = setInterval(() => clearInterval(timerId))` 必炸
@@ -354,7 +331,7 @@ export * from './vdom/user.uts';
 
 ## 1.14 遍历「值类型为 `any` 的 Map」时，**给回调参数显式标注 `any`** 会炸 —— 去掉标注或改用 `UTSJSONObject.keys()`；且 `map.keys()` 在 Kotlin 里是属性不是函数
 
-- **错误码**（本项目实测，unix-router-guard 任务 0 探针，真机 VDOM/Kotlin 通道）：
+- **错误码**（本项目实测，unix-router-guard 任务 0 探针，Android Kotlin 构建通道）：
 
   ```text
   error: 参数类型不匹配：实际类型为 'Function2<Any, String, Unit>'，预期类型为 'Function1<Map.Entry<String, Any?>, Unit>'。
@@ -402,7 +379,7 @@ export * from './vdom/user.uts';
 
 ## 1.15 Kotlin 下**局部函数不能当值传递** —— `setTimeout(localFn, 100)` 报 `error18`，必须包一层 lambda
 
-- **错误码**（本项目实测，`App.uvue` 真机 VDOM/Kotlin 通道）：
+- **错误码**（本项目实测，`App.uvue` Android Kotlin 构建通道）：
 
   ```text
   error: 找不到名称"openProbePage"。参考: https://doc.dcloud.net.cn/uni-app-x/uts/compiler-known-issues.html#error18
@@ -434,7 +411,7 @@ export * from './vdom/user.uts';
 
 ## 1.16 Kotlin 下**剩余参数不能写在对象类型的属性上** —— `back: (...args: Array<number>) => void` 报 `Function type parameters cannot have modifiers.`
 
-- **错误码**（本项目实测，unix-router-guard 任务 9，真机 VDOM/Kotlin 通道）：
+- **错误码**（本项目实测，unix-router-guard 任务 9，Android Kotlin 构建通道）：
 
   ```text
   [plugin:uni:app-uts] kotlin编译失败
@@ -468,7 +445,7 @@ export * from './vdom/user.uts';
 
 ## 1.17 内置 `decodeURIComponent` 在 UTS 里返回 `string?` —— 直接 `return` 给 `: string` 报 `error1 返回类型不匹配`
 
-- **错误码**（本项目实测，unix-router-guard 任务 9，真机 VDOM/Kotlin 通道）：
+- **错误码**（本项目实测，unix-router-guard 任务 9，Android Kotlin 构建通道）：
 
   ```text
   error: 返回类型不匹配：预期类型为 'String'，实际类型为 'String?'。错误详情链接: https://doc.dcloud.net.cn/uni-app-x/uts/uts-optimize.html#error1
@@ -506,7 +483,7 @@ export * from './vdom/user.uts';
 
 ## 1.18 uni 跳转 API 的 Promise **收不进 `Promise<any> | null`** —— UTS 泛型不协变且 `any` 等价非空 Kotlin `Any`，只能写 `any | null`
 
-- **错误码**（本项目实测，unix-router-guard 任务 9，真机 VDOM/Kotlin 通道；同一处代码按提示改一轮换一种错）：
+- **错误码**（本项目实测，unix-router-guard 任务 9，Android Kotlin 构建通道；同一处代码按提示改一轮换一种错）：
 
   ```text
   # 第一轮：声明 Promise<any> | null
@@ -591,7 +568,7 @@ export * from './vdom/user.uts';
 
 ## 1.20 联合类型上的三元表达式必炸 —— **UTS 在 `typeof` 窄化之前先解析三元**，判据对另一分支非法即 `Expression expected`
 
-- **错误码**（本项目实测，2026-10-07，`src/tabbar/internal/tab-key.uts:90`，真机 VDOM/Kotlin 通道）：
+- **错误码**（本项目实测，2026-10-07，`src/tabbar/internal/tab-key.uts:90`，Android Kotlin 构建通道）：
 
   ```text
   [plugin:uni:app-uts] Expression expected
@@ -642,7 +619,7 @@ export * from './vdom/user.uts';
 
 ## 1.21 链式 `.catch()` 在 Kotlin 端**重载不可解析** —— 一律改用双参 `.then(onFulfilled, onRejected)`
 
-- **错误码**（本项目实测，2026-10-07，HBuilderX 4.26，真机 VDOM/Kotlin 通道）：
+- **错误码**（本项目实测，2026-10-07，HBuilderX 4.26，Android Kotlin 构建通道）：
 
   ```text
   [plugin:uni:app-uts] kotlin编译失败
@@ -741,7 +718,7 @@ export * from './vdom/user.uts';
   - 条件编译只裁剪平台分支，不得用来「隐藏」同一文件里的循环引用。
 - **唯一正确结构**：模块依赖必须保持单向有向无环图（DAG）。公共类型、常量与纯函数下沉到零依赖叶子文件；实现模块只能从叶子文件向上依赖，禁止反向引用调用方。
 
-- **错误现象**（本项目实测，真机 Android VDOM 模式与原生 Class 加载阶段）：
+- **错误现象**（本项目实测，Android 真机加载阶段）：
 
   ```text
   error: java.lang.NullPointerException: Parameter specified as non-null is null: method ComposerClass.setAvailabilities, parameter <set-?>

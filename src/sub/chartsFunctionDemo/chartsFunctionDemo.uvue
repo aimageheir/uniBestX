@@ -1,7 +1,7 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import type { ComponentPublicInstance } from 'vue';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { systemUtils } from '@/src/utils/systemInfo/index.uts';
+import { systemUtils } from '@/src/utils/systemInfo/index.ts';
 import XtfCharts from '@/uni_modules/xtf-charts/components/xtf-charts/xtf-charts.uvue';
 import type {
   ChartOption,
@@ -290,8 +290,8 @@ function randomizeData(): void {
 }
 
 // 点击图表区域事件
-function handleChartClick(event: UTSJSONObject): void {
-  const sName = event.getString('seriesName') ?? '';
+function handleChartClick(event: Record<string, any>): void {
+  const sName = event.seriesName ?? '';
   const val = event.get('value') != null ? `${event.get('value')}` : '';
   lastClickInfo.value = `点击目标: [${sName}] 数值: ${val}`;
 }

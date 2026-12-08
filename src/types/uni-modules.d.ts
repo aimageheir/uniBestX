@@ -2,10 +2,10 @@
 // uni_modules 裸模块导入的 TS 侧 ambient 声明（非模块作用域文件）
 //
 // 【为什么需要这个文件】
-// 这些 uni_modules 的入口是 `index.uts`（TS 不认识的扩展名），且其 package.json
+// 这些 uni_modules 的入口是 `index.ts`（TS 不认识的扩展名），且其 package.json
 // 未声明 types / main，于是下列写法在 VSCode / tsc 下报 TS2307「找不到模块」：
 //     import { SomeModule } from '@/uni_modules/some-module'
-// 项目原靠每个 .uts 配套的 `<name>.d.uts.ts` 间接解决（allowArbitraryExtensions），
+// 项目原靠每个 .ts 配套的 `<name>.d.ts.ts` 间接解决（allowArbitraryExtensions），
 // 该机制已按决策整体移除，故在此补回等价声明。
 //
 // 【为什么不能写进 src/types/uni.d.ts】
@@ -43,40 +43,110 @@ declare module '@/uni_modules/lime-dayuts' {
   export function dayuts(...args: any[]): any;
 }
 
-// ---------- x-pinia-s：uni-app-x 严格类型版 Pinia ----------
-// 真源：uni_modules/x-pinia-s/index.uts、instans/storeBase.uts、instans/defineStore.uts
-declare module '@/uni_modules/x-pinia-s' {
-  export class PiniaStoreBase {
-    $id: string;
-    constructor();
-    protected bindState(state: any): void;
-    _doReset(): void;
-    _hydrate(data: any): void;
-    _serialize(): any;
-    $patch(partial: any): void;
-    $reset(): void;
-    $subscribe(cb: any): any;
-    $onAction(cb: any): any;
-    $dispose(): void;
+// ---------- request-bestX ----------
+declare module '@/uni_modules/request-bestX/index.uts' {
+  export type DownloadResult = any;
+  export type HttpClient = {
+    request: <T = any>(config: HttpRequestConfig) => Promise<T>;
+    get: <T = any>(url: string, config?: HttpRequestConfig | null) => Promise<T>;
+    post: <T = any>(url: string, data?: any, config?: HttpRequestConfig | null) => Promise<T>;
+    put: <T = any>(url: string, data?: any, config?: HttpRequestConfig | null) => Promise<T>;
+    delete: <T = any>(url: string, data?: any, config?: HttpRequestConfig | null) => Promise<T>;
+    upload: <T = any>(url: string, config?: any) => Promise<T>;
+    downloadFile: <T = any>(url: string, config?: any) => Promise<T>;
+    getOptions: () => any;
+  };
+  export type HttpClientOptions = any;
+  export type HttpRequestConfig = any;
+  export type MutationOptions<T = any> = { data?: T; variables?: T };
+  export type QueryFunctionContext<T = any> = { queryKey: any; signal?: any; data?: T | null };
+  export type QueryOptions<T = any> = { enabled?: boolean; initialData?: T | null; [key: string]: any };
+  export type RespondedOptions = any;
+  export type StreamChunk = any;
+  export class HttpError extends Error {
+    constructor(message: string, code?: any, data?: any);
+    [key: string]: any;
   }
-  export function defineStore<T>(id: string, factory: () => T): () => T;
-  export function createPinia(): any;
-  export function setActivePinia(pinia: any): void;
-  export function getActivePinia(): any;
-  export function createPersistPlugin(opts?: any): any;
-  export function clearPersistedState(): void;
-  export type PersistOptions = any;
-  export type PersistSerializer = any;
-  export type IPinia = any;
-  export type PiniaPlugin = any;
-  export type PiniaPluginContext = any;
+  export const ContentTypeEnum: {
+    AppJson: string;
+    [key: string]: string;
+  };
+  export const defaultQueryClient: any;
+  export const defaultLifecycle: any;
+  export const cloneConfig: (...args: any[]) => any;
+  export const createHttpClient: (...args: any[]) => any;
+  export const extractErrorMessage: (...args: any[]) => string;
+  export const extractStatusCode: (...args: any[]) => number;
+  export const simulateStream: (...args: any[]) => any;
+  export const useMutation: (...args: any[]) => any;
+  export const useQuery: (...args: any[]) => any;
 }
 
-// ---------- x-pinia-s 的子路径类型（以显式 .uts 路径导入，通配声明会降级为命名空间） ----------
-// 真源：uni_modules/x-pinia-s/instans/types.uts
-declare module '@/uni_modules/x-pinia-s/instans/types.uts' {
-  export type PersistOptions = any;
-  export type PersistSerializer = any;
+// ---------- route-bestX ----------
+declare module '@/uni_modules/route-bestX/index.uts' {
+  export type GuardResult = any;
+  export type NextFunction = (...args: any[]) => any;
+  export type RouteGuardContext = any;
+  export type RouteTarget = any;
+  export class Router {
+    constructor(...args: any[]);
+    install: (app: any) => void;
+    [key: string]: any;
+  }
+  export const routeState: any;
+  export const previousRouteState: any;
+  export const applyRouteFromUrl: (...args: any[]) => any;
+  export const buildGuardContext: (...args: any[]) => any;
+  export const checkAndInterceptPageShow: (...args: any[]) => any;
+  export const checkDirectEntry: (...args: any[]) => any;
+  export const cleanPath: (...args: any[]) => string;
+  export const clearRouteQuery: (...args: any[]) => any;
+  export const consumeNavigateBackInterceptorVerdict: (...args: any[]) => any;
+  export const createRouter: (...args: any[]) => Router;
+  export const getCurrentPath: (...args: any[]) => string;
+  export const getDefaultHomePage: (...args: any[]) => string;
+  export const getRouteMeta: (...args: any[]) => any;
+  export const installRouteInterceptor: (...args: any[]) => any;
+  export const interceptNativeBack: (...args: any[]) => any;
+  export const interceptNativeTabSwitch: (...args: any[]) => any;
+  export const isBypassInterceptorOnce: (...args: any[]) => any;
+  export const isSamePath: (...args: any[]) => boolean;
+  export const markSilentNavigateBack: (...args: any[]) => any;
+  export const navigateBackInterceptor: any;
+  export const navigateToInterceptor: any;
+  export const parseUrlToObj: (...args: any[]) => any;
+  export const registerBeforeEach: (...args: any[]) => any;
+  export const registerOnError: (...args: any[]) => any;
+  export const removeRouteMeta: (...args: any[]) => any;
+  export const resetLastHandledNavigateBackTarget: (...args: any[]) => any;
+  export const resetLastHandledSwitchTabTarget: (...args: any[]) => any;
+  export const resetRegisteredErrorHandlers: (...args: any[]) => any;
+  export const resetRegisteredGuards: (...args: any[]) => any;
+  export const runAfterEachHooks: (...args: any[]) => any;
+  export const runRouterGuard: (...args: any[]) => any;
+  export const saveRouteQuery: (...args: any[]) => any;
+  export const setBeforeSyncRouteHook: (...args: any[]) => any;
+  export const setBypassInterceptorOnce: (...args: any[]) => any;
+  export const setDefaultHomePage: (...args: any[]) => any;
+  export const setPageMetaJson: (...args: any[]) => any;
+  export const setRouteMeta: (...args: any[]) => any;
+  export const switchTabInterceptor: any;
+  export const syncRouteState: (...args: any[]) => any;
+  export const useRoute: (...args: any[]) => any;
+  export const useRouter: (...args: any[]) => Router;
+}
+
+declare module '@/uni_modules/route-bestX/hooks/useRouter.uts' {
+  export class Router {
+    constructor(...args: any[]);
+    install: (app: any) => void;
+    [key: string]: any;
+  }
+}
+
+declare module '@/uni_modules/route-bestX/core/route-state.uts' {
+  export const installRouteStateListener: (...args: any[]) => any;
+  export const uninstallRouteStateListener: (...args: any[]) => any;
 }
 
 // ---------- z-paging-x 组件实例类型（<z-paging-x ref="pagingX"> 中 ref 的类型） ----------

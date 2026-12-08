@@ -15,17 +15,7 @@ export default defineConfig({
   plugins: [
     uniPagesRouteTablePlugin(),
     {
-      name: 'uvue-script-lang-transform',
-      enforce: 'pre',
-      transform(code, id) {
-        if (id.endsWith('.uvue') || id.includes('.uvue?')) {
-          // 将 .uvue 中的 lang="uts" 规范为 lang="ts"，供 @vue/compiler-sfc 解析
-          return code.replaceAll('lang="uts"', 'lang="ts"').replaceAll('lang=\'uts\'', 'lang=\'ts\'');
-        }
-      }
-    },
-    {
-      name: 'uts-transform',
+      name: 'third-party-uts-transform',
       enforce: 'pre',
       async transform(code, id) {
         if (id.endsWith('.uts') || id.includes('.uts?')) {
@@ -67,6 +57,6 @@ export default defineConfig({
     globals: true,
     environment: 'happy-dom',
     setupFiles: ['tests/setup.ts'],
-    include: ['tests/**/*.{test,spec}.{ts,js,mjs,uts}']
+    include: ['tests/**/*.{test,spec}.{ts,js,mjs}']
   }
 });

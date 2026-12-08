@@ -12,7 +12,7 @@ import { parse, stringify } from 'comment-json';
  * 生成 pass 内运行）。
  *
  * 职责：根据 `.env` 的 VITE_TABBAR_MODE（0=无 / 1=原生 / 2=自定义带原生节点 / 3、4=纯自定义或单页容器）
- * 决定 pages.json 里的 tabBar 节点；配置来源是正则解析 `src/tabbar/config.uts`，文案走
+ * 决定 pages.json 里的 tabBar 节点；配置来源是正则解析 `src/tabbar/config.ts`，文案走
  * `src/i18n/locales/zh-CN.json` 的 tabbar.* 翻译。沙盒生效时只保留被调试的 tab 项。
  */
 
@@ -105,9 +105,9 @@ function normalizePagePath(p: string): string {
     .replace(/\.(uvue|vue|uts|ts|js)$/, '');
 }
 
-/** 正则解析 src/tabbar/config.uts，提取 tabBar 节点所需的全部字段 */
+/** 正则解析 src/tabbar/config.ts，提取 tabBar 节点所需的全部字段 */
 function parseCustomTabbarConfig(projectRoot: string): ParsedTabBarConfig {
-  const configPath = path.resolve(projectRoot, 'src/tabbar/config.uts');
+  const configPath = path.resolve(projectRoot, 'src/tabbar/config.ts');
   if (!fs.existsSync(configPath)) {
     return { list: [] };
   }
@@ -337,7 +337,7 @@ function runTabBar(state: PagesBuildState): void {
     delete output.tabBar;
   }
   else if (tabbarMode === '1' || tabbarMode === 'NATIVE_TABBAR') {
-    // 模式1（原生模式）：从 src/tabbar/config.uts 的 customTabbarConfig 动态提取生成原生 tabBar 配置
+    // 模式1（原生模式）：从 src/tabbar/config.ts 的 customTabbarConfig 动态提取生成原生 tabBar 配置
     const parsedConfig = parseCustomTabbarConfig(projectRoot);
     if (output.tabBar == null) {
       output.tabBar = {

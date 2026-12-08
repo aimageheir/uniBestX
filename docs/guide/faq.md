@@ -10,7 +10,7 @@
 
 ## 修改 `pages.json` 后被覆盖
 
-`pages.json` 是生成物。页面配置写在 `definePage`，全局配置写在 `pages.config.json`，TabBar 配置写在 `src/tabbar/config.uts`。
+`pages.json` 是生成物。页面配置写在 `definePage`，全局配置写在 `pages.config.json`，TabBar 配置写在 `src/tabbar/config.ts`。
 
 ## UTS 编译报错
 
@@ -19,7 +19,7 @@
 - 是否使用 `interface`，应改为 `type`。
 - 是否使用 `undefined`，应改为 `null`。
 - 是否使用 `===` / `!==`，应改为 `==` / `!=`。
-- 是否出现 `.uts` / `.ts` / `.js` 循环依赖。
+- 是否出现 `.ts` / `.ts` / `.js` 循环依赖。
 - 是否裸调用了端专属 API。
 
 ## 页面入口找不到

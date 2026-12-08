@@ -395,135 +395,13 @@
 - **红线**：对**可能缺失的字段**做 `as` 非空断言前必须先判空；尤其 `Tokenizer` / `Parser` 这种"构造方与消费方分离"的代码 —— 消费方不能假定构造方永远给全字段。
 - **类型层面的证据（说明这个判空是类型正确的，不是打补丁）**：`utssdk/Tokens.interface.uts` 里 `NodesToken` 把 `pre` / `block` 声明为 **`boolean | null`**（Parser 里 `as NodesToken` 的目标类型就是它），所以赋 `null` 合法；而同一文件的 `HTML` 类型把它们声明成**非空** `boolean`。也就是说**行内分支造出来的 token 根本不满足 `HTML` 类型的契约** —— 消费方按 `HTML` 的严格语义去断言，就崩在这里。
 
-## 3.18 多平台门面分流：`VUE3-VAPOR` 只代表「App 蒸汽模式」，**不覆盖 H5 / 小程序**；且小程序（uts2js）**不能从 `.ts` 文件经 `export *` 转发纯类型**
+## 3.18 Vapor 与 TypeScript 的统一结构
 
-本项目的 `src/store/index.uts` 是「Vapor（官方 Pinia） / VDOM（x-pinia-s）」双实现的**唯一编译期门面**。它同时踩到两颗雷，都会以「明明代码没问题却编译失败 / 平台走错分支」的形式出现。
-
-**雷一：`VUE3-VAPOR` 的语义范围被想当然放大 —— 且 `manifest.json` 的 `vapor` 开关对 Web / 小程序**完全无效**
-
-- `VUE3-VAPOR` 宏由 `uni-cli-shared` 依据 `process.env.UNI_APP_X_DOM2 === 'true'` 写入条件编译上下文（`dist/preprocess/context.js`：`uvueContext.VUE3_VAPOR = process.env.UNI_APP_X_DOM2 === 'true'`）。**它只在 App 蒸汽模式下成立。**
-- **关键事实（本项目已核实到框架源码）**：`uni-cli-shared/dist/hbx/alias.js` 对 web / 小程序**强制清除**该变量：
-
-  ```js
-  // 如果是 web 和小盘序，目前强制非蒸汽。
-  if (isWebOrMpPlatform(utsPlatform) || isWebOrMpPlatform(uniPlatform)) {
-      delete process.env.UNI_APP_X_DOM2;
-      delete process.env.UNI_APP_X_DOM2_DYNAMIC;
-  }
-  // isWebOrMpPlatform = (p === 'h5' || p === 'web' || p.startsWith('mp-'))
-  ```
-
-  ⇒ **`manifest.json` 里 `uni-app-x.vapor: true` 对 H5 / 全部小程序平台不产生任何效果**，这些平台的 `VUE3-VAPOR` 恒为 `false`。「在 manifest 开了 steam 就该全端走 vapor」这个直觉在 Web / 小程序上是**不成立**的 —— 只能靠代码里按平台名显式放行。
-- 因此「只按 `VUE3-VAPOR` 分流」的门面，会把 **H5 与全部小程序甩到 VDOM 分支**（这正是本项目此前的真实状态），而不是设计文档里写的「Web / 小程序也走蒸汽模式」。
-- **`#ifndef A || B` 的语义是 `!(A || B)`**，不是 `!(A) || B`。往 `#ifndef` 里追加平台要格外小心，写反了一端分支会整段消失。
-- **`||` 表达式是 `new Function('with(context){ return (A || B) }')` 求值的**（`preprocess.js` 的 `testPasses`，实测）：操作数里只要有一个名字**不在 context 上**就抛 `ReferenceError`，而异常被 `testPasses` 静默吞成 `false` —— **整段无声消失，编译不报错**。内置平台宏踩不到（`DEFAULT_KEYS` 把 `H5` / `WEB` / `MP` / `VUE3_VAPOR` 等**全量预置为 `false`**，未选中的平台是「已定义且为 false」而非缺失）；**自定义宏会踩**：`#ifdef MY_FLAG || H5` 在所有没定义 `MY_FLAG` 的端都会被整段剔除。
-- **平台宏怎么选**（`context.js` 的 `initScopedPreContext()` 实测）：
-  - `platform.startsWith('mp-')` ⇒ `MP = true`，**且** `normalizeKey(platform) = true`（如 `MP_WEIXIN`、`MP_ALIPAY`）；
-  - `platform === 'h5'` ⇒ `WEB = true` **且** `H5 = true`（两者都成立）；
-  - App 端 ⇒ `APP = true` + `APP_ANDROID` / `APP_IOS` / `APP_HARMONY`。
-  - 所以「Web + 全部小程序」只需 `H5 || WEB || MP`（`H5` 已蕴含 `WEB`，都写上更直观）；只想放行某一个端才用 `MP-WEIXIN` 这种具体名。
-- **正确写法**（本项目已落地：manifest 开了蒸汽 ⇒ App 全端 + Web + 全部小程序都走官方 Pinia）：
-
-  ```uts
-  // #ifdef VUE3-VAPOR || H5 || WEB || MP
-  import pinia from './vapor/index.ts';
-  // #endif
-
-  // #ifndef VUE3-VAPOR || H5 || WEB || MP
-  import pinia from './vdom/index.uts';
-  // #endif
-  ```
-
-- **验证手段（不要靠肉眼看 `#ifdef`）**：直接用框架自带的预处理器对源文件求值，一次跑满全部目标平台上下文。本项目脚本 `/tmp/chg/check-pre.cjs`、`/tmp/chg/check-iconfont-pre.cjs`：
-
-  ```js
-  const { preprocess } = require('<项目>/node_modules/@dcloudio/uni-cli-shared/lib/preprocess/lib/preprocess.js');
-  const { initScopedPreContext } = require('<项目>/node_modules/@dcloudio/uni-cli-shared/dist/preprocess/context.js');
-  process.env.UNI_APP_X_DOM2 = 'true';   // VUE3_VAPOR 只由这个 env 决定（不是 manifest）
-  const ctx = initScopedPreContext('h5', undefined, undefined, true).preUVueContext;
-  const out = preprocess(src, ctx, { type: 'js' });
-  ```
-
-  - **`ctx` 必须走 `initScopedPreContext()`，严禁手搓**：手搓 `{ WEB: true }` 会缺掉「已定义但为 false」的 `H5`，`#ifdef H5 || WEB` 就抛 `ReferenceError` 被吞成 `false`，凭空造出「web 端分支丢了」这类**假失败**（本项目已踩过）。本项目 `uni-launch web` 走的是 `platform === 'web'`，该分支下 `WEB = true` 而 `H5 = false` —— 所以 `#ifdef H5` 会**漏掉整个 web 构建**，必须写 `H5 || WEB`。
-  - `.uvue` 要**按 SFC 分块**跑（template 用 `html` 规则、script / style 用 `js` 规则，`preCss === preJs`），整份文件一把梭会漏掉分块语义。
-  - 断言探针**只能用代码里独有的串**：`uni.loadFontFace` 这类词在文件头注释里也会出现，拿它当探针会在每一端都命中，得到「没被剔除」的假失败（本项目已踩过两次）。
-
-  再 `matchAll` 出 `^import pinia from '...'` 与 `^export \* from '...'` 断言分支归属。**这比编译快一个数量级，且能一次覆盖 App-IOS / 鸿蒙 / 各小程序等当前跑不了或跑得慢的目标。**
-
-**雷二：微信小程序链路（uts2js）拿不到 `.ts` 文件里经 `export *` 转发的纯类型**
-
-- **报错现象**（本项目实测）：
-
-  ```text
-  [plugin:uts] "ISingleTokenRes" is not exported by ".../src/store/index.uts",
-    imported by ".../src/sub/auth/login.uvue?vue&type=script&setup=true&lang.uts".
-  at src/sub/auth/login.uvue:10:0
-    10: import type { ISingleTokenRes, IUserInfo } from '../../store';
-  ```
-
-- **根因**：门面用 `export * from './vapor/token'` 转发时，目标文件是 **`.ts`**；小程序侧的类型信息在 `.ts` 这条链路上丢失。**改写成 `./vapor/token.ts`（补扩展名）完全无效，报错一字不变** —— 所以这不是"扩展名没写全"，而是「`.ts` 经 `export *` 转发纯类型」这条组合在小程序链路不成立。反过来 `./vdom/token.uts`（`.uts` → `.uts`）一直好用。
-- **修法（本项目已落地）**：**把跨分支共享类型抽到一个只含 `type` 的 `.uts` 叶子文件，由门面无条件转发**，两个实现分支各自 `import type` 使用，**不再 `export type` 同名类型**：
-
-  ```uts
-  // src/store/types.uts  —— 唯一真源，只放 type，不放运行时代码
-  export type ISingleTokenRes = { token: string; expiresIn: number };
-  ```
-
-  ```uts
-  // src/store/index.uts —— 恒定向外转发，必须放在所有 #ifdef 之外
-  export * from './types.uts';
-  ```
-
-  两个分支的实现文件：
-
-  ```uts
-  // src/store/vapor/token.uts 与 src/store/vdom/token.uts 都这样写
-  import type { ILoginForm, ISingleTokenRes, IDoubleTokenRes, ITokenState } from '../types.uts';
-  ```
-
-- **为什么必须无条件转发**：类型与平台无关，两个分支共用同一套。放进 `#ifdef` 必然漏掉另一端；而 `.ts` / `.uts` 两种后缀的实现文件都要能拿到它。
-- **为什么不能让实现文件继续 `export type`**：门面会同时从 `./types.uts` 与 `./vapor/token` 收到同名类型，形成重复导出。
-- **本雷与 1.12 的关系**：**类型转发也是转发**。抽出的 `types.uts` 是叶子（不再往下星号导出），门面是唯一转发层 —— 依然满足「同一顶层符号只允许在一层门面 `export *`」的红线，不会产生 `useXxxStore__1`。
-- **本雷的连带修正**：`src/store/vapor/index.uts` 原本还写了 `export * from './app' | './token' | './user'`，与门面构成**两层转发**（正是 1.12 判定的 `__1` 改名场景）。该文件只应 `createPinia()` + 注册插件 + `export default pinia`，转发一律交给门面。
-
-**验证 mp-weixin 到底走了哪一支（看产物，不要看源码）**
-
-```bash
-ls unpackage/dist/dev/mp-weixin/src/store/            # 期望：index.js types.js vapor/  且【没有】vdom/
-grep -ao 'mode: *"vapor"' unpackage/dist/dev/mp-weixin/src/store/vapor/app.js
-grep -ao 'createPinia'    unpackage/dist/dev/mp-weixin/src/store/vapor/index.js
-grep -rl 'PiniaStoreBase\|x-pinia-s' unpackage/dist/dev/mp-weixin/   # 期望：只剩 StoreDemoCard 的展示文案
-grep -ao '\$persist' unpackage/dist/dev/mp-weixin/common/vendor.js   # 官方持久化插件已随包
-```
-
-**⚠️ CLI 编译 mp-weixin 会与开着的 HBuilderX IDE 抢 `unpackage/cache`**
-
-若 HBuilderX IDE 同时开着（尤其还挂着 `cli launch web` 开发服务），`cli launch mp-weixin --compile true` 会在编译尾声随机报：
-
-```text
-[plugin:uts] ENOENT: no such file or directory, open '.../unpackage/cache/.mp-weixin/.uts2js/cache/uts_<hash>/code/cache_/<hash>'
-```
-
-**报错点每次都落在不同的、与本次改动无关的文件上**（本项目实测多次分别指向 `NavBar.uvue:1:0`、`me.uvue:1:0`、`register.uvue:1:0`、`kux-marked/marked.uts:1:0`、`IndexView.uvue:1:0`），且 `rm -rf unpackage/cache/.mp-weixin` 也压不住。**这是并发共享缓存的竞态，不是代码缺陷** —— 判据是「同一份代码换一次运行报错文件就变」。要干净的 CLI 验证就先关掉 IDE 的编译/监听；否则以产物内容为准，不要以 `已停止运行...` 为准（该行在**原始未改动代码**上同样会出现）。
-
-**根因已定位（2026-09-15）**：HBuilderX IDE 开着时会常驻一整套 `uni.js` 监听进程，**它们也写同一份 `unpackage/cache/.mp-weixin`**：
-
-```bash
-ps -eo pid,etime,command | grep -E "uniapp-cli-vite.*uni\.js" | grep -v grep
-#  … uni.js -p app        ← IDE 的 App 监听
-#  … uni.js -p mp-weixin  ← 与 CLI 抢 cache 的就是它
-#  … uni.js -p h5
-```
-
-**实测结论：什么代码都不用改，直接重试就能过。** 本项目在**同一份代码**上先失败、`rm -rf` 后重试第 1 次即 `项目 unibestX 编译成功。`，产物齐全。所以遇到这个 ENOENT **不要回头改代码**，重跑一次即可（必要时循环重试几次抓一个干净窗口）。
-
-**⚠️ CLI 的退出码在这个场景下不可信**：编译被竞态打断时 `cli launch mp-weixin --compile true` **依然返回 exit 0**，同时日志里是 `已停止运行...` 且产物目录为空/缺失。**判据必须落到产物上**：
-
-```bash
-test -d unpackage/dist/dev/mp-weixin/src/store && echo 产物在，才算真的过
-```
-
----
+- 本项目固定使用 Vapor 渲染模式。业务代码只写 Vapor 可支持的 Composition API 与 TypeScript 写法。
+- H5 与小程序没有 App Vapor 开关，但仍使用同一份业务源码，不得为它们维护并行渲染实现或兼容分支。
+- 平台能力差异通过 `@/src/config` 的平台判断与 API 门面处理，兼容目录与双实现目录不得重新引入。
+- `src/store/index.ts` 是唯一状态门面，叶子文件直接导出实际 store，跨文件共享类型放在只含 `type` 的 `types.ts`。
+- 门面只允许单层转发，禁止叶子目录再次整包重导出。
 
 ## 3.19 被 `.ts` / `.uvue` 导入的 `.uts` **必须**有同目录同名的 `<name>.d.uts.ts`，否则 IDE 一直报 `Cannot find module`
 
@@ -584,34 +462,12 @@ cat unpackage/dist/dev/mp-weixin/src/i18n/index.d.uts.js   # → "use strict";
 
 ---
 
-## 3.20 `manifest.json` 的 `vapor-render-target: "bytecode"` 会让真机运行**跳过 Kotlin 阶段** —— 3.15 之外的**第三个假绿来源**（更隐蔽：它是项目自身配置，不是命令选择）
+## 3.20 Vapor 构建与真机验证
 
-- **实测证据（本项目，2026-09-15，同一份代码只改 `manifest.json` 一处）**：
-
-  | `uni-app-x` 配置 | 日志特征 | `grep -c "编译为android class"` | Kotlin 报错 | 结论 |
-  | :--- | :--- | :--- | :--- | :--- |
-  | `{ "styleIsolationVersion": "2", "vapor": true, "vapor-render-target": "bytecode" }`（**HEAD 默认**） | `编译器版本：4.24（uni-app x）蒸汽模式` + `当前视图层编译目标：字节码` | **0** | 一条都没有（`[plugin:uni:app-uts]` 整段不出现） | 假绿：含 Kotlin 必炸代码也报「编译成功」，真机照跑 |
-  | `{ "styleIsolationVersion": "2" }`（临时删掉 `vapor`） | `编译器版本：4.24（uni-app x）VDOM模式` | **89** | 3 条真实 error（见 1.14 / 1.15） | ✅ 唯一可信的 Kotlin 通道 |
-
-- **机理**：`vapor + bytecode` 下**整个应用走蒸汽模式**，视图层编译成字节码、UTS 逻辑层走 `uts2js`（产物在 `unpackage/cache/vapor/.app-android/.uts2js/`），**完全不进 Kotlin 编译阶段**。此时「编译成功」只代表字节码/JS 链路没报错。
-- **判定方法**：真机构建后先数那行，**`< 1` 就说明这轮没进 Kotlin，任何「编译成功」都不作数**：
-
-  ```bash
-  grep -c "编译为android class" <log>      # 蒸汽/字节码模式 = 0；VDOM/Kotlin 模式 ≈ 页面数×N
-  grep -aE "error:|kotlin编译失败" <log>   # Kotlin 模式才可能出现
-  ```
-- **要验证 Kotlin，必须临时改配置**（跑完立即还原）：
-
-  ```jsonc
-  // manifest.json —— 跑 Kotlin 验证时临时把 vapor 两个键都删掉
-  "uni-app-x": {
-    "styleIsolationVersion": "2"
-  }
-  ```
-- **两种模式都要跑**：蒸汽/字节码是**项目默认运行方式**（改回去才是真实开发体验），VDOM/Kotlin 是**唯一能暴露 Kotlin 禁令**的通道。只跑一种都会漏。
-- **与 3.15 的关系**：3.15 讲的是「**命令选错**」（`--compile true` / `compile --file`）导致假绿；本条讲的是「**配置导致**」—— 即使命令选对了（不带 `--compile` 的真机 `launch app-android`），只要 `vapor-render-target` 还是 `bytecode`，照样一条 Kotlin 报错都拿不到。
-
----
+- `manifest.json` 固定为 `vapor: true` 与 `vapor-render-target: "bytecode"`。构建成功说明视图字节码与 TypeScript/JS 逻辑链路通过。
+- 涉及原生能力、生命周期、文件、传感器或第三方组件时，必须继续在真机或模拟器执行对应功能，不能只凭构建成功判断完成。
+- 真机命令使用 `launch app-android`，并检查启动日志、页面路由、交互与原生能力返回结果。
+- 不要为了验证而临时关闭 Vapor 或恢复旧渲染配置。
 
 ## 3.21 长列表性能铁律：长列表必须使用 `list-view`，严禁使用 `scroll-view`（虚拟节点复用 vs 全量渲染崩溃）
 

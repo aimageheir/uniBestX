@@ -1,6 +1,6 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
-import { onNavbarPullDownRefresh, stopNavbarPullDownRefresh } from '@/src/layouts/navbar/utils/index.uts';
+import { onNavbarPullDownRefresh, stopNavbarPullDownRefresh } from '@/src/layouts/navbar/utils/index.ts';
 
 definePage({
   debug: false,

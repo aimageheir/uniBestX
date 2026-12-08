@@ -12,21 +12,21 @@
 
 ```text
 src/http/
-├── index.uts                     # 精简业务门面：只导出业务实例 (http/secondaryHttp) 与常用错误/枚举
+├── index.ts                     # 精简业务门面：只导出业务实例 (http/secondaryHttp) 与常用错误/枚举
 ├── instances/                    # 业务 HTTP 客户端实例与业务规则层
-│   ├── index.uts                 # 业务实例导出
-│   ├── default.uts               # 默认主业务 http 单例
-│   ├── secondary.uts             # 辅助域名 secondaryHttp 单例
+│   ├── index.ts                 # 业务实例导出
+│   ├── default.ts               # 默认主业务 http 单例
+│   ├── secondary.ts             # 辅助域名 secondaryHttp 单例
 │   └── internal/
-│       ├── factory.uts           # 业务实例配置工厂（注入 Token、可选 401 刷新、统一 Toast、数据解包）
-│       ├── refresh.uts           # 可选：双 Token 静默刷新（默认实例未启用）
-│       ├── enum.uts              # ResultEnum / ShowMessage / IResponse
-│       └── config.uts            # 业务多域名与 H5 代理路径映射
+│       ├── factory.ts           # 业务实例配置工厂（注入 Token、可选 401 刷新、统一 Toast、数据解包）
+│       ├── refresh.ts           # 可选：双 Token 静默刷新（默认实例未启用）
+│       ├── enum.ts              # ResultEnum / ShowMessage / IResponse
+│       └── config.ts            # 业务多域名与 H5 代理路径映射
 └── error/
-    └── error.uts                 # 统一错误归一：AppErrorInfo / BusinessError / resolveErrorMessage
+    └── error.ts                 # 统一错误归一：AppErrorInfo / BusinessError / resolveErrorMessage
 ```
 
-> `index.uts` 只作为公共门面，禁止再 `export *` 转发 `instances/internal/factory.uts`、`refresh.uts` 等内部实现；内部模块之间必须直接引用具体文件，避免循环依赖和无意加载。
+> `index.ts` 只作为公共门面，禁止再 `export *` 转发 `instances/internal/factory.ts`、`refresh.ts` 等内部实现；内部模块之间必须直接引用具体文件，避免循环依赖和无意加载。
 
 ---
 
@@ -34,9 +34,9 @@ src/http/
 
 ### 1. 发请求（api 层的标准写法）
 
-```uts
-// src/api/<page>/<page>.uts
-import { http } from '@/src/http/index.uts';
+```ts
+// src/api/<page>/<page>.ts
+import { http } from '@/src/http/index.ts';
 import type { HttpRequestConfig } from '@/uni_modules/request-bestX/index.uts';
 
 /**
@@ -46,20 +46,20 @@ import type { HttpRequestConfig } from '@/uni_modules/request-bestX/index.uts';
  * @param keyword 搜索关键词，空串表示不按关键词过滤
  */
 export function fetchFooList(pageNo: number = 1, pageSize: number = 10, keyword: string = ''): Promise<PageResult<FooItem>> {
-  return http.get<UTSJSONObject>('/foo', {
-    params: { name: keyword, page: pageNo, pageSize } as UTSJSONObject
-  } as HttpRequestConfig).then((data: UTSJSONObject): PageResult<FooItem> => {
+  return http.get<Record<string, any>>('/foo', {
+    params: { name: keyword, page: pageNo, pageSize } as Record<string, any>
+  } as HttpRequestConfig).then((data: Record<string, any>): PageResult<FooItem> => {
     // ⚠️ `getArray<T>(key, 默认值)` 的泛型实参必须显式写全：UTS 不从默认值反推元素类型
     // @ts-expect-error UTS 编译要求显式泛型实参；TS 侧 getArray 为 any 会报 TS2347
-    const rawList = data.getArray<UTSJSONObject>('list', [] as Array<UTSJSONObject>);
-    const total = data.getNumber('total') ?? 0;
-    const page = data.getNumber('page') ?? pageNo;
-    const size = data.getNumber('pageSize') ?? pageSize;
+    const rawList = (data.list ?? []) as Array<Record<string, any>>;
+    const total = (data.total ?? 0) as number;
+    const page = (data.page ?? pageNo) as number;
+    const size = (data.pageSize ?? pageSize) as number;
     return {
-      list: rawList.map((item: UTSJSONObject): FooItem => {
+      list: rawList.map((item: Record<string, any>): FooItem => {
         return {
-          id: item.getNumber('id') ?? 0,
-          name: item.getString('name') ?? ''
+          id: (item.id ?? 0) as number,
+          name: (item.name ?? '') as string
         } as FooItem;
       }),
       hasMore: page * size < total,
@@ -71,7 +71,7 @@ export function fetchFooList(pageNo: number = 1, pageSize: number = 10, keyword:
 
 三个必须知道的点：
 
-1. **返回值已经解包**。`http.get<T>` 内部把响应体的 `{ code, data, message }` 拆开了，`then` 拿到的就是 `data` 本身 —— 所以 `T` 只标注**业务数据**的类型（`http.get<UTSJSONObject>`）。
+1. **返回值已经解包**。`http.get<T>` 内部把响应体的 `{ code, data, message }` 拆开了，`then` 拿到的就是 `data` 本身 —— 所以 `T` 只标注**业务数据**的类型（`http.get<Record<string, any>>`）。
 2. **`http.post<T>(url, data, config)`**：请求体走第二参；`put` / `patch` / `delete` 签名相同。
 3. **页面侧用双参 `.then(ok, err)` 收尾，不要写链式 `.catch()`** —— 后者在 Kotlin 端报 `error25` 重载不可解析。关 `loading` 放 `finally`。
 
@@ -86,8 +86,8 @@ export function fetchFooList(pageNo: number = 1, pageSize: number = 10, keyword:
 
 ### 2. 文件上传
 
-```uts
-import { http } from '@/src/http/index.uts';
+```ts
+import { http } from '@/src/http/index.ts';
 import type { HttpRequestConfig } from '@/uni_modules/request-bestX/index.uts';
 
 /**
@@ -105,8 +105,8 @@ export function uploadFooFile(filePath: string): Promise<string> {
 
 ### 3. 文件下载（带进度）
 
-```uts
-import { http } from '@/src/http/index.uts';
+```ts
+import { http } from '@/src/http/index.ts';
 import type { DownloadResult, HttpRequestConfig } from '@/uni_modules/request-bestX/index.uts';
 
 export function downloadFooFile(
@@ -142,7 +142,7 @@ export function downloadFooFile(
 ### 1. 查询、变更与缓存联动
 
 ```html
-<script setup lang="uts">
+<script setup lang="ts">
 import { ref } from 'vue';
 import {
   useQuery,
@@ -154,8 +154,8 @@ import type {
   QueryFunctionContext,
   QueryOptions
 } from '@/uni_modules/request-bestX/index.uts';
-import { createFoo, fetchFooList } from '@/src/api/foo/foo.uts';
-import type { FooItem, PageResult } from '@/src/api/foo/foo.uts';
+import { createFoo, fetchFooList } from '@/src/api/foo/foo.ts';
+import type { FooItem, PageResult } from '@/src/api/foo/foo.ts';
 
 /** 全局查询客户端：读取 / 失效缓存 */
 const queryClient = useQueryClient();
@@ -238,9 +238,9 @@ Vue 模板会自动解包 Hook 返回的 Ref：
 
 ### 3. 缓存操作
 
-```uts
+```ts
 import { useQueryClient } from '@/uni_modules/request-bestX/index.uts';
-import type { FooItem, PageResult } from '@/src/api/foo/foo.uts';
+import type { FooItem, PageResult } from '@/src/api/foo/foo.ts';
 
 // 沿用上例中的 page / keyword
 const queryClient = useQueryClient();

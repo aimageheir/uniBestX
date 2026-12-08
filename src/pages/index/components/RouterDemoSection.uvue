@@ -1,8 +1,8 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute, useRouter } from '@/uni_modules/route-bestX/index.uts';
 
-/** 目标页：与 src/tabbar/config.uts 里 basic 的 pagePath 一致（TabBar 页，push 会被自动纠正为 switchTab） */
+/** 目标页：与 src/tabbar/config.ts 里 basic 的 pagePath 一致（TabBar 页，push 会被自动纠正为 switchTab） */
 const BASIC_PAGE: string = '/src/pages/basic/basic';
 
 /** 目标页：分包页 src/sub/modalBasicDemo（普通页，push 走 navigateTo，可正常带参数） */

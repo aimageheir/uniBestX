@@ -1,4 +1,4 @@
-<script setup lang="uts">
+<script setup lang="ts">
 type EngineeringItem = {
   id: string;
   name: string;
@@ -25,7 +25,7 @@ const engineeringList: Array<EngineeringItem> = [
   },
   {
     id: 'eslint',
-    name: 'ESLint & UTS 专属规则',
+    name: 'ESLint & uni-app X 规则',
     sub: 'eslint.config.mjs',
     desc: '内置 uni-app X 专属规则插件，严禁 interface、禁止 view 文字颜色等',
     icon: '🔍'
@@ -151,7 +151,7 @@ function copyDockerCommand(): void {
         </div>
       </div>
       <span class="text-[11px] leading-[18px] text-[#14532d] mb-[8px]">
-        一键拉取 Apifox / Swagger / OpenAPI 接口规范，自动生成符合 UTS 强类型规范的 API 客户端与数据模型（严格使用 type 别名，杜绝 interface 编译报错，深度复用 HTTP 客户端拦截器与 Token 鉴权）：
+        一键拉取 Apifox / Swagger / OpenAPI 接口规范，自动生成符合 TypeScript 与 uni-app X 规范的 API 客户端与数据模型（严格使用 type 别名，杜绝 interface 编译报错，深度复用 HTTP 客户端拦截器与 Token 鉴权）：
       </span>
 
       <!-- 特色亮点 chips -->

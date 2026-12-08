@@ -66,10 +66,10 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@dcloudio/uni-app": "3.0.0-5030420261029002",
-    "@dcloudio/uni-cli-shared": "3.0.0-5030420261029002",
-    "@dcloudio/uni-components": "3.0.0-5030420261029002",
-    "@dcloudio/vite-plugin-uni": "3.0.0-5030420261029002",
+    "@dcloudio/uni-app": "3.0.0-alpha-5030820261124002",
+    "@dcloudio/uni-cli-shared": "3.0.0-alpha-5030820261124002",
+    "@dcloudio/uni-components": "3.0.0-alpha-5030820261124002",
+    "@dcloudio/vite-plugin-uni": "3.0.0-alpha-5030820261124002",
     "crypto-js": "^4.2.0",
     "json5": "^2.2.3",
     "minimatch": "^10.2.5",
@@ -151,10 +151,10 @@
     }
   },
   "lint-staged": {
-    "src/**/*.{js,jsx,ts,tsx,uts,vue,uvue,mjs,cjs,json}": [
+    "src/**/*.{js,jsx,ts,tsx,vue,uvue,mjs,cjs,json}": [
       "eslint --fix"
     ],
-    "{App.uvue,main.uts}": [
+    "{App.uvue,main.ts}": [
       "eslint --fix"
     ],
     "src/**/*.{css,scss,vue,uvue}": [

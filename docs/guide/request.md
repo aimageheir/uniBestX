@@ -5,7 +5,7 @@
 ```text
 页面 / 组件
     ↓ useQuery / useMutation
-src/api/<module>/<file>.uts
+src/api/<module>/<file>.ts
     ↓ http / secondaryHttp
 src/http
     ↓
@@ -22,9 +22,9 @@ uni.request / uploadFile / downloadFile
 
 ## 导入口径
 
-```uts
+```ts
 // 业务实例
-import { http, secondaryHttp } from '@/src/http/index.uts';
+import { http, secondaryHttp } from '@/src/http/index.ts';
 
 // Hooks、类型与底层工具
 import {
@@ -44,10 +44,10 @@ import type {
 
 | 内容 | 导入位置 |
 | :--- | :--- |
-| 主业务 / 副业务实例 | `@/src/http/index.uts` |
-| 业务错误类型 | `@/src/http/index.uts` |
+| 主业务 / 副业务实例 | `@/src/http/index.ts` |
+| 业务错误类型 | `@/src/http/index.ts` |
 | Query / Mutation / 缓存 | `@/uni_modules/request-bestX/index.uts` |
-| 接口函数与 DTO | `@/src/api/<module>/<file>.uts` |
+| 接口函数与 DTO | `@/src/api/<module>/<file>.ts` |
 
 不要从 `src/http/instances/internal/` 导入实现，也不要在页面里重新创建 HTTP 客户端。
 
@@ -85,9 +85,9 @@ App 与小程序始终直连完整域名。H5 开启代理后请求相对路径�
 
 ### GET 请求
 
-```uts
-// src/api/user/user.uts
-import { http } from '@/src/http/index.uts';
+```ts
+// src/api/user/user.ts
+import { http } from '@/src/http/index.ts';
 import type { HttpRequestConfig } from '@/uni_modules/request-bestX/index.uts';
 
 export type UserInfo = {
@@ -112,7 +112,7 @@ export function fetchUserApi(id: number): Promise<UserInfo> {
 
 ### 分页 GET
 
-```uts
+```ts
 export type PageResult<T> = {
   list: T[];
   total: number;
@@ -150,7 +150,7 @@ export function fetchUserListApi(
 
 ### POST / PUT / DELETE
 
-```uts
+```ts
 export type CreateUserInput = {
   name: string;
   avatar: string;
@@ -198,7 +198,7 @@ export function deleteUserApi(id: number): Promise<null> {
 
 常用 `extra`：
 
-```uts
+```ts
 // 免登录接口
 extra: { ignoreAuth: true } as UTSJSONObject
 
@@ -243,15 +243,15 @@ extra: { skipRefresh: true } as UTSJSONObject
 | `refetch` | `() => Promise<T \| null>` | 忽略 staleTime 强制重查 |
 | `cancel` / `abort` | `() => void` | 取消正在执行的请求 |
 
-```uts
+```ts
 import { ref } from 'vue';
 import { useQuery } from '@/uni_modules/request-bestX/index.uts';
 import type {
   QueryFunctionContext,
   QueryOptions
 } from '@/uni_modules/request-bestX/index.uts';
-import { fetchUserListApi } from '@/src/api/user/user.uts';
-import type { PageResult, UserInfo } from '@/src/api/user/user.uts';
+import { fetchUserListApi } from '@/src/api/user/user.ts';
+import type { PageResult, UserInfo } from '@/src/api/user/user.ts';
 
 const page = ref<number>(1);
 const keyword = ref<string>('');
@@ -302,14 +302,14 @@ function nextPage(): void {
 | `mutateAsync` | `(variables) => Promise<TData>` | 可 await，并直接抛错 |
 | `reset` | `() => void` | 重置为 idle |
 
-```uts
+```ts
 import {
   useMutation,
   useQueryClient
 } from '@/uni_modules/request-bestX/index.uts';
 import type { MutationOptions } from '@/uni_modules/request-bestX/index.uts';
-import { createUserApi } from '@/src/api/user/user.uts';
-import type { CreateUserInput, UserInfo } from '@/src/api/user/user.uts';
+import { createUserApi } from '@/src/api/user/user.ts';
+import type { CreateUserInput, UserInfo } from '@/src/api/user/user.ts';
 
 const queryClient = useQueryClient();
 
@@ -363,7 +363,7 @@ function submitUser(input: CreateUserInput): void {
 
 ## 缓存操作
 
-```uts
+```ts
 const queryClient = useQueryClient();
 const listKey: Array<any> = ['user', 'list', 1, ''];
 
@@ -392,8 +392,8 @@ queryClient.removeQueries(listKey);
 
 ## 文件上传
 
-```uts
-import { http } from '@/src/http/index.uts';
+```ts
+import { http } from '@/src/http/index.ts';
 import type { HttpRequestConfig } from '@/uni_modules/request-bestX/index.uts';
 
 export function uploadAvatarApi(filePath: string): Promise<string> {
@@ -406,7 +406,7 @@ export function uploadAvatarApi(filePath: string): Promise<string> {
 
 上传进度通过 `getTask` 获取任务句柄：
 
-```uts
+```ts
 http.upload<string>('/upload/avatar', {
   filePath: filePath,
   name: 'file',
@@ -421,8 +421,8 @@ http.upload<string>('/upload/avatar', {
 
 ## 文件下载
 
-```uts
-import { http } from '@/src/http/index.uts';
+```ts
+import { http } from '@/src/http/index.ts';
 import type {
   DownloadResult,
   HttpRequestConfig
@@ -450,7 +450,7 @@ export function downloadReportApi(
 
 文本流推荐使用 `requestStream`，它内置增量 UTF-8 解码，避免中文和 Emoji 在分块边界乱码：
 
-```uts
+```ts
 import {
   requestStream
 } from '@/uni_modules/request-bestX/index.uts';
@@ -458,7 +458,7 @@ import type {
   StreamChunk,
   StreamTask
 } from '@/uni_modules/request-bestX/index.uts';
-import { http } from '@/src/http/index.uts';
+import { http } from '@/src/http/index.ts';
 
 let reply: string = '';
 
@@ -494,7 +494,7 @@ const task: StreamTask = requestStream({
 
 页面需要手动收尾时使用双参 `.then(ok, err)`：
 
-```uts
+```ts
 let loading = true;
 
 fetchUserApi(1).then((user: UserInfo): void => {
@@ -542,7 +542,7 @@ Mock 与真实接口切换只改接口函数体，冻结函数签名和 DTO，�
 ```bash
 pnpm typecheck
 pnpm test
-pnpm exec eslint src/http src/api --ext .uts,.uvue
+pnpm exec eslint src/http src/api --ext .ts,.uvue
 git diff --check
 ```
 

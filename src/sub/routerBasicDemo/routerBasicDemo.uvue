@@ -1,8 +1,8 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute, useRouter } from '@/uni_modules/route-bestX/index.uts';
-import { useTokenStore, useUserStore } from '@/src/store/index.uts';
-import { toast, toastSuccess } from '@/src/utils/toast/index.uts';
+import { useTokenStore, useUserStore } from '@/src/store/index.ts';
+import { toast, toastSuccess } from '@/src/utils/toast/index.ts';
 
 definePage({
   debug: false,
@@ -32,7 +32,7 @@ onShow(() => {
 // 演示路径属于「页面结构级只读常量」（随页面固化、不由后端下发），故内联在本文件。
 // =========================================================================
 
-/** 参数接收页（已在 config.uts 的登录拦截黑名单中） */
+/** 参数接收页（已在 config.ts 的登录拦截黑名单中） */
 const PARAMS_DEMO_PAGE: string = '/src/sub/routerParamsBasicDemo/routerParamsBasicDemo';
 /** 本页路径（演示「带参数重进本页」） */
 const SELF_PAGE: string = '/src/sub/routerBasicDemo/routerBasicDemo';
@@ -58,7 +58,7 @@ const metaKeysText = computed((): string => {
   if (meta == null) {
     return 'null';
   }
-  return UTSJSONObject.keys(meta).join(', ');
+  return Object.keys(meta).join(', ');
 });
 
 /** route.meta.title：取自 pages.json 的 style.navigationBarTitleText */
@@ -67,13 +67,13 @@ const metaTitleText = computed((): string => {
   if (meta == null) {
     return 'null';
   }
-  // UTSJSONObject 只能下标取值（点号在 Kotlin 端取不到动态键），故关掉 dot-notation 规则
+  // Record<string, any> 只能下标取值（点号在 Kotlin 端取不到动态键），故关掉 dot-notation 规则
   /* eslint-disable dot-notation */
   const style = meta['style'];
   if (style == null) {
     return 'null';
   }
-  const styleObj = style as UTSJSONObject;
+  const styleObj = style as Record<string, any>;
   const title = styleObj['navigationBarTitleText'];
   if (title == null) {
     return 'null';
@@ -179,7 +179,7 @@ function handleLogout(): void {
           <view class="w-[4px] h-[16px] rounded-[2px] mr-[8px] bg-[#2563eb]" />
           <text class="text-[15px] font-bold text-[#1e293b]">路由 hooks（vue-router 形态）</text>
         </view>
-        <text class="text-[12px] leading-[18px] text-[#64748b]">useRoute() 读当前路由（响应式、只读），useRouter() 做跳转。底层仍走 uni 原生导航 API，所以 main.uts 里安装的全局登录拦截器照常生效。route.meta / route.name 无需手写注册——本页 definePage 里的字段会被写进 pages.json，就是 meta 本身。</text>
+        <text class="text-[12px] leading-[18px] text-[#64748b]">useRoute() 读当前路由（响应式、只读），useRouter() 做跳转。底层仍走 uni 原生导航 API，所以 main.ts 里安装的全局登录拦截器照常生效。route.meta / route.name 无需手写注册——本页 definePage 里的字段会被写进 pages.json，就是 meta 本身。</text>
         <view class="w-full rounded-[10px] bg-[#0f172a] p-[12px] mt-[10px]">
           <text class="text-[11px] leading-[18px] text-[#e2e8f0]" style="font-family: monospace;">import { useRoute, useRouter } from '@/uni_modules/route-bestX/index.uts';</text>
           <text class="text-[11px] leading-[18px] text-[#38bdf8] mt-[2px]" style="font-family: monospace;">const route = useRoute();</text>
@@ -266,7 +266,7 @@ function handleLogout(): void {
         <!-- push 对象形态 -->
         <view class="w-full rounded-[12px] bg-[#f8fafc] p-[12px] mb-[10px]">
           <text class="text-[12px] font-bold text-[#1e293b]" style="font-family: monospace;">router.push({ path, query })</text>
-          <text class="text-[11px] leading-[16px] text-[#64748b] mt-[4px]">对象形态：query 自动拼成 url 串，值会做 URL 编码。可传对象字面量，也可传 `RouteLocationRaw` 类型的变量（裸 UTSJSONObject 会被编译期挡下）。</text>
+          <text class="text-[11px] leading-[16px] text-[#64748b] mt-[4px]">对象形态：query 自动拼成 url 串，值会做 URL 编码。可传对象字面量，也可传 `RouteLocationRaw` 类型的变量（裸对象字典类型会被编译期挡下）。</text>
           <view class="h-[32px] flex flex-row items-center justify-center rounded-[8px] bg-[#7c3aed] mt-[8px]" @click="onPushByObject">
             <text class="text-[12px] font-bold text-[#ffffff]">跳到参数页（对象 + 中文参数）</text>
           </view>
@@ -342,7 +342,7 @@ function handleLogout(): void {
             {{ hasLogin ? '已登录' : '未登录' }}
           </text>
         </view>
-        <text class="text-[12px] leading-[18px] text-[#94a3b8]">参数接收页属于需登录拦截页面（见 src/router/config.uts 的黑名单）：未登录时 useRouter().push 同样会被拦到登录页，登录成功后自动跳回目标页并解析 query。这说明 hooks 没有绕开拦截器。</text>
+        <text class="text-[12px] leading-[18px] text-[#94a3b8]">参数接收页属于需登录拦截页面（见 src/router/config.ts 的黑名单）：未登录时 useRouter().push 同样会被拦到登录页，登录成功后自动跳回目标页并解析 query。这说明 hooks 没有绕开拦截器。</text>
 
         <view class="flex flex-row items-center mt-[12px]">
           <view class="flex-1 h-[38px] flex flex-row items-center justify-center rounded-[8px] bg-[#2563eb] mr-[8px]" @click="jumpToTest">

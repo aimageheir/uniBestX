@@ -15,20 +15,20 @@
 | 能力 | 所在位置 | 说明 |
 | :--- | :--- | :--- |
 | 路由引擎 | `uni_modules/route-bestX/` | `createRouter`、`useRouter`、`useRoute`、守卫、拦截器、URL 工具 |
-| 业务门面 | `src/router/index.uts` | 创建全局 `router` 单例并注册业务守卫 |
+| 业务门面 | `src/router/index.ts` | 创建全局 `router` 单例并注册业务守卫 |
 | 全局守卫 | `src/router/guards/` | 维护公告守卫、登录守卫及责任链编排 |
-| 业务配置 | `src/router/config.uts` | 登录页、注册页、首页、登录策略与黑白名单 |
+| 业务配置 | `src/router/config.ts` | 登录页、注册页、首页、登录策略与黑白名单 |
 | 页面路由表 | `virtual:uni-pages-route-table` | 构建期按 `definePage` / `pages.json` 生成；导出 `PAGES_ROUTE_TABLE_JSON` / `PAGES_ROUTE_TABLE`（路径 map 的字符串与对象）以及 `PAGES_ROUTE_TABLE_LIST_JSON` / `PAGES_ROUTE_TABLE_LIST`（数组的字符串与对象） |
 
 页面里优先从业务门面导入：
 
-```uts
-import { useRoute, useRouter } from '@/src/router/index.uts';
+```ts
+import { useRoute, useRouter } from '@/src/router/index.ts';
 ```
 
 需要路由工具函数（如 `getCurrentPath`、`isSamePath`）时，从模块入口导入：
 
-```uts
+```ts
 import { getCurrentPath, isSamePath } from '@/uni_modules/route-bestX/index.uts';
 ```
 
@@ -40,12 +40,12 @@ import { getCurrentPath, isSamePath } from '@/uni_modules/route-bestX/index.uts'
 
 ```text
 src/router/
-├── index.uts                     # 路由入口：初始化单例并注册业务守卫
-├── config.uts                    # 登录页、注册页、首页、登录策略与黑白名单
+├── index.ts                     # 路由入口：初始化单例并注册业务守卫
+├── config.ts                    # 登录页、注册页、首页、登录策略与黑白名单
 ├── guards/
-│   ├── index.uts                 # 守卫责任链：维护守卫 -> 登录守卫 -> 放行
-│   ├── guardMaintenance.uts      # 系统停服维护拦截
-│   └── guardLogin.uts            # 登录态、黑白名单与登录页回跳
+│   ├── index.ts                 # 守卫责任链：维护守卫 -> 登录守卫 -> 放行
+│   ├── guardMaintenance.ts      # 系统停服维护拦截
+│   └── guardLogin.ts            # 登录态、黑白名单与登录页回跳
 └── README.md                     # 架构与使用文档
 ```
 
@@ -63,7 +63,7 @@ src/router/
 | `fullPath` | `string` | 路径 + query 串；query 值经过 URL 编码 |
 | `query` | `Map<string, string>` | 查询参数；值已解码，统一用 `.get('key')` 读取 |
 | `params` | `Map<string, string>` | uni-app X 无动态路由段，恒为空 Map |
-| `meta` | `UTSJSONObject \| null` | 页面配置，来自 `definePage` / `pages.json` |
+| `meta` | `Record<string, any> \| null` | 页面配置，来自 `definePage` / `pages.json` |
 | `name` | `string \| null` | 路由名；未声明时回落到路径最后一段 |
 | `page` | `any \| null` | 当前栈顶页面实例 |
 | `pages` | `UniPage[]` | 当前页面栈快照 |
@@ -79,9 +79,9 @@ src/router/
   </view>
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed } from 'vue';
-import { useRoute } from '@/src/router/index.uts';
+import { useRoute } from '@/src/router/index.ts';
 
 definePage({
   name: 'detail',
@@ -124,7 +124,7 @@ const pageTitle = computed((): string => {
   if (style == null) {
     return '详情页';
   }
-  const styleObj = style as UTSJSONObject;
+  const styleObj = style as Record<string, any>;
   const title = styleObj['navigationBarTitleText'];
   if (title == null) {
     return '详情页';
@@ -146,8 +146,8 @@ const pageTitle = computed((): string => {
 
 `useRouter()` 返回全局唯一导航器，支持字符串路径和对象形态：
 
-```uts
-import { useRouter } from '@/src/router/index.uts';
+```ts
+import { useRouter } from '@/src/router/index.ts';
 
 const router = useRouter();
 
@@ -212,14 +212,14 @@ next() 放行
 
 任意一条规则返回 `pass == false` 时立即短路，后续规则不再执行：
 
-```uts
+```ts
 import type {
   NextFunction,
   RouteTarget
 } from '@/uni_modules/route-bestX/index.uts';
 import { buildGuardContext } from '@/uni_modules/route-bestX/index.uts';
-import { guardMaintenance } from './guardMaintenance.uts';
-import { guardLogin } from './guardLogin.uts';
+import { guardMaintenance } from './guardMaintenance.ts';
+import { guardLogin } from './guardLogin.ts';
 
 function runGuardsPipeline(
   to: RouteTarget,
@@ -258,11 +258,11 @@ function runGuardsPipeline(
 
 模式 4 的 Tab 切换发生在宿主页内部，不会调用 `uni.switchTab` 等系统导航 API，也不会触发 route-bestX 的全局 `beforeEach` / `afterEach`。需要前置处理时，使用 Tab 级导航钩子，而不是把虚拟切换重新桥接回全局路由。
 
-默认入口在 `src/tabbar/adapters/tab-navigation.uts`，`src/router/index.uts` 只负责调用 `setupTabNavigationGuard()` 安装。业务也可以通过 `registerTabNavigationGuard()` 注册自己的前置处理：
+默认入口在 `src/tabbar/adapters/tab-navigation.ts`，`src/router/index.ts` 只负责调用 `setupTabNavigationGuard()` 安装。业务也可以通过 `registerTabNavigationGuard()` 注册自己的前置处理：
 
-```uts
-import type { TabNavigationContext, TabNavigationNext } from '@/src/tabbar/index.uts';
-import { registerTabNavigationGuard } from '@/src/tabbar/index.uts';
+```ts
+import type { TabNavigationContext, TabNavigationNext } from '@/src/tabbar/index.ts';
+import { registerTabNavigationGuard } from '@/src/tabbar/index.ts';
 
 registerTabNavigationGuard((context: TabNavigationContext, next: TabNavigationNext): void => {
   // 第三方入口：先换取会话 / 预取数据，再放行
@@ -291,8 +291,8 @@ Tab → 普通页面（例如「我的 → 登录」）仍会走正常全局守�
 
 新增业务守卫时：
 
-1. 在 `src/router/guards/` 新建 `guardXxx.uts`，导出接收 `RouteGuardContext` 的纯函数。
-2. 在 `src/router/guards/index.uts` 中按优先级接入责任链。
+1. 在 `src/router/guards/` 新建 `guardXxx.ts`，导出接收 `RouteGuardContext` 的纯函数。
+2. 在 `src/router/guards/index.ts` 中按优先级接入责任链。
 3. 需要短路时返回 `ctx.next(...)`；全部通过后由流水线统一 `next()`。
 4. 不要在页面 `setup` 里重复注册 `beforeEach`。
 
@@ -300,7 +300,7 @@ Tab → 普通页面（例如「我的 → 登录」）仍会走正常全局守�
 
 #### 登录配置
 
-`src/router/config.uts` 集中维护登录相关配置：
+`src/router/config.ts` 集中维护登录相关配置：
 
 | 配置 | 当前值 / 含义 |
 | :--- | :--- |
@@ -318,8 +318,8 @@ Tab → 普通页面（例如「我的 → 登录」）仍会走正常全局守�
 
 未登录访问受保护页面时，`guardLogin` 会携带原路径跳转登录页：
 
-```uts
-import { LOGIN_PAGE } from '@/src/router/config.uts';
+```ts
+import { LOGIN_PAGE } from '@/src/router/config.ts';
 
 const loginUrl = `${LOGIN_PAGE}?redirect=${encodeURIComponent(to.fullPath)}`;
 return next(loginUrl);
@@ -327,9 +327,9 @@ return next(loginUrl);
 
 登录成功后可读取 `redirect` 回跳：
 
-```uts
-import { DEFAULT_HOME_PAGE } from '@/src/router/config.uts';
-import { useRoute, useRouter } from '@/src/router/index.uts';
+```ts
+import { DEFAULT_HOME_PAGE } from '@/src/router/config.ts';
+import { useRoute, useRouter } from '@/src/router/index.ts';
 
 const route = useRoute();
 const router = useRouter();
@@ -344,11 +344,11 @@ router.replace(target);
 
 `guardMaintenance` 优先级最高，开启后除维护页和自定义白名单外，所有页面都会跳到维护页：
 
-```uts
+```ts
 import {
   setMaintenanceMode,
   setMaintenanceWhiteList
-} from '@/src/router/guards/guardMaintenance.uts';
+} from '@/src/router/guards/guardMaintenance.ts';
 
 setMaintenanceMode(true);
 setMaintenanceWhiteList([
@@ -359,12 +359,12 @@ setMaintenanceWhiteList([
 
 ### 5. 应用挂载与直链保护
 
-在 `main.uts` 中通过标准 Vue 插件语法注册路由：
+在 `main.ts` 中通过标准 Vue 插件语法注册路由：
 
-```uts
+```ts
 import App from './App.uvue';
 import { createSSRApp } from 'vue';
-import router from '@/src/router/index.uts';
+import router from '@/src/router/index.ts';
 
 export function createApp() {
   const app = createSSRApp(App);
@@ -373,11 +373,11 @@ export function createApp() {
 }
 ```
 
-`app.use(router)` 会自动安装导航拦截器；在支持的平台上还会注入 `$router` / `$route`。业务页面统一使用 Hooks，不依赖全局属性。业务守卫已经在 `src/router/index.uts` 中通过 `setupRouteGuards(router)` 注册，不要在 `main.uts` 重复注册。
+`app.use(router)` 会自动安装导航拦截器；在支持的平台上还会注入 `$router` / `$route`。业务页面统一使用 Hooks，不依赖全局属性。业务守卫已经在 `src/router/index.ts` 中通过 `setupRouteGuards(router)` 注册，不要在 `main.ts` 重复注册。
 
 App 冷启动、H5 刷新、分享链接或外部 Scheme 直达时，在 `App.uvue` 的 `onShow` 中触发直链检查：
 
-```uts
+```ts
 import { checkDirectEntry } from '@/uni_modules/route-bestX/index.uts';
 
 onShow((options?) => {
@@ -387,9 +387,9 @@ onShow((options?) => {
 
 ### 6. TabBar 分流
 
-`src/router/index.uts` 将 route-bestX 与项目自定义 TabBar 连接起来：
+`src/router/index.ts` 将 route-bestX 与项目自定义 TabBar 连接起来：
 
-```uts
+```ts
 export const router = createRouter({
   isTabbar: (url: string): boolean => isPageTabbar(url),
   switchTab: (url: string): void => {
@@ -400,8 +400,8 @@ export const router = createRouter({
 
 因此以下写法都能正确切换 TabBar：
 
-```uts
-import { switchTabbar } from '@/src/tabbar/index.uts';
+```ts
+import { switchTabbar } from '@/src/tabbar/index.ts';
 
 // 推荐：统一由 router 自动识别并分流
 router.push('/src/pages/me/me');
@@ -414,9 +414,9 @@ switchTabbar('/src/pages/me/me');
 
 ### 7. 导航失败与错误处理
 
-全局后置钩子和错误回调已经在 `src/router/guards/index.uts` 注册：
+全局后置钩子和错误回调已经在 `src/router/guards/index.ts` 注册：
 
-```uts
+```ts
 router.afterEach((to, from, failure) => {
   if (failure != null) {
     console.warn('[Router afterEach] 导航中断/异常:', failure);
@@ -445,7 +445,7 @@ router.onError((error, to, from) => {
 
 需要识别具体失败时：
 
-```uts
+```ts
 import { ROUTER_ERROR_CODE } from '@/uni_modules/route-bestX/index.uts';
 
 if (failure != null && failure.code == ROUTER_ERROR_CODE.GUARD_CANCELLED) {
@@ -459,7 +459,7 @@ if (failure != null && failure.code == ROUTER_ERROR_CODE.GUARD_CANCELLED) {
 
 `useRoute()` 依赖组件生命周期，只能在 `setup` 中调用。API 层、工具函数或守卫中需要当前页信息时，使用路由工具函数：
 
-```uts
+```ts
 import {
   getCurrentPath,
   getCurrentRoute,
@@ -481,7 +481,7 @@ const isMePage = isSamePath(path, '/src/pages/me/me');
 | 页面 / 组件读当前路由 | `useRoute()` |
 | 页面展示路径、参数、meta | `useRoute()` |
 | 非组件环境读当前页 | `getCurrentPath()` / `getCurrentRoute()` |
-| 401 或主动跳登录页 | `toLoginPage()`（`src/utils/auth/toLoginPage.uts`） |
+| 401 或主动跳登录页 | `toLoginPage()`（`src/utils/auth/toLoginPage.ts`） |
 | 页面跳转 | `useRouter()` 或 `switchTabbar()` |
 
 `router.currentRoute` / `routeState` 的语义是「应用当前或正在导航到的路由」，跳转请求发出时就可能变成目标页，**禁止用于页面展示**。
@@ -501,14 +501,14 @@ const isMePage = isSamePath(path, '/src/pages/me/me');
 | 读取 query | `route.query.get('id')`，随后显式转类型 |
 | 读取页面标题 | 从 `route.meta` 的 `style.navigationBarTitleText` 读取 |
 | 判断是否当前页 | `isSamePath(route.path, '/src/pages/me/me')` |
-| 新增登录保护页面 | 修改 `src/router/config.uts` 的策略名单 |
+| 新增登录保护页面 | 修改 `src/router/config.ts` 的策略名单 |
 | 新增业务守卫 | 在 `src/router/guards/` 新建规则并接入责任链 |
 
 ---
 
 ## 使用约束
 
-- **导入统一**：页面使用 `@/src/router/index.uts` 或 `@/uni_modules/route-bestX/index.uts`；禁止 import 模块内部文件。
+- **导入统一**：页面使用 `@/src/router/index.ts` 或 `@/uni_modules/route-bestX/index.uts`；禁止 import 模块内部文件。
 - **跳转统一**：禁止直接调用 `uni.navigateTo` / `uni.redirectTo` / `uni.reLaunch` / `uni.switchTab` / `uni.navigateBack`。
 - **读参统一**：禁止 `onLoad((options) => ...)` 取参数，禁止手写 `getCurrentPages()` 判断当前页。
 - **快照只读**：不要解构 `useRoute()`，不要修改 `route.query`，不要跨页面传递同一份 `route`。
@@ -517,4 +517,4 @@ const isMePage = isSamePath(path, '/src/pages/me/me');
 - **query 编码**：不要自己拼接 query 字符串，优先使用 `{ path, query }` 对象形态。
 - **错误处理**：不要链式 `.catch()`；导航失败统一交给 `afterEach` / `onError`。
 - **页面栈**：App 端页面刚入栈时 `getCurrentPages()` 可能滞后，页面内判断当前页请使用 `route.path`。
-- **守卫注册**：业务守卫只在 `src/router/guards/index.uts` 编排，禁止在页面 `setup` 重复注册。
+- **守卫注册**：业务守卫只在 `src/router/guards/index.ts` 编排，禁止在页面 `setup` 重复注册。

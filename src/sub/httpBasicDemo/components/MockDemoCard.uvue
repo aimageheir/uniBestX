@@ -1,9 +1,9 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed, ref } from 'vue';
-import { fetchMockFooListApi, fetchMockLoginApi } from '@/src/api/example.uts';
-import type { FooItem, MockLoginParams, MockLoginResult, PageResult } from '@/src/api/example.uts';
-import { foodSampleReportDishDetailUsingPost } from '@/src/api/generated/index.uts';
-import type { FoodSampleReportDishDetailUsingPostBody, FoodSampleReportDishDetailUsingPostResponse } from '@/src/api/generated/index.uts';
+import { fetchMockFooListApi, fetchMockLoginApi } from '@/src/api/example.ts';
+import type { FooItem, MockLoginParams, MockLoginResult, PageResult } from '@/src/api/example.ts';
+import { foodSampleReportDishDetailUsingPost } from '@/src/api/generated/index.ts';
+import type { FoodSampleReportDishDetailUsingPostBody, FoodSampleReportDishDetailUsingPostResponse } from '@/src/api/generated/index.ts';
 import { useMutation, useQuery } from '@/uni_modules/request-bestX/index.uts';
 import type { MutationOptions, QueryFunctionContext, QueryOptions } from '@/uni_modules/request-bestX/index.uts';
 
@@ -14,7 +14,7 @@ const mockPassword = ref<string>('123456');
 // 0. OpenAPI 契约接口：留样记录菜品明细
 // ==========================================
 const isDishLoading = ref<boolean>(false);
-const dishData = ref<UTSJSONObject | null>(null);
+const dishData = ref<Record<string, any> | null>(null);
 const dishErrorMsg = ref<string>('');
 
 // ==========================================
@@ -203,14 +203,14 @@ const dishSummary = computed((): string => {
   if (raw == null) {
     return '';
   }
-  let list = raw.getArray('data') as UTSJSONObject[] | null;
+  let list = raw.data as Record<string, any>[] | null;
   if (list == null) {
-    const inner = raw.getJSON('data');
+    const inner = raw.data;
     if (inner != null) {
-      list = inner.getArray('data') as UTSJSONObject[] | null;
+      list = inner.data as Record<string, any>[] | null;
     }
   }
-  const items = list ?? ([] as UTSJSONObject[]);
+  const items = list ?? ([] as Record<string, any>[]);
   if (items.length == 0) {
     return '已拦截成功，留样记录暂无菜品明细';
   }
@@ -220,9 +220,9 @@ const dishSummary = computed((): string => {
       details += ' · ';
     }
     const item = items[i];
-    const diningHall = item.getString('diningHallName') ?? '';
-    const person = item.getString('personName') ?? '';
-    const temp = item.getString('temperature') ?? '';
+    const diningHall = item.diningHallName ?? '';
+    const person = item.personName ?? '';
+    const temp = item.temperature ?? '';
     details += `${diningHall}(${person} ${temp})`;
   }
   return `留样记录获取成功 · 共 ${items.length} 条：${details}`;
@@ -283,7 +283,7 @@ function requestDishDetail(): void {
   }).then(
     (res: FoodSampleReportDishDetailUsingPostResponse): void => {
       console.log(111, res);
-      dishData.value = JSON.parseObject(JSON.stringify(res));
+      dishData.value = JSON.parse(JSON.stringify(res));
       isDishLoading.value = false;
     },
     (err: any): void => {

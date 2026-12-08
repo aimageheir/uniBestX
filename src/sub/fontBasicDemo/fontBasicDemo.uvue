@@ -1,14 +1,14 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useFontStore } from '@/src/store/index.uts';
+import { useFontStore } from '@/src/store/index.ts';
 import AppText from '@/src/components/AppText/AppText.uvue';
 import {
   ALIMAMA_FONT_FAMILY,
   ALIMAMA_FONT_ID,
   ALIMAMA_FONT_REMOTE_SOURCE,
   SYSTEM_FONT_ID
-} from '@/src/config/font/font.uts';
-import { isAppHarmony, isMp } from '@/src/config/env/platform.uts';
+} from '@/src/config/font/font.ts';
+import { isAppHarmony, isMp } from '@/src/config/env/platform.ts';
 
 definePage({
   debug: false,

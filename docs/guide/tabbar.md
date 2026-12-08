@@ -3,7 +3,7 @@
 项目的 TabBar 不是一组散落在页面里的导航按钮，而是一套**配置驱动 + 构建期生成 + 运行时 hooks** 的基础设施：
 
 ```text
-src/tabbar/config.uts              唯一配置源（人改）
+src/tabbar/config.ts              唯一配置源（人改）
         │
         ├─► Vite 插件
         │     ├─ 生成 pages.json 的 tabBar 节点（模式 1 / 2）
@@ -19,8 +19,8 @@ src/tabbar/config.uts              唯一配置源（人改）
 
 业务只需要记住三件事：
 
-1. **只改 `src/tabbar/config.uts`**，不要手改 `pages.json` 和 `TabViews.uvue`。
-2. **业务导入统一走 `@/src/tabbar/index.uts`**，不要直接引用 `core/`、`adapters/` 内部文件。
+1. **只改 `src/tabbar/config.ts`**，不要手改 `pages.json` 和 `TabViews.uvue`。
+2. **业务导入统一走 `@/src/tabbar/index.ts`**，不要直接引用 `core/`、`adapters/` 内部文件。
 3. **Tab 页面使用统一 hooks 写法**：`useTabPageShell()`、`useTabPage()`、`useTabbar()`。
 
 > 当前仓库 `.env` 使用 `VITE_TABBAR_MODE=4`。代码在变量缺失时会回退到原生模式 `1`，因此不要删除这行配置。
@@ -30,7 +30,7 @@ src/tabbar/config.uts              唯一配置源（人改）
 | 能力 | 说明 |
 | :--- | :--- |
 | 五种运行模式 | 无 TabBar、原生、原生底座 + 自定义 UI、纯自定义、单页容器 |
-| 配置驱动 | Tab 文案、图标、路径、角标、鼓包、主题色全部集中在 `config.uts` |
+| 配置驱动 | Tab 文案、图标、路径、角标、鼓包、主题色全部集中在 `config.ts` |
 | 自动生成 | 根据配置生成 `pages.json` tabBar 节点和模式 4 的 `TabViews.uvue` |
 | 页面保活 | 模式 4 首次激活后按 Tab 保活，切回不重新创建页面 |
 | 生命周期 | `onLoad` / `onShow` / `onHide` / `onUnload` 与普通页面保持一致 |
@@ -43,21 +43,21 @@ src/tabbar/config.uts              唯一配置源（人改）
 
 ```text
 src/tabbar/
-├── index.uts                     # 业务门面：统一导出 hooks、配置与底层兼容 API
-├── config.uts                    # ⭐ 唯一配置真源
+├── index.ts                     # 业务门面：统一导出 hooks、配置与底层兼容 API
+├── config.ts                    # ⭐ 唯一配置真源
 ├── tabbar.uvue                   # TabBar 渲染入口，按 type 分发 UI 形态
 ├── core/
-│   ├── types.uts                 # TabBarConfig / CustomTabBarItem / TabBarMidButton
-│   ├── state.uts                 # curIdx、tabbarList、角标、Tab 订阅
-│   ├── strategy.uts              # VITE_TABBAR_MODE 解析与模式开关量
-│   ├── navigate.uts              # switchTabbar、点击处理、原生鼓包事件
-│   ├── tab-navigation.uts        # 模式 4 的 Tab 前置守卫
-│   ├── lifecycle.uts             # onTabPageShow、页面可见性通知
-│   ├── metrics.uts               # 高度、安全区、底部预留
-│   ├── tab-key.uts               # tabType ⇄ 下标解析
-│   ├── path.uts                  # 路径规范化与当前路由读取
-│   ├── tab-page.uts              # 模式 4 虚拟路由与 query
-│   └── native.uts                # 原生 TabBar 隐藏 / 恢复
+│   ├── types.ts                 # TabBarConfig / CustomTabBarItem / TabBarMidButton
+│   ├── state.ts                 # curIdx、tabbarList、角标、Tab 订阅
+│   ├── strategy.ts              # VITE_TABBAR_MODE 解析与模式开关量
+│   ├── navigate.ts              # switchTabbar、点击处理、原生鼓包事件
+│   ├── tab-navigation.ts        # 模式 4 的 Tab 前置守卫
+│   ├── lifecycle.ts             # onTabPageShow、页面可见性通知
+│   ├── metrics.ts               # 高度、安全区、底部预留
+│   ├── tab-key.ts               # tabType ⇄ 下标解析
+│   ├── path.ts                  # 路径规范化与当前路由读取
+│   ├── tab-page.ts              # 模式 4 虚拟路由与 query
+│   └── native.ts                # 原生 TabBar 隐藏 / 恢复
 ├── adapters/                     # 主题、i18n、navbar、平台、系统适配
 ├── hooks/                        # 业务组合式 API
 ├── components/
@@ -75,12 +75,12 @@ src/tabbar/
 
 | 层 | 位置 | 能否直接改 | 说明 |
 | :--- | :--- | :---: | :--- |
-| 配置层 | `src/tabbar/config.uts` | ✅ | Tab 列表、`midButton`、形态、玻璃效果 |
+| 配置层 | `src/tabbar/config.ts` | ✅ | Tab 列表、`midButton`、形态、玻璃效果 |
 | 生成层 | `pages.json` | ❌ | 由 `pages.config.json`、`definePage`、Tab 配置共同生成 |
 | 生成层 | `src/tabbar/components/TabViews.uvue` | ❌ | 由 `vite-plugin-tabbar-views.ts` 重写 |
 | 运行时核心 | `src/tabbar/core/` | ⚠️ 框架维护 | 业务不要绕过门面直接导入 |
 | 业务适配 | `src/tabbar/adapters/` | ⚠️ 谨慎 | 未来抽离模块时优先替换这一层 |
-| 业务入口 | `src/tabbar/index.uts` | ✅ | 新业务统一从这里导入 |
+| 业务入口 | `src/tabbar/index.ts` | ✅ | 新业务统一从这里导入 |
 | UI 层 | `src/tabbar/ui/` | ✅ | 改样式或增加新形态 |
 
 业务页面、Navbar 和自定义 TabBar UI 都不要自己维护另一份 `curIdx`。`useTabbar()` 读取的是同一份全局状态，不需要 `provide/inject`。
@@ -99,9 +99,9 @@ VITE_TABBAR_MODE=4
 
 ### 2. 在配置中新增 Tab
 
-打开 `src/tabbar/config.uts`，在 `customTabbarConfig.list` 中加入一项：
+打开 `src/tabbar/config.ts`，在 `customTabbarConfig.list` 中加入一项：
 
-```uts
+```ts
 {
   tabType: 'order',
   text: 'tabbar.order',
@@ -130,8 +130,8 @@ VITE_TABBAR_MODE=4
   </view>
 </template>
 
-<script setup lang="uts">
-import { useTabPage, useTabPageShell } from '@/src/tabbar/index.uts';
+<script setup lang="ts">
+import { useTabPage, useTabPageShell } from '@/src/tabbar/index.ts';
 
 definePage({
   layout: 'navbar',
@@ -222,9 +222,9 @@ onUnload((): void => {
 
 ### 中间鼓包 `midButton`
 
-`config.uts` 中的 `midButton` 默认是注释状态，**通过注释启停是官方支持的方式**。插件解析配置前会先剥掉 `//` 和 `/* */` 注释。
+`config.ts` 中的 `midButton` 默认是注释状态，**通过注释启停是官方支持的方式**。插件解析配置前会先剥掉 `//` 和 `/* */` 注释。
 
-```uts
+```ts
 midButton: {
   tabType: 'publish',
   width: '50px',
@@ -300,7 +300,7 @@ midButton: {
 
 业务代码判断当前模式时，不要重复读取环境变量，使用 `useTabbar()`：
 
-```uts
+```ts
 const {
   isSinglePageTabbar,
   isNativeTabbar,
@@ -354,8 +354,8 @@ src/pages/index/index.uvue          ← 唯一真实路由
 | 页面跳转 | `useRouter()` | 命中 Tab 路径时会自动转到 `switchTabbar()` |
 | 读取宿主页真实路由 | `useRoute()` | 模式 4 下通常始终是宿主页，不适合判断当前 Tab |
 
-```uts
-import { useTabPage } from '@/src/tabbar/index.uts';
+```ts
+import { useTabPage } from '@/src/tabbar/index.ts';
 
 const { route } = useTabPage();
 
@@ -385,7 +385,7 @@ const tabName = route.value.name ?? '';
 - 只有 URL 显式带 `?` 时才覆盖该 Tab 的 query；普通点击 Tab 不会清空上次参数。
 - H5 地址栏同步使用 `replaceState`，不会触发新的页面导航。
 
-```uts
+```ts
 router.push({
   path: '/src/pages/order/order',
   query: {
@@ -397,7 +397,7 @@ router.push({
 
 目标 Tab 内读取时：
 
-```uts
+```ts
 const idText = route.value.query.get('id') ?? '0';
 const id = parseInt(idText, 10);
 ```
@@ -423,16 +423,16 @@ const id = parseInt(idText, 10);
 优先级：
 
 ```text
-<Tabbar type="...">  →  config.uts 的 type  →  default 兜底
+<Tabbar type="...">  →  config.ts 的 type  →  default 兜底
 ```
 
-业务一般不传 `type`，只改 `config.uts`。只有局部预览或特殊页面需要临时覆盖时才使用 prop。
+业务一般不传 `type`，只改 `config.ts`。只有局部预览或特殊页面需要临时覆盖时才使用 prop。
 
 ### glassEffect
 
 液态玻璃**不是独立 UI 形态**，而是叠加在 `default` 或 `capsule` 上的背景效果：
 
-```uts
+```ts
 glassEffect: true,
 glassStyle: 'regular',
 interactive: true,
@@ -454,7 +454,7 @@ tintColor: '#ffffff22'
 
 1. 复制 `src/tabbar/ui/template.uvue` 到 `src/tabbar/ui/<new-type>/index.uvue`；
 2. 在 `src/tabbar/tabbar.uvue` 增加一个 `v-else-if` 分支；
-3. 把 `config.uts` 的 `type` 改为新值。
+3. 把 `config.ts` 的 `type` 改为新值。
 
 自定义 UI 的点击必须交给 `handleTabbarClick(index)`，不要自己同时维护 `curIdx` 和路由跳转。
 
@@ -462,7 +462,7 @@ tintColor: '#ffffff22'
 
 所有 hooks 都从同一个门面导入：
 
-```uts
+```ts
 import {
   useTabbar,
   useTabbarPage,
@@ -471,7 +471,7 @@ import {
   useTabbarTheme,
   useTabbarMetrics,
   useTabbarI18n
-} from '@/src/tabbar/index.uts';
+} from '@/src/tabbar/index.ts';
 ```
 
 | Hook | 解决什么问题 |
@@ -486,8 +486,8 @@ import {
 
 ### `useTabbar()`
 
-```uts
-import { useTabbar } from '@/src/tabbar/index.uts';
+```ts
+import { useTabbar } from '@/src/tabbar/index.ts';
 
 const {
   curIdx,
@@ -524,9 +524,9 @@ const {
 
 常用导航写法：
 
-```uts
-import { useRouter } from '@/src/router/index.uts';
-import { useTabbar } from '@/src/tabbar/index.uts';
+```ts
+import { useRouter } from '@/src/router/index.ts';
+import { useTabbar } from '@/src/tabbar/index.ts';
 
 const router = useRouter();
 const { switchTabbar } = useTabbar();
@@ -548,8 +548,8 @@ function openMeByTabbar(): void {
 
 ### `useTabbarPage()`
 
-```uts
-import { useTabbarPage } from '@/src/tabbar/index.uts';
+```ts
+import { useTabbarPage } from '@/src/tabbar/index.ts';
 
 const {
   isPageVisible,
@@ -586,8 +586,8 @@ const {
 - App 从后台回到前台；
 - 页面重新可见。
 
-```uts
-import { useTabbarPage } from '@/src/tabbar/index.uts';
+```ts
+import { useTabbarPage } from '@/src/tabbar/index.ts';
 
 const { onTabPageShow } = useTabbarPage();
 
@@ -604,8 +604,8 @@ onTabPageShow('order', (): void => {
 
 模式 4 的虚拟页面语义：
 
-```uts
-import { useTabPage } from '@/src/tabbar/index.uts';
+```ts
+import { useTabPage } from '@/src/tabbar/index.ts';
 
 const {
   route,
@@ -651,7 +651,7 @@ const {
 
 ### `useTabPageShell()`
 
-```uts
+```ts
 useTabPageShell('order');
 ```
 
@@ -671,7 +671,7 @@ useTabPageShell('order');
 
 调用约束：
 
-- 每个 Tab 页面调用一次，参数与 `config.uts` 的 `tabType` 一致；
+- 每个 Tab 页面调用一次，参数与 `config.ts` 的 `tabType` 一致；
 - 宿主页 `index.uvue` 也要调用；
 - 不要在 Tab 子页中再手动调用 `notifyPageShow()` / `notifyPageHide()`；
 - 不要在页面内重复写入口深链解析。
@@ -680,8 +680,8 @@ useTabPageShell('order');
 
 ### `useTabbarTheme()`
 
-```uts
-import { useTabbarTheme } from '@/src/tabbar/index.uts';
+```ts
+import { useTabbarTheme } from '@/src/tabbar/index.ts';
 
 const { isDark, themeTokens, activeThemeColor } = useTabbarTheme();
 ```
@@ -698,8 +698,8 @@ const { isDark, themeTokens, activeThemeColor } = useTabbarTheme();
 
 ### `useTabbarMetrics()`
 
-```uts
-import { useTabbarMetrics } from '@/src/tabbar/index.uts';
+```ts
+import { useTabbarMetrics } from '@/src/tabbar/index.ts';
 
 const {
   TABBAR_HEIGHT,
@@ -726,8 +726,8 @@ const {
 
 ### `useTabbarI18n()`
 
-```uts
-import { useTabbarI18n } from '@/src/tabbar/index.uts';
+```ts
+import { useTabbarI18n } from '@/src/tabbar/index.ts';
 
 const { formatTabbarText, setTabbarItem } = useTabbarI18n();
 ```
@@ -747,9 +747,9 @@ const { formatTabbarText, setTabbarItem } = useTabbarI18n();
 }
 ```
 
-`config.uts` 中写 key：
+`config.ts` 中写 key：
 
-```uts
+```ts
 text: 'tabbar.order'
 ```
 
@@ -759,20 +759,20 @@ text: 'tabbar.order'
 
 配置中可以直接声明初始角标：
 
-```uts
+```ts
 badge: 6
 ```
 
 或只显示小红点：
 
-```uts
+```ts
 badge: 'dot'
 ```
 
 运行时更新：
 
-```uts
-import { useTabbar, useTabbarPage } from '@/src/tabbar/index.uts';
+```ts
+import { useTabbar, useTabbarPage } from '@/src/tabbar/index.ts';
 
 const { setTabbarItemBadge } = useTabbar();
 const { resolveTabIndexByKey } = useTabbarPage();
@@ -813,14 +813,14 @@ TabBar 遮挡页面底部按钮通常不是页面内容的问题，而是占位�
   </view>
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
 import TabbarPlaceholder from '@/src/tabbar/components/TabbarPlaceholder.uvue';
 </script>
 ```
 
 ### 需要精确间距时
 
-```uts
+```ts
 import { computed } from 'vue';
 
 const { tabbarBottomPaddingHeight } = useTabbarMetrics();
@@ -841,14 +841,14 @@ const bottomStyle = computed((): string => {
 
 模式 4 的 Tab 切换不调用 `uni.switchTab`，所以不会触发 route-bestX 的全局 `beforeEach` / `afterEach`。需要按来源做前置操作时，使用 Tab 级导航守卫。
 
-默认注册入口在 `src/tabbar/adapters/tab-navigation.uts`，由 `src/router/index.uts` 的 `setupTabNavigationGuard()` 在路由初始化时安装。
+默认注册入口在 `src/tabbar/adapters/tab-navigation.ts`，由 `src/router/index.ts` 的 `setupTabNavigationGuard()` 在路由初始化时安装。
 
-```uts
+```ts
 import type {
   TabNavigationContext,
   TabNavigationNext
-} from '@/src/tabbar/index.uts';
-import { registerTabNavigationGuard } from '@/src/tabbar/index.uts';
+} from '@/src/tabbar/index.ts';
+import { registerTabNavigationGuard } from '@/src/tabbar/index.ts';
 
 registerTabNavigationGuard((
   context: TabNavigationContext,
@@ -895,7 +895,7 @@ registerTabNavigationGuard((
 ```ts
 tabbarViewsPlugin({
   enabled: true,
-  configFile: 'src/tabbar/config.uts'
+  configFile: 'src/tabbar/config.ts'
 })
 ```
 
@@ -903,7 +903,7 @@ tabbarViewsPlugin({
 
 | 行为 | 说明 |
 | :--- | :--- |
-| 解析配置 | 读取 `config.uts`，剥离注释后解析 `list` 与 `midButton` |
+| 解析配置 | 读取 `config.ts`，剥离注释后解析 `list` 与 `midButton` |
 | 补建页面 | `pagePath` 对应文件不存在时生成标准骨架 |
 | 生成调度容器 | 重写 `src/tabbar/components/TabViews.uvue` |
 | 复用页面文件 | Tab 页面直接 import 各自的 `.uvue`，不再生成 `views/*View.uvue` |
@@ -915,20 +915,20 @@ tabbarViewsPlugin({
 触发时机：
 
 - dev 启动时；
-- `src/tabbar/config.uts` 修改后；
+- `src/tabbar/config.ts` 修改后；
 - 任意 Tab 主页面文件修改后；
 - 根目录 `pages.json` 变化后。
 
 模式 0 下插件整体跳过，不生成任何 TabBar 内容。
 
-> 如果页面需要重新排序或改变调度行为，改 `config.uts`、`TabContent.uvue` 或插件本身，不要直接编辑 `TabViews.uvue`。
+> 如果页面需要重新排序或改变调度行为，改 `config.ts`、`TabContent.uvue` 或插件本身，不要直接编辑 `TabViews.uvue`。
 
 ## 常见场景
 
 ### 从普通页面切换到指定 Tab
 
-```uts
-import { useRouter } from '@/src/router/index.uts';
+```ts
+import { useRouter } from '@/src/router/index.ts';
 
 const router = useRouter();
 
@@ -942,7 +942,7 @@ function goToOrder(): void {
 
 ### 自定义 TabBar 点击
 
-```uts
+```ts
 function onTabClick(index: number): void {
   handleTabbarClick(index);
 }
@@ -950,7 +950,7 @@ function onTabClick(index: number): void {
 
 不要自己写两套逻辑：
 
-```uts
+```ts
 // ❌ 只改状态，不切换页面
 setCurIdx(index);
 
@@ -960,15 +960,15 @@ uni.switchTab({ url });
 
 ### 判断当前是否是 Tab 页面
 
-```uts
-import { isPageTabbar } from '@/src/tabbar/index.uts';
+```ts
+import { isPageTabbar } from '@/src/tabbar/index.ts';
 
 const isTabPage = isPageTabbar('/src/pages/me/me');
 ```
 
 ### 监听 Tab 页面重新显示
 
-```uts
+```ts
 const { onTabPageShow } = useTabbarPage();
 
 onTabPageShow('me', (): void => {
@@ -978,7 +978,7 @@ onTabPageShow('me', (): void => {
 
 ### 订阅 Tab 选中
 
-```uts
+```ts
 const { onTabShow } = useTabbarPage();
 
 onTabShow('me', (): void => {
@@ -988,19 +988,19 @@ onTabShow('me', (): void => {
 
 ### 页面内读取 Tab 配置
 
-```uts
-import { customTabbarConfig } from '@/src/tabbar/config.uts';
+```ts
+import { customTabbarConfig } from '@/src/tabbar/config.ts';
 
 const firstTab = customTabbarConfig.list[0];
 ```
 
-只读配置可以直接导入 `config.uts`；需要运行时状态和操作时使用 hooks。
+只读配置可以直接导入 `config.ts`；需要运行时状态和操作时使用 hooks。
 
 ## 常见问题
 
 | 现象 | 根因 | 处理 |
 | :--- | :--- | :--- |
-| 改了 `pages.json` 后又被覆盖 | `pages.json` 是生成物 | 改 `config.uts`、`definePage` 或插件 |
+| 改了 `pages.json` 后又被覆盖 | `pages.json` 是生成物 | 改 `config.ts`、`definePage` 或插件 |
 | 改了 `TabViews.uvue` 没效果 | 构建期会重写 | 改 `TabContent.uvue` 或插件 |
 | `activeThemeColor` 报不存在 | 解构错了 hook | 从 `useTabbarTheme()` 获取 |
 | 高亮变了但页面没变 | 只调用了 `setCurIdx()` | 使用 `switchTabbar()` 或 `handleTabbarClick()` |
@@ -1017,8 +1017,8 @@ const firstTab = customTabbarConfig.list[0];
 
 ## 红线清单
 
-- 只改 `src/tabbar/config.uts`，不手改 `pages.json` 和 `TabViews.uvue`。
-- 业务导入统一从 `@/src/tabbar/index.uts`，保留 `.uts` 后缀。
+- 只改 `src/tabbar/config.ts`，不手改 `pages.json` 和 `TabViews.uvue`。
+- 业务导入统一从 `@/src/tabbar/index.ts`，保留 `.ts` 后缀。
 - 不直接从 `src/tabbar/core/` 或 `src/tabbar/adapters/` 导入。
 - `tabType` 全列表唯一，订阅、角标、深链都用它，不用写死下标。
 - `pagePath` 不带前导 `/`。

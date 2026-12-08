@@ -1,4 +1,4 @@
-<script lang="uts" setup>
+<script setup lang="ts">
 import MpHtml from '@/uni_modules/mp-html/components/mp-html/mp-html.uvue';
 
 definePage({
@@ -17,9 +17,9 @@ definePage({
   }
 });
 
-const dataInfo = ref<UTSJSONObject>({});
+const dataInfo = ref<Record<string, any>>({});
 
-const tagStyle: UTSJSONObject = {
+const tagStyle: Record<string, any> = {
   table: 'box-sizing: border-box; border-top: 1px solid #dfe2e5; border-left: 1px solid #dfe2e5;',
   th: 'border-right: 1px solid #dfe2e5; border-bottom: 1px solid #dfe2e5;',
   td: 'border-right: 1px solid #dfe2e5; border-bottom: 1px solid #dfe2e5;',
@@ -71,11 +71,11 @@ const html: string = `
 <p style="text-align: center;">测试标题</p><p style="text-align: left; text-indent: 2em;">测试首行缩进字符是啊实打实的的大叔大婶打撒按时打算打撒的Ada实打实打撒收到Ada大赛</p>
 `;
 
-function onLinkTap(attrs: UTSJSONObject): void {
+function onLinkTap(attrs: Record<string, any>): void {
   // 标记接管跳转，阻止 mp-html 内部继续执行默认兜底逻辑
   attrs.set('ignore', true);
 
-  const href = attrs.getString('href') ?? '';
+  const href = attrs.href ?? '';
   if (href.length == 0)
     return;
 

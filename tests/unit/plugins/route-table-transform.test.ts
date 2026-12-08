@@ -33,7 +33,7 @@ describe('uni-pages route table virtual module', () => {
     expect(source).toContain('export const PAGES_ROUTE_TABLE_LIST =');
   });
 
-  it('inlines the App UTS import before virtual module resolution', () => {
+  it('inlines the App TypeScript import before virtual module resolution', () => {
     const code = [
       'import { PAGES_ROUTE_TABLE_JSON } from \'virtual:uni-pages-route-table\';',
       'setPageMetaJson(PAGES_ROUTE_TABLE_JSON);'
@@ -54,7 +54,7 @@ describe('uni-pages route table virtual module', () => {
   });
 
   it('inlines the real router entry import', () => {
-    const code = fs.readFileSync(path.resolve(process.cwd(), 'src/router/index.uts'), 'utf-8');
+    const code = fs.readFileSync(path.resolve(process.cwd(), 'src/router/index.ts'), 'utf-8');
     const output = inlinePageRoutesImport(code, routeTable);
 
     expect(output).not.toContain('virtual:uni-pages-route-table');

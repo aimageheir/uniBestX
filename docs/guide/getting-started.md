@@ -11,7 +11,6 @@
 * **IDE**: `HBuilderX >= 5.26`
   > [!TIP] 建议
   > 请使用 **HBuilderX 5.26 及以上版本**，全面支持 Android / iOS / 鸿蒙三端蒸汽（Vapor）模式。
-  > 旧版本可切换 VDOM 模式（`manifest.json` 中 `"vapor": false`）稳定运行。
 * **特定平台依赖**:
   * **Android**: JDK >= 17, Android SDK
   * **iOS**: Xcode (仅 macOS 支持)
@@ -58,10 +57,10 @@
 * **方式二：通过 `degit` 快速创建（无历史提交记录）**：
 
   ```bash
-  # 主分支（main，默认 Vapor 模式，全面兼通 VDOM & Vapor）
+  # 主分支（main，TypeScript + Vapor 模式）
   npx degit aimageheir/uniBestX my-project
 
-  # Rice UI 官方支持分支（强烈推荐，团队持续维护，支持 VDOM & Vapor 模式）
+  # Rice UI 官方支持分支（强烈推荐，团队持续维护）
   npx degit aimageheir/uniBestX#uniX-rice-ui my-project
   ```
 

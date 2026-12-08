@@ -1,7 +1,7 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed } from 'vue';
-import { useThemeStore } from '@/src/store/index.uts';
-import { activeThemeColor, darkThemeColor, THEME_COLOR_PRESETS, themeColor } from '@/src/theme/index.uts';
+import { useThemeStore } from '@/src/store/index.ts';
+import { activeThemeColor, darkThemeColor, THEME_COLOR_PRESETS, themeColor } from '@/src/theme/index.ts';
 
 definePage({
   debug: false,

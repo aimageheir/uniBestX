@@ -1,6 +1,6 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { ref } from 'vue';
-import { onNavbarPullDownRefresh, stopNavbarPullDownRefresh } from '@/src/layouts/navbar/utils/index.uts';
+import { onNavbarPullDownRefresh, stopNavbarPullDownRefresh } from '@/src/layouts/navbar/utils/index.ts';
 import CrudDemoCard from '@/src/sub/httpBasicDemo/components/CrudDemoCard.uvue';
 import UploadDemoCard from '@/src/sub/httpBasicDemo/components/UploadDemoCard.uvue';
 import DownloadDemoCard from '@/src/sub/httpBasicDemo/components/DownloadDemoCard.uvue';

@@ -1,4 +1,4 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from '@/uni_modules/route-bestX/index.uts';
 
@@ -20,7 +20,7 @@ definePage({
 const defaultUrl = 'https://github.com/aimageheir/uniBestX';
 const targetUrl = ref<string>(defaultUrl);
 
-onLoad((options: UTSJSONObject | null) => {
+onLoad((options: Record<string, any> | null) => {
   if (options != null) {
     const raw = options.url as string | null;
     if (raw != null && raw != '') {
@@ -40,7 +40,7 @@ function onWebviewMessage(event: UniWebViewMessageEvent): void {
   const detail = event.detail;
   const data = detail.data;
   if (data != null && data.length > 0) {
-    const lastItem = data[data.length - 1] as UTSJSONObject;
+    const lastItem = data[data.length - 1] as Record<string, any>;
     const msgType = lastItem.type as string | null;
     if (msgType == 'NAVIGATE_BACK') {
       router.back();

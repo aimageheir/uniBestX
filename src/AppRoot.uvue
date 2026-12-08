@@ -1,18 +1,16 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import Tabbar from '@/src/tabbar/tabbar.uvue';
 import AppToast from '@/src/components/AppToast/AppToast.uvue';
-import { customTabbarEnable, isPageTabbar, isSinglePageTabbar, selectedTabbarStrategy, syncCurIdxByCurrentPage } from '@/src/tabbar/index.uts';
-import { getCurrentPath, isSamePath } from '@/src/tabbar/core/path.uts';
-import { useThemeStore } from '@/src/store/index.uts';
-import { applyNavbarTheme, getRootThemeStyle } from '@/src/theme/index.uts';
+import { customTabbarEnable, isPageTabbar, isSinglePageTabbar, selectedTabbarStrategy, syncCurIdxByCurrentPage } from '@/src/tabbar/index.ts';
+import { getCurrentPath, isSamePath } from '@/src/tabbar/core/path.ts';
+import { useThemeStore } from '@/src/store/index.ts';
+import { applyNavbarTheme, getRootThemeStyle } from '@/src/theme/index.ts';
 import { computed, getCurrentInstance, onMounted, onUnmounted, provide, ref, watch } from 'vue';
-import { updateAvailableHeight } from '@/src/utils/systemInfo/index.uts';
-import { APP_ROOT_CONTEXT_KEY, APP_ROOT_INSTANCE_KEY, getGlobalAppRootContext, setGlobalAppRootContext } from '@/src/hooks/useAppRoot.uts';
-import type { AppRootContext } from '@/src/hooks/useAppRoot.uts';
-// #ifdef VUE3-VAPOR
+import { updateAvailableHeight } from '@/src/utils/systemInfo/index.ts';
+import { APP_ROOT_CONTEXT_KEY, APP_ROOT_INSTANCE_KEY, getGlobalAppRootContext, setGlobalAppRootContext } from '@/src/hooks/useAppRoot.ts';
+import type { AppRootContext } from '@/src/hooks/useAppRoot.ts';
 import { onBackPress } from '@dcloudio/uni-app';
 import { consumeNavigateBackInterceptorVerdict, interceptNativeBack } from '@/uni_modules/route-bestX/index.uts';
-// #endif
 
 /**
  * 页面参数 Props：由 autoRootPlugin 编译时从 pages.json 提取（与 LayoutComponent 同一套、全量注入），
@@ -69,7 +67,6 @@ const props = defineProps({
 
 // AppRoot 是 autoRootPlugin 注入到每个页面的统一根组件；Vapor 不支持 app.mixin，
 // 因此在这里注册页面级 onBackPress，在原生出栈前补跑路由返回守卫。
-// #ifdef VUE3-VAPOR
 onBackPress((options: OnBackPressOptions): boolean => {
   const navigateBackVerdict = consumeNavigateBackInterceptorVerdict();
   if (options.from != 'backbutton') {
@@ -83,7 +80,6 @@ onBackPress((options: OnBackPressOptions): boolean => {
   }
   return !interceptNativeBack();
 });
-// #endif
 
 // 激活主题状态管理 Store
 const themeStore = useThemeStore();
@@ -91,12 +87,12 @@ const themeStore = useThemeStore();
 /**
  * 获取 pageStyle 对象
  */
-const _pageStyleObj = computed((): UTSJSONObject => {
-  return (props.pageStyle ?? {}) as UTSJSONObject;
+const _pageStyleObj = computed((): Record<string, any> => {
+  return (props.pageStyle ?? {}) as Record<string, any>;
 });
 
 // 主题样式变量：亮 / 暗两套，跟随 themeStore.state.isDark 响应式切换
-const themeStyle = computed((): UTSJSONObject => {
+const themeStyle = computed((): Record<string, any> => {
   return getRootThemeStyle(themeStore.state.theme, themeStore.state.isDark);
 });
 
@@ -149,7 +145,7 @@ function doUpdateHeight(overrideHideNavbar: boolean | null = null, overrideHideS
   updateAvailableHeight(
     activeHideNavbar,
     activeHideStatusBar,
-    (props.pageStyle ?? {}) as UTSJSONObject,
+    (props.pageStyle ?? {}) as Record<string, any>,
     props.layout,
     selectedTabbarStrategy
   );
@@ -289,7 +285,7 @@ defineExpose({
     <scroll-view direction="vertical" class="root-scroll-view" style="flex: 1;">
       <slot></slot>
     </scroll-view>
-    <!-- 自定义 TabBar：根据 config.uts 中的 type 配置切换形态（胶囊或标准底座） -->
+    <!-- 自定义 TabBar：根据 config.ts 中的 type 配置切换形态（胶囊或标准底座） -->
     <Tabbar v-if="showTabbar" />
     <!-- 统一高颜值轻提示组件 -->
     <AppToast />

@@ -1,4 +1,4 @@
-<script setup lang="uts">
+<script setup lang="ts">
 type IdeFeatureItem = {
   id: string;
   icon: string;
@@ -13,7 +13,7 @@ const ideFeatureList: Array<IdeFeatureItem> = [
     id: 'types',
     icon: '🧠',
     title: '类型提示与跳转定义',
-    desc: '内置 uts-volar-plugin 与 Volar 配置，.uts / .uvue 均支持补全、跳转定义与实时类型诊断'
+    desc: '内置 Volar 配置，.ts / .uvue 均支持补全、跳转定义与实时类型诊断'
   },
   {
     id: 'format',
@@ -47,7 +47,7 @@ const ideFeatureList: Array<IdeFeatureItem> = [
       class="p-[14px] rounded-[12px] border-[1px] border-solid bg-[#f8fafc] border-[#e2e8f0]"
     >
       <span class="text-[12px] leading-[22px] text-[#475569]">
-        推荐使用 VSCode 或基于 VSCode 二次开发的编辑器（Trae / Cursor / Antigravity 等）开发本项目：仓库已内置完整的编辑器配置，打开即得 .uts / .uvue 的类型提示与跳转定义，保存时自动格式化，并附带开箱即用的代码片段与智能补全。
+        推荐使用 VSCode 或基于 VSCode 二次开发的编辑器（Trae / Cursor / Antigravity 等）开发本项目：仓库已内置完整的编辑器配置，打开即得 .ts / .uvue 的类型提示与跳转定义，保存时自动格式化，并附带开箱即用的代码片段与智能补全。
       </span>
 
       <!-- 适用编辑器 -->

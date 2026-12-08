@@ -30,7 +30,7 @@ import type { Plugin, ResolvedConfig } from 'vite';
  * 解法：不要把 uniRuntimeFiles 加入 server.warmup.clientFiles，让 rerun 由首屏自然请求按需触发。
  *
  * 另一类场景：transform 钩子动态注入 import（如 vite-plugin-vconsole 把 `import VConsole from 'vconsole'`
- * 注入 main.uts），scanner 看不到，需通过 extraIncludes 显式传入让 scanner 预构建。
+ * 注入 main.ts），scanner 看不到，需通过 extraIncludes 显式传入让 scanner 预构建。
  * 详见 onCrawlEnd 的 scannerMissedDeps 分支与 registerMissingImport 的 debouncedProcessing。
  */
 

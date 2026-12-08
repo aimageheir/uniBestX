@@ -1,7 +1,7 @@
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed, ref } from 'vue';
-import { downloadFooFileApi, FOO_DOWNLOAD_URL } from '@/src/api/example.uts';
-import { toast, toastSuccess } from '@/src/utils/toast/index.uts';
+import { downloadFooFileApi, FOO_DOWNLOAD_URL } from '@/src/api/example.ts';
+import { toast, toastSuccess } from '@/src/utils/toast/index.ts';
 
 const downloadLoading = ref<boolean>(false);
 const downloadProgress = ref<number>(0);

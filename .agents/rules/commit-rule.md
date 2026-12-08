@@ -10,7 +10,7 @@ description: Git 提交规范 —— 只在用户要求提交 / 写 commit messa
 ## 前置
 
 - **必须先得到用户明确指令**才执行 `git commit` / `git push`；本文件被加载不代表授权。
-- 提交前跑：`pnpm lint && pnpm lint:style`（改动涉及 `.uvue` / `.uts` 时）。
+- 提交前跑：`pnpm lint && pnpm lint:style`（改动涉及 `.uvue` / `.ts` 时）。
 - **禁止 `git add -A` / `git add .`**：`unpackage/` 虽已忽略，但 `dist/logs/` 等产物仍被跟踪，逐文件 `git add <path>`。
 
 ## 消息格式（Conventional Commits）

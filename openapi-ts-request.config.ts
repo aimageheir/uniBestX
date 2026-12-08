@@ -26,9 +26,9 @@ export default defineConfig([
       apifoxToken: process.env.APIFOX_TOKEN || ''
     },
     serversPath: './src/api/generated/a-service1',
-    requestLibPath: '@/src/http/openapi.uts',
+    requestLibPath: '@/src/http/openapi.ts',
     // 指向主服务 http（走 /api）
-    requestImportStatement: 'import { request, buildBodyRequestConfig } from \'@/src/http/openapi.uts\';\nimport type { OpenApiRequestOptions } from \'@/src/http/openapi.uts\';',
+    requestImportStatement: 'import { request, buildBodyRequestConfig } from \'@/src/http/openapi.ts\';\nimport type { OpenApiRequestOptions } from \'@/src/http/openapi.ts\';',
     requestOptionsType: 'OpenApiRequestOptions',
     isCamelCase: true
   },
@@ -42,9 +42,9 @@ export default defineConfig([
       apifoxToken: process.env.APIFOX_TOKEN || ''
     },
     serversPath: './src/api/generated/a-service2',
-    requestLibPath: '@/src/http/openapi.uts',
+    requestLibPath: '@/src/http/openapi.ts',
     // 指向主服务 http（走 /api）
-    requestImportStatement: 'import { request, buildBodyRequestConfig } from \'@/src/http/openapi.uts\';\nimport type { OpenApiRequestOptions } from \'@/src/http/openapi.uts\';',
+    requestImportStatement: 'import { request, buildBodyRequestConfig } from \'@/src/http/openapi.ts\';\nimport type { OpenApiRequestOptions } from \'@/src/http/openapi.ts\';',
     requestOptionsType: 'OpenApiRequestOptions',
     isCamelCase: true
   },
@@ -58,9 +58,9 @@ export default defineConfig([
       apifoxToken: process.env.APIFOX_TOKEN || ''
     },
     serversPath: './src/api/generated/b-service1',
-    requestLibPath: '@/src/http/openapi.uts',
+    requestLibPath: '@/src/http/openapi.ts',
     // 部署在副服务器，直接绑定 secondaryRequest（走 /api-secondary）
-    requestImportStatement: 'import { secondaryRequest as request, buildBodyRequestConfig } from \'@/src/http/openapi.uts\';\nimport type { OpenApiRequestOptions } from \'@/src/http/openapi.uts\';',
+    requestImportStatement: 'import { secondaryRequest as request, buildBodyRequestConfig } from \'@/src/http/openapi.ts\';\nimport type { OpenApiRequestOptions } from \'@/src/http/openapi.ts\';',
     requestOptionsType: 'OpenApiRequestOptions',
     isCamelCase: true
   },
@@ -72,9 +72,9 @@ export default defineConfig([
     // Swagger 可以是后端的在线 json 地址，也可以是本地 swagger.json 文件
     schemaPath: 'https://petstore.swagger.io/v2/swagger.json',
     serversPath: './src/api/generated/b-service2',
-    requestLibPath: '@/src/http/openapi.uts',
+    requestLibPath: '@/src/http/openapi.ts',
     // 部署在副服务器，直接绑定 secondaryRequest（走 /api-secondary）
-    requestImportStatement: 'import { secondaryRequest as request, buildBodyRequestConfig } from \'@/src/http/openapi.uts\';\nimport type { OpenApiRequestOptions } from \'@/src/http/openapi.uts\';',
+    requestImportStatement: 'import { secondaryRequest as request, buildBodyRequestConfig } from \'@/src/http/openapi.ts\';\nimport type { OpenApiRequestOptions } from \'@/src/http/openapi.ts\';',
     requestOptionsType: 'OpenApiRequestOptions',
     isCamelCase: true
   }

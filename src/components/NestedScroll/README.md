@@ -43,7 +43,7 @@
   </view>
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
 import { ref } from 'vue';
 import NestedScroll from '@/src/components/NestedScroll/NestedScroll.uvue';
 
@@ -236,7 +236,7 @@ function onLoadMore() {
 
 可通过 `ref` 引用直接调用组件实例暴露的方法：
 
-```uts
+```ts
 const scrollRef = ref<ComponentPublicInstance | null>(null);
 
 // 1. 手动平滑滚动返回顶部（参数 animate 默认为 true）
