@@ -150,7 +150,7 @@ export function runPendingAfterGuards(): void;   // 取出并清空暂存，再�
 
 从 `ctx.to.query` 取 `accessToken`，非空则调用 `useTokenStore().setSingleToken(...)`。
 
-**约束**：tokenStore 只有 `setSingleToken(res)` / `setDoubleToken(res)`，**没有裸 token 的 setter**（见 [token.uts:122](https://github.com/cq112233/unibestX/blob/main/src/store/vdom/token.uts#L122)）。因此复用既有的 `setSingleToken`：
+**约束**：tokenStore 只有 `setSingleToken(res)` / `setDoubleToken(res)`，**没有裸 token 的 setter**（见 [token.ts](/src/store/token.ts)）。因此复用既有的 `setSingleToken`：
 
 ```uts
 setSingleToken({ token: accessToken, expiresIn: EXTERNAL_TOKEN_TTL_SECONDS } as ISingleTokenRes);

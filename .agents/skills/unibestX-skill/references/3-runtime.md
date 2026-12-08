@@ -2,7 +2,7 @@
 
 > **本文件是 `unibestX-skill` 的参考分册**，由 [SKILL.md](../SKILL.md) 按需引用，收录跨端运行时的全部铁律、正反例与实测结论。
 >
-> **何时读本文件**：处理 VDOM / Android VDOM / Vapor（蒸汽模式）渲染差异、多平台门面分流与条件编译、UTS 插件与自定义基座、引入第三方组件前确认其写法是否可用（选项式 `.vue` 在蒸汽模式下不可编译）、Markdown 渲染、真机与 Kotlin 运行时报错、编译验证命令选择、`manifest.json` 渲染目标配置时。
+> **何时读本文件**：处理 Vapor（蒸汽模式）渲染、平台能力差异与条件编译、UTS 插件与自定义基座、引入第三方组件前确认其写法是否可用（选项式 `.vue` 在蒸汽模式下不可编译）、Markdown 渲染、真机与 Kotlin 运行时报错、编译验证命令选择、`manifest.json` 渲染目标配置时。
 >
 > **与其它分册的分工**：本分册讲**「同一份代码在不同端为什么表现不同、怎么验证」**。纯语言语法看分册 1；纯样式限制看分册 2；页面骨架看分册 4。
 >
@@ -49,7 +49,7 @@
 - **限制**：在 uni-app X 原生平台（Android / iOS）中，`uni.openDocument` 的选项类型定义中**不支持 `showMenu` 参数**（仅支持 `filePath`, `fileType`, `success`, `fail`, `complete`）。若传入 `showMenu: true`，Kotlin 编译器会直接报错：`error: No parameter with name 'showMenu' found`。
 - **正确做法**：调用 `uni.openDocument` 时仅传递 `filePath`、`fileType` 及回调函数。
 
-## 3.5 VDOM / Android VDOM / Vapor 渲染模式与编译兼容避坑
+## 3.5 Vapor 渲染模式与编译验证
 
 - **渲染模式判断**：使用条件编译 `#ifdef VUE3-VAPOR` / `#ifndef VUE3-VAPOR`，禁止依赖运行时环境变量或读取 manifest：
 
@@ -302,7 +302,7 @@
   | ✅ `cli launch app-android --project unibestX --deviceId <序列号>`（**不带** `--compile`） | ✅ 是 | 真机运行流程会进 Kotlin 阶段 |
 
 - **关键澄清**：`--compile true` 的语义是"仅编译代码"（不装机），**恰恰少了 Kotlin 那一段**；`--compile` 不是"更彻底的编译"，而是"不装机的编译"。
-- **⚠️ 补充：还有第三个假绿来源，而且在「配置」侧（2026-09-15 实测）** —— 即使命令选对了（不带 `--compile` 的真机 `launch app-android`），只要 `manifest.json` 的 `uni-app-x.vapor-render-target` 仍是 `"bytecode"`，整轮就走蒸汽 / 字节码、**一条 Kotlin 报错都拿不到**（实测 `编译为android class` = 0、`[plugin:uni:app-uts]` 整段不出现，而同一份代码切到 VDOM 立刻报出 3 条 error）。判定前务必先 `grep -c "编译为android class" <log>` ≥ 1，为 0 就先按 **3.20** 临时删掉 `vapor` 两个键。
+- **⚠️ 补充判据**：`manifest.json` 固定使用 Vapor 字节码。构建成功只证明视图字节码与逻辑层链路通过，涉及原生能力时仍必须在真机或模拟器执行对应功能完成验证。
 - **判定方法（唯一可信）**：每轮构建后先数这一行，**`< 1` 就直接作废，不许宣称通过**：
 
   ```bash
@@ -423,11 +423,11 @@ warning: Cannot find module '@/src/i18n/index.uts' or its corresponding type dec
   | 文件 | 谁导入它 |
   | --- | --- |
   | `src/store/types.uts` | `src/store/vapor/*.uts` |
-  | `src/i18n/index.uts` | `src/store/vapor/app.uts`、`src/store/vdom/app.uts` |
+  | `src/i18n/index.ts` | `src/store/i18n.ts` |
 
   **漏登记的后果就是上面那条 `Cannot find module` 一直挂着** —— 而且它只出现在 IDE 面板里，**不影响任何构建**（H5 / mp-weixin 都照样编译成功），所以极易被当噪音忽略。
 - 需要人工维护类型的模块登记在 `HANDWRITTEN`（脚本跳过，`--all` 可强制重生成）；本项目当前只有 `systemInfo`（含 `computed()`，无法静态推断）。
-- **`export default <标识符>` 的坑（脚本本次已修）**：若该标识符是**未 `export` 的顶层 `const`**（典型：`src/i18n/index.uts` 的 `const i18n = createI18n({...}); export default i18n;`），旧版脚本会原样拷一句 `export default i18n;` 却**不产出 `declare const i18n`** —— TS 于是改报 `Cannot find name 'i18n'`，**比原来的「找不到模块」更难定位**。现在脚本会补一条兜底声明，推断不出类型时降级 `any` 并打印告警要求人工确认：
+  | `src/i18n/index.ts` | `src/store/i18n.ts` |
 
   ```ts
   declare const i18n: any;
@@ -509,7 +509,7 @@ cat unpackage/dist/dev/mp-weixin/src/i18n/index.d.uts.js   # → "use strict";
      - 若将 `isRefresherEnabled` 错误地绑定了 `isActive.value`，当切走 Tab 时，`isRefresherEnabled` 瞬间变成 `false`；
      - 微信小程序与原生 App（Android/iOS/鸿蒙）底层发现 `refresher-enabled: false` 后，会直接禁用下拉刷新模块手势并跳过收起动画，正在旋转的刷新控件被原样冻结在 DOM / 原生层中；
      - 当切回 Tab 时重新开启 `refresher-enabled: true`，但底层依然保留着上次未收起的展开节点，且因 `isTriggered` 保持为 `false`（无真实属性跳变），小程序与原生控件永远收不到收起信号；
-  2. **不可见状态下的属性变更丢失（Virtual DOM Diff 吞噬）**：
+  2. **不可见状态下的属性更新可能被渲染层跳过**：
      - 切走 Tab 时容器变为 `left: -9999px; visibility: hidden;`；
      - 在不可见状态下将 `isTriggered` 设为 `false`，部分端渲染层会跳过不可见节点的布局回流；
      - 切回时 `isTriggered.value` 依然为 `false`，Vue 3 的响应式根据 `hasChanged` 判定值未变化，不触发属性 patch，导致底层 native 控件永远保持旋转状态；
@@ -602,14 +602,14 @@ cat unpackage/dist/dev/mp-weixin/src/i18n/index.d.uts.js   # → "use strict";
 
 ## 3.24 蒸汽模式 `flatten` 拍平：省的是原生 View 数量，代价是**静默吃掉事件**与一批 CSS —— 交互元素与遮罩层一概不能加
 
-- **是什么**：`flatten` 是 `view` / `text` / `image` 三个基础组件的属性，**蒸汽模式（Vapor）专属**。加了它的元素**不再创建独立原生 View 实例**，而是作为绘制指令直接「拍平」合并到父容器的渲染管线里（审查元素边界时看不到独立红框）。官方定位见[性能优化「控制好 dom 的数量和嵌套层数」](https://doc.dcloud.net.cn/uni-app-x/performance.html)：vdom 时代要达到同等性能只能上 Draw API，而「Draw API 使用复杂，且无法跨端到 web 和小程序」，拍平就是来解这个的。
+- **是什么**：`flatten` 是 `view` / `text` / `image` 三个基础组件的属性，**蒸汽模式（Vapor）专属**。加了它的元素**不再创建独立原生 View 实例**，而是作为绘制指令直接「拍平」合并到父容器的渲染管线里（审查元素边界时看不到独立红框）。官方定位见[性能优化「控制好 dom 的数量和嵌套层数」](https://doc.dcloud.net.cn/uni-app-x/performance.html)。
 
   ```html
   <view flatten>…</view>
   <text flatten>{{ title }}</text>
   ```
 
-- **前提：只有蒸汽模式认这个属性**，VDOM 模式不支持（写了不生效）。本项目 `manifest.json` 是 `"vapor": true` + `"vapor-render-target": "bytecode"`（HEAD 默认，见 3.20），编译器 4.24，版本门槛已满足：
+- **前提**：本项目 `manifest.json` 固定为 `"vapor": true` 与 `"vapor-render-target": "bytecode"`，编译器版本满足拍平要求：
 
   | | Android(Vapor) | iOS(Vapor) | HarmonyOS(Vapor) |
   | --- | --- | --- | --- |
@@ -635,7 +635,7 @@ cat unpackage/dist/dev/mp-weixin/src/i18n/index.d.uts.js   # → "use strict";
   - ❌ **mp-html 的 mermaid 全屏查看器**：`position:fixed` + `z-index:9999` + 满屏 `@click`，红线一二三**一次性全踩**，绝对不要加。底部档位工具条、右上角关闭按钮同理。
   - ❌ **画布手指平移容器**（`@touchstart` / `@touchmove` / `@touchend` 全靠事件驱动，见 2.22 补充）同理不能加 —— 加了平移会直接失灵。
   - ✅ **纯装饰、无事件、不依赖 `z-index` / `visibility` 的图元层**才是候选：katex / mermaid 画布里那些只有 `position:absolute` + 宽高 + `background-color` 的 `ruleBoxes` / `bgBoxes` / `textBoxes`（一个公式就是几十个 box），以及静态图标、分隔线一类的 view / text。
-  - **验证通道**：拍平只在蒸汽模式生效，想看到差异只能走真机 / 模拟器（`launch app-android` 等）；走 VDOM 通道（3.20）**看不到任何区别**。
+- **验证通道**：拍平效果只能通过真机或模拟器（`launch app-android` 等）验证。
   - **未实测、别写进结论**：拍平对 `position:absolute` 图元的定位是否有影响，官方文档没有正面说明，本项目**尚未实测**；要用先拿一屏公式做 A/B 对比再铺开。
 
 ---
@@ -1015,19 +1015,12 @@ export function readWindowWidth(): number {
 }
 ```
 
-### 3.31.2 渲染模式分流（门面）
+### 3.31.2 状态门面
 
-```uts
-// src/store/index.uts 的写法（3.18）：App 蒸汽 + Web + 小程序走官方 Pinia
-// #ifdef VUE3-VAPOR || H5 || WEB || MP
-import pinia from './vapor/index.uts';
-// #endif
-// #ifndef VUE3-VAPOR || H5 || WEB || MP
-import pinia from './vdom/index.uts';
-// #endif
-
-export default pinia;
-export * from './types.uts';   // 跨分支共享类型放 .uts 叶子，无条件转发
+```ts
+// src/store/index.ts：唯一门面，固定使用官方 Pinia
+export { default } from './pinia.ts';
+export * from './types.ts';
 ```
 
 ### 3.31.3 引入第三方组件前的三步检查
@@ -1196,8 +1189,8 @@ CLI 被 IDE 抢缓存时仍返回 exit 0（3.18）。判据必须落到产物目
 | 模式 | 触发 | 逻辑层 | 视图层 | 能暴露什么 | 本项目默认 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Vapor（蒸汽）+ bytecode | `manifest.json` 的 `vapor: true` + `vapor-render-target: "bytecode"` | `uts2js`（JS） | 字节码 | JS 运行时错误、蒸汽特有差异 | ✅ HEAD 默认 |
-| VDOM / Kotlin | 临时删掉 `vapor` 两个键 | Kotlin | 原生视图 | **全部 UTS→Kotlin 编译禁令** | 验证专用 |
-| VDOM（H5 / 小程序） | `VUE3-VAPOR` 在这些端恒为 false | JS | DOM / 小程序渲染 | Web 侧行为 | 按平台 |
+
+
 
 ### 3.32.2 条件编译宏
 
@@ -1238,4 +1231,4 @@ CLI 被 IDE 抢缓存时仍返回 exit 0（3.18）。判据必须落到产物目
 - [ ] **11. 依赖原生 jar 的插件先准备自定义基座** —— 未就绪时整段 `#ifndef`
 - [ ] **12. `uni.$on` 必须配对 `uni.$off`** —— 回调具名，`onUnmounted` 注销
 - [ ] **13. App 启动即报错先查正则与 Kotlin-only API** —— 不用 `\p{...}`，不用 `getOrNull` 一类
-- [ ] **14. 同一份代码必须两种模式都跑** —— 蒸汽/字节码是默认，VDOM/Kotlin 是唯一暴露编译禁令的通道
+- [ ] **14. Vapor 构建与真机功能验证都必须通过** —— H5、小程序、App 共用同一份 TypeScript 业务源码

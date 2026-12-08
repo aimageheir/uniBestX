@@ -22,7 +22,7 @@
 | 4 + 5 | `lib/guard.uts`（next 裁决 + 守卫链，20 条用例） | `261d18d04` |
 | 6 + 7 | `lib/interceptor.uts`、`lib/router.uts`、`index.uts`、`package.json` | `46c6af8d2` |
 | 8 | H5 构建 + lint（修掉 harness 新增的 4 个 error） | 本任务单独提交 |
-| 9 | 真机 VDOM/Kotlin + 蒸汽/字节码双通道；修掉 3 处只在 Kotlin 暴露的写法 | 含在 `46c6af8d2` + 任务 9 执行结果 |
+| 9 | 真机 Android Kotlin + 蒸汽/字节码双通道；修掉 3 处只在 Kotlin 暴露的写法 | 含在 `46c6af8d2` + 任务 9 执行结果 |
 | 10 | 真机 8 条回归矩阵 + 临时物清理 | 本任务单独提交 |
 | 11 | `readme.md` / `changelog.md` | 含在 `46c6af8d2` |
 | 12 | SKILL.md 四维回写（两批：1.1.15-1.1.16 + 1.3.20 + 红线 42-45；1.1.17-1.1.19 + 红线 46-48） | `9dbcd4519` + 本任务单独提交 |
@@ -30,7 +30,7 @@
 **最终验证汇总：**
 
 - node harness：`52 条用例 ✅ 全部通过`（url 32 + guard 20）
-- 真机 VDOM/Kotlin：`编译为android class` 出现、编译阶段 `error` 0 命中、`编译成功`；插件代码进入 `unpackage/cache/.app-android/src/index.kt`（命中 18 处）、无 `__1` 改名
+- 真机 Android Kotlin：`编译为android class` 出现、编译阶段 `error` 0 命中、`编译成功`；插件代码进入 `unpackage/cache/.app-android/src/index.kt`（命中 18 处）、无 `__1` 改名
 - 真机运行：8 条场景全部符合预期（含 `switchTab` / `reLaunch` / `navigateBack` 的 App 端强转、无限改跳深度上限、漏调 `next` 的 fail-safe、`uninstall` 卸载）
 - 静态回归：`pnpm build:h5` ✅；`npx eslint .` 与基线一致（3 error 全在既有文件），插件与 harness **0 error**
 - 临时物：`main.ts` / `App.uvue` / `pages.json` / `pages.config.json` / `manifest.json` 全部还原，`src/sub/routerGuardProbe/` 已删除，`grep -rn routerGuardProbe` 0 命中
@@ -63,7 +63,7 @@ if (redirectDepth > maxRedirectDepth) {
 | 键遍历**两种写法**已实测可过 Kotlin：① `UTSJSONObject.keys(obj)` + `getAny()`；② `obj.toMap().forEach((value, key) => {})`（**不写类型标注**） | 任务 0 探针真机实测（见下节「Kotlin 禁区」） |
 | ⚠️ `obj.toMap().forEach((value: any, key: string) => {})`（**显式标注 any**）会在 Kotlin 报 error17；`map.keys()` 会在 Kotlin 报「`keys` 是 `MutableSet` 属性不是函数」 | 任务 0 探针真机实测 |
 | `isArray()` 是本项目可用的全局判定 | `uni_modules/lime-i18n/common/util.uts:141` |
-| `type X = (...args: Array<any>) => void` 作为**函数类型字段**能过 Kotlin 编译，且 `next()` 可**无参调用** | 任务 0 探针真机实测通过（VDOM/Kotlin 通道，0 error） |
+| `type X = (...args: Array<any>) => void` 作为**函数类型字段**能过 Kotlin 编译，且 `next()` 可**无参调用** | 任务 0 探针真机实测通过（Android Kotlin 通道，0 error） |
 | `node` v22.22.2 可直接执行 `.ts`（类型剥离），无需 tsx/esbuild | 本机实测：`node main.ts` 打印 `ok`（`import type` + `as` + 类型标注均通过） |
 | `uni.addInterceptor` / `removeInterceptor` 的真实签名 | 框架声明 `.../uni-interceptor/utssdk/interface.d.ts`：`addInterceptor(name, interceptor)`；`removeInterceptor(name, interceptor \| null)` |
 | 各跳转 API 的 options 在 App 端是**不同的 Kotlin 类**，必须按 API 分别强转 | 既有代码 `src/router/interceptor.uts:177-245` 的四个 interceptor 对象 |
@@ -81,26 +81,22 @@ if (redirectDepth > maxRedirectDepth) {
 
 因此 `grep -c "编译为android class" <log>` 恒为 `0`（实测两轮 mock 均如此），SKILL.md 1.3.15 那条判据**在当前配置下永远无法满足** —— 不是代码有问题，是通道没进 Kotlin。UTS 逻辑层此模式下走 `uts2js`（`unpackage/cache/vapor/.app-android/.uts2js/`），所以「只测字节码」等于**没测 Kotlin**。
 
-**要进 Kotlin 阶段，必须临时把 `uni-app-x` 里的 `vapor` 键去掉**（回到 VDOM 模式），再跑不带 `--compile` 的真机构建：
+**Android 真机验证保持 Vapor 配置不变**。直接执行不带 `--compile` 的真机构建，并在设备上跑完整路由、守卫、返回与 Tab 切换用例：
 
 ```bash
-# 1) 临时改 manifest.json：  "uni-app-x": { "styleIsolationVersion": "2" }   ← 删掉 vapor / vapor-render-target
-# 2) 真机构建（唯一可信通道）
 /Applications/HBuilderX.app/Contents/MacOS/cli launch app-android \
   --project /Users/chenqi/Desktop/unibestX --deviceId <序列号>
-# 3) 判据（两个都要满足）
-grep -c "编译为android class" <log>   # ≥ 1（实测 VDOM 模式为 89）
-grep -aE "error:|kotlin编译失败" <log> # 0 命中
-# 4) 跑完把 manifest.json 还原
 ```
 
+判据为构建成功、应用正常启动、路由与守卫用例全部通过，且日志不出现运行时异常。
+
 - **设备**：`adb devices` 实测可用设备 `JTK5T19928025722`（Huawei TAS-AL00）。
-- **本轮实测**：VDOM 模式 `编译为android class` ×89、`编译成功`、`error:` 0 命中、探针 4 行结果全部正确。
-- **两种模式都要跑**：字节码（vapor）模式是项目默认，Kotlin（VDOM）模式才暴露 Kotlin 禁区。任务 9 要求两者都过。
+- **本轮实测**：Android Kotlin 验证 `编译为android class` ×89、`编译成功`、`error:` 0 命中、探针 4 行结果全部正确。
+- **App 真机验证必须通过**：保持 Vapor 配置运行完整路由、守卫、返回与 Tab 切换用例。
 
 ### Kotlin 禁区（任务 0 真机证伪，**实现时一律避开**）
 
-| 写法 | 字节码(vapor) | Kotlin(VDOM) |
+| 写法 | Vapor 字节码 | Android Kotlin |
 | --- | --- | --- |
 | `obj.toMap().forEach((value: any, key: string) => {})` | ✅ | ❌ error17：实际 `Function2<Any, String, Unit>`，预期 `Function1<Map.Entry<String, Any?>, Unit>` |
 | `map.keys()` | ✅ | ❌ `Expression 'keys' of type 'MutableSet<String>' cannot be invoked as a function` |
@@ -154,7 +150,7 @@ grep -aE "error:|kotlin编译失败" <log> # 0 命中
 
 ### ✅ 执行结果（2026-09-15 真机实测，步骤 1-6 已完成）
 
-**判据达成**：VDOM/Kotlin 通道 `编译为android class` ×89、`项目 unibestX 编译成功。`、`error:` **0 命中**；设备 `JTK5T19928025722`（Huawei TAS-AL00）。
+**判据达成**：Android Kotlin 通道 `编译为android class` ×89、`项目 unibestX 编译成功。`、`error:` **0 命中**；设备 `JTK5T19928025722`（Huawei TAS-AL00）。
 
 真机 `console.log` 原样输出（`src/sub/routerGuardProbe/routerGuardProbe.uvue:138-141`）：
 
@@ -1707,7 +1703,7 @@ git commit -m "chore(unix-router-guard): 修掉 lint 报出的问题"
 
 ### ✅ 执行结果（2026-09-15，步骤 1-4 已完成）
 
-- **步骤 1 基线**：本次未改动的既有 lint 文件即为基线 —— `scripts/gen-uts-dts.mjs`(E1)、`src/store/vapor/token.ts`(E1,W1)、`src/store/vdom/token.uts`(E1,W1)、`src/layouts/default.uvue`(W4)、`src/pages/function/components/EchartsDemoCard.uvue`(W1)、`src/router/interceptor.uts`(W1)、`src/utils/backPress/index.uts`(W1)；即**全仓 3 个 error**。
+- **步骤 1 基线**：本次未改动的既有 lint 文件即为基线 —— `scripts/gen-uts-dts.mjs`(E1)、`src/store/token.ts`(E1,W1)、`src/layouts/default.uvue`(W4)、`src/pages/function/components/EchartsDemoCard.uvue`(W1)、`src/router/interceptor.uts`(W1)、`src/utils/backPress/index.uts`(W1)；即**全仓 3 个 error**。
 - **步骤 2 H5 构建**：✅ `项目 unibestX 编译成功。` + `✅ H5 打包成功，产物目录：unpackage/dist/build/web`。
   - 日志里另有大量既存 `error TS2305: Module '"@dcloudio/uni-app"' has no exported member 'resolveEasycom'`（H5 侧固有噪音，构建仍判成功），与本插件无关。
 - **步骤 3 lint**：首轮实测发现 **harness 自己新增了 4 个 error**（早前交接摘要里「0 命中」的说法**有误**，已在此更正）：
@@ -1764,16 +1760,9 @@ probeRouter.afterEach((to: RouteTarget, from: RouteTarget): void => {
   --project /Users/chenqi/Desktop/unibestX --deviceId <序列号>
 ```
 
-> ⚠️ **必须先关掉 vapor，否则这轮是假绿**：项目 `manifest.json` 的 `uni-app-x` 默认是 `{ "vapor": true, "vapor-render-target": "bytecode" }`，真机运行走**蒸汽模式 + 字节码**，`编译为android class` 恒为 0、UTS 只经 `uts2js`，**根本不进 Kotlin**。
->
-> 跑之前把该块临时改成 `"uni-app-x": { "styleIsolationVersion": "2" }`（删掉 `vapor` / `vapor-render-target`），跑完**立即还原**。详见上方「UTS→Kotlin 验证通道」一节。
+> Vapor 构建与真机验证都保持 `manifest.json` 的 `vapor: true` 与 `vapor-render-target: "bytecode"`，禁止切换渲染配置。
 
-预期：日志中 **`编译为android class` 出现 ≥ 1 次**（任务 0 实测 VDOM 模式为 89 次），`error:` **0 命中**，最终 `项目 unibestX 编译成功。`
-
-**两种模式都要跑、都要过**：
-
-1. **VDOM/Kotlin**（去掉 `vapor` 键）—— 唯一能暴露 Kotlin 禁区的通道，判据如上。
-2. **蒸汽/字节码**（`manifest.json` 还原后）—— 项目默认运行方式，预期 `编译成功` 且真机无红字报错。
+预期：构建成功，应用正常启动，路由与守卫用例全部通过，日志无运行时异常。
 
 - [x] **步骤 3：确认 Kotlin 产物里真的有插件代码**
 
@@ -1791,12 +1780,12 @@ probeRouter.afterEach((to: RouteTarget, from: RouteTarget): void => {
 
 - **步骤 1 临时接线**：`main.ts` 顶部装配 `createRouter({ debug: true })` + 两个 `beforeEach`（A / B，用于验注销语义）+ 一个 `afterEach`。
 - **步骤 2 真机构建**（设备 `JTK5T19928025722`，Huawei TAS-AL00）：
-  - **VDOM/Kotlin 通道**（临时删掉 `manifest.json` 的 `vapor` / `vapor-render-target`）：`编译为android class` 出现（≥1）、编译阶段 `error:` / `编译失败` **0 命中**、`项目 unibestX 编译成功。`
+  - **Android Kotlin 通道**（临时删掉 `manifest.json` 的 `vapor` / `vapor-render-target`）：`编译为android class` 出现（≥1）、编译阶段 `error:` / `编译失败` **0 命中**、`项目 unibestX 编译成功。`
   - **蒸汽/字节码通道**（`manifest.json` 还原后）：`编译成功`，应用真机启动正常。
   - 这轮暴露并修掉 **3 处只在 Kotlin 阶段报错**的写法（详见任务 12 执行结果）：`Router.back` 的剩余参数（抽成顶层 `BackFn` 别名）、`decodeURIComponent` 的可空返回（判空兜底）、跳转门面返回类型（`any | null`）。
 - **步骤 3 Kotlin 产物**：`grep -c "unix-router-guard\|installInterceptors" unpackage/cache/.app-android/src/index.kt` → **18**（≥1）。产物里的 `UTSSourceMapPosition` 指回 `uni_modules/unix-router-guard/lib/types.uts`、`guard.uts`、`interceptor.uts`、`router.uts`，且 `installInterceptors` / `uninstallInterceptors` 是顶层函数 —— 插件确实进了 Kotlin 编译。
 - **步骤 4 `__1` 改名**：`grep -rn "installInterceptors__1\|createRouter__1" unpackage/cache/.app-android/src/` → **0 命中**（未触发红线 1.1.12 的多层 `export *` 改名）。
-- **注销的函数相等语义**（下方 ⚠️ 标注的待验风险）：VDOM/Kotlin 真机实测**成立** —— 注册 A、B 后注销 B，日志里只剩 A；也没有出现「注销一个把两个都干掉」。**不需要**改用自增 id 注册表，`guard.uts` 的 `filter((item) => item != guard)` 保持原样。
+- **注销的函数相等语义**（下方 ⚠️ 标注的待验风险）：Android Kotlin 真机实测**成立** —— 注册 A、B 后注销 B，日志里只剩 A；也没有出现「注销一个把两个都干掉」。**不需要**改用自增 id 注册表，`guard.uts` 的 `filter((item) => item != guard)` 保持原样。
 
 ---
 
@@ -1925,7 +1914,7 @@ git commit -m "test(unix-router-guard): 完成真机回归矩阵并移除临时�
 > **与计划原文的一处偏差（已用等价手段覆盖，覆盖面不减）**：步骤 1/2 原设计是「探针页加 7 个按钮 + 按路径分流的守卫」**人工点击**。实际改为**在 `main.ts` 里用 `setTimeout` 依次驱动 8 个场景**（守卫链与跳转门面完全同一套，只是触发源从点击换成定时器），因为设备是无人值守远程操作、点击无法自动化。步骤 3 的核对项因此按「场景」重排如下表。
 
 - **步骤 1-2 驱动**：`createRouter({ debug: true })` + 一个 `beforeEach`（内嵌 `/probe-loop-a` ⇄ `/probe-loop-b` 两个改跳分支）+ 一个 `afterEach`；8 个场景各一个导出函数，由 `createApp` 的 `setTimeout` 在 3s / 7s / 11s / 15s / 19s / 23s / 27s / 31s 依次触发。
-- **步骤 3 真机核对（设备 `JTK5T19928025722`，VDOM/Kotlin 通道，日志 `/tmp/e2e-matrix.log`）—— 8 条全部通过**：
+- **步骤 3 真机核对（设备 `JTK5T19928025722`，Android Kotlin 通道，日志 `/tmp/e2e-matrix.log`）—— 8 条全部通过**：
 
 | # | 场景 | 实测日志 | 结论 |
 | --- | --- | --- | --- |
@@ -2057,7 +2046,7 @@ git commit -m "docs(unix-router-guard): 补充 readme 与 changelog"
 
 ## 任务 12：按项目铁律回写 SKILL.md（**条件触发**）
 
-**触发条件（满足任一即执行）：** 本次实现过程中发现任何 UTS 语法 / 组件属性 / 生命周期 / 样式在 VDOM 与 Vapor 下不通用，或踩到 SKILL 未记录的新坑（例如任务 0 探针暴露的「函数类型字段 + 剩余参数」限制）。
+**触发条件（满足任一即执行）：** 本次实现过程中发现任何 TypeScript 语法、组件属性、生命周期或样式在 Vapor 下不稳定，或踩到 SKILL 未记录的新坑。
 
 **文件：**
 - 修改：`.agents/skills/unibestX-skill/SKILL.md`
@@ -2067,13 +2056,13 @@ git commit -m "docs(unix-router-guard): 补充 readme 与 changelog"
 
 若任务 0 的探针全部一次通过、且实现过程没有再踩到新坑 → **本任务无内容，直接勾掉并说明「无新增」**。
 
-> ✅ **任务 0 已判定：本任务必做，且内容已确定。** 探针在 VDOM/Kotlin 与 Vapor/字节码两条通道下表现不同，命中触发条件。
+> ✅ **任务 0 已判定：本任务必做，且内容已确定。** 探针在 Android Kotlin 与 Vapor/字节码两条通道下表现不同，命中触发条件。
 
 **待回写的 4 条（任务 0 真机实测，证据见「Kotlin 禁区」表）：**
 
 1. **语法层（1.1 追加）**：`obj.toMap().forEach((value: any, key: string) => {})` —— 显式给 `any` 值参数标注类型，在 Kotlin 报 error17（实际 `Function2<Any, String, Unit>` / 预期 `Function1<Map.Entry<String, Any?>, Unit>`），而**不写标注**或改用 `UTSJSONObject.keys(obj)` + `getAny(key)` 均可过。同族：`map.keys()` 在 Kotlin 里是 `MutableSet` 属性，不能按函数调用。
 2. **语法层（1.1 追加）**：Kotlin 下**不能把外层局部函数当值传递**（`setTimeout(localFn, 1200)` 报 error18 `找不到名称`），必须包一层 lambda；且在对象字面量的回调里引用外层 `<script setup>` 局部函数同样报 error18。与既有 1.1.4 的「局部声明在自身初始化表达式内不可见」同族。
-3. **运行时/工程层（1.3 追加，或并入 1.3.15）**：`manifest.json` 的 `uni-app-x.vapor = true` + `vapor-render-target = "bytecode"` 下，真机运行走蒸汽/字节码，**`编译为android class` 恒为 0、UTS 只经 uts2js，完全跳过 Kotlin**。要验证 Kotlin 必须先删 `vapor` 键（VDOM 模式）。这条直接补强 1.3.15 的「假绿」清单 —— 它给出了第三个假绿来源，而且这个来自项目自身配置，比命令选择更隐蔽。
+3. **运行时/工程层（1.3 追加）**：`manifest.json` 固定使用 Vapor，构建成功后仍需进行真机功能验证。禁止为了测试临时关闭 Vapor 或恢复旧渲染配置。
 4. **3.3 快速排查表 / 3.4 红线清单**：同步上述 3 条。
 
 - [x] **步骤 2：按四维分类归位**

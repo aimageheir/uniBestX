@@ -10,7 +10,7 @@
 - 提供**外观模式三态**：`auto`（跟随系统/宿主）/ `light`（浅色）/ `dark`（深色），放在主题 Demo 卡片 `ThemeSwitchCard` 里
 - App 端通过 `uni.setAppTheme` + `uni.onAppThemeChange` 跟随系统夜间模式；Web / 微信小程序通过 `hostTheme` + `uni.onHostThemeChange` 跟随宿主主题
 - 本期只做机制 + 全局基础变量（背景 / 文字 / 卡片色），页面不逐个改造，机制跑通后逐步铺开
-- 跨端生效：H5 / App（Android / iOS / 鸿蒙，vapor 与 vdom 模式）/ 微信小程序
+- 跨端生效：H5 / App（Android / iOS / 鸿蒙，Vapor 模式）/ 微信小程序
 
 ## 现状
 

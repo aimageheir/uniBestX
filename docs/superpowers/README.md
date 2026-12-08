@@ -28,7 +28,7 @@ VitePress 默认 `ignoreDeadLinks: false`，会直接抛错中断构建 —— �
 带行号时用 `#L` 锚点，与 GitHub 的锚点格式一致：
 
 ```markdown
-[token.uts:122](https://github.com/cq112233/unibestX/blob/main/src/store/vdom/token.uts#L122)
+[token.uts:122](https://github.com/cq112233/unibestX/blob/main/src/store/token.ts#L122)
 ```
 
 这种写法在**编辑器、GitHub、官网三处都能点**，是首选。

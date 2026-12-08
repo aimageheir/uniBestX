@@ -26,7 +26,7 @@
 ### 1.3 三个结构性缺陷（不只是"看着乱"）
 
 1. **门面套娃**：`src/tabbar/index.ts` → `export * from './helper'` → `export * from './store'`，同一顶层符号经历两层星号转发。这正是 `unibestX-skill` 1.1.12 与红线 21 点名的形态（"被聚合的子模块自身不得再对外做整包重导出"）。
-2. **store ↔ tabbar 双向依赖**：`helper/index.uts` 顶层 `import { useAppStore } from '@/src/store'`；而 `src/store/vapor/app.ts`、`src/store/vdom/app.uts` 又 `import { themeColor } from '@/src/tabbar/helper'`，且 `app.ts` 在模块体即写 `themeColor.value`，初始化顺序敏感。`themeColor` 语义上属于主题域，寄居在 tabbar 里属职责错位。
+2. **store ↔ tabbar 双向依赖**：`helper/index.uts` 顶层 `import { useAppStore } from '@/src/store'`；而 `src/store/theme.ts`、`src/store/theme.ts` 又 `import { themeColor } from '@/src/tabbar/helper'`，且 `app.ts` 在模块体即写 `themeColor.value`，初始化顺序敏感。`themeColor` 语义上属于主题域，寄居在 tabbar 里属职责错位。
 3. **导出面一半是内部细节**：`tabbarCacheEnable`、`hasNativeTabbarConfig`、`isNoTabbar`、`isCapsuleTabbar` 全项目零引用；`customTabbarEnable` 则**有且仅有一处引用**——根组件 `App.ku.uvue:14` 的模板 `v-if="customTabbarEnable && isCurrentPageTabbar"`（第 20 行导入），它是自定义 TabBar 的渲染开关，**必须保留**。此外 `buildFullTabbarList`、`customTabbarList`、`handleClickBulge` 仅文件内使用。
 
    > 📌 本项在实施阶段修正过一次：原表述把这 5 个布尔一律判为「零引用」，但 `customTabbarEnable` 的引用点写在根组件的**模板表达式**里，纯靠 grep 符号名扫 `.ts`/`.uts` 会漏掉。删除数因此从 5 降为 4。
@@ -98,9 +98,9 @@ export * from './internal/native.uts';
 export const themeColor = ref(getDefaultTheme());
 ```
 
-`src/store/vapor/app.ts` 与 `src/store/vdom/app.uts` 改从该处 import。迁移后 `store → tabbar` 的**直接**依赖边被消除，依赖方向变为单向：`theme ← store`、`theme ← tabbar`、`store ← tabbar`。
+`src/store/theme.ts` 与 `src/store/theme.ts` 改从该处 import。迁移后 `store → tabbar` 的**直接**依赖边被消除，依赖方向变为单向：`theme ← store`、`theme ← tabbar`、`store ← tabbar`。
 
-**⚠️ 准确表述：间接环仍然存在**。另有一条改造前就有的链路 `store/*/app` → `utils/i18n` → `tabbar/helper` → `store`（`src/store/vapor/app.ts:4` 与 `src/store/vdom/app.uts:3` 导入 i18n；`src/utils/i18n/index.uts:2` 导入 `tabbarList`；而 tabbar 的 `themeTokens` 反过来 `useAppStore()`）。本次**只解直接边**，该间接环不动——它改造前即存在且当前工作正常。要彻底切断需把暗色标志也上移主题域，属独立改动。
+**⚠️ 准确表述：间接环仍然存在**。另有一条改造前就有的链路 `src/store/theme.ts` → `utils/i18n` → `tabbar/helper` → `store`（`src/store/theme.ts:4` 与 `src/store/theme.ts:3` 导入 i18n；`src/utils/i18n/index.uts:2` 导入 `tabbarList`；而 tabbar 的 `themeTokens` 反过来 `useAppStore()`）。本次**只解直接边**，该间接环不动——它改造前即存在且当前工作正常。要彻底切断需把暗色标志也上移主题域，属独立改动。
 
 **已验证不受红线 1.1.11 影响**：该文件顶层不存在 `getThemeColor` 函数，不会与新增 `themeColor` 在 Kotlin 端生成的静态 getter 撞名。同文件 `getRootThemeStyle(themeColor: string, ...)` 中的 `themeColor` 是函数参数，不构成冲突。
 
@@ -131,8 +131,8 @@ export const themeColor = ref(getDefaultTheme());
 
 | 文件 | 改为 |
 | --- | --- |
-| `src/store/vapor/app.ts` | `themeColor` 改从 `@/src/utils/theme/index.uts` 导入 |
-| `src/store/vdom/app.uts` | 同上 |
+| `src/store/theme.ts` | `themeColor` 改从 `@/src/utils/theme/index.uts` 导入 |
+| `src/store/theme.ts` | 同上 |
 | `src/tabbar/ui/template.uvue` | 同上（另两个 UI 组件 `TabbarItem.uvue`、`capsule/index.uvue` 的 themeColor 随本表改路径时一并调整） |
 
 `src/pages/index/index.uvue` 与 `src/pages/function/views/FunctionView.uvue` 已是 `@/src/tabbar`，无需改动。

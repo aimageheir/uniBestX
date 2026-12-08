@@ -212,7 +212,7 @@ forceUpdate  >  静默下载  >  跳过此版本  >  普通可选
 | :--- | :--- | :--- |
 | `upgradeSkippedVersionCode` | number | 被跳过的 `versionCode` |
 
-用 `uni.setStorageSync` / `uni.getStorageSync`（照 `src/store/vdom/token.uts` 的既有写法）。
+用 `uni.setStorageSync` / `uni.getStorageSync`（照 `src/store/token.ts` 的既有写法）。
 「跳过此版本」比对的是 `versionCode` 而非 `versionName` —— 版本号字符串可能被后端复用，整型不会。
 
 ## 7. 模块导出面

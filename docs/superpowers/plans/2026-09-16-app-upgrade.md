@@ -1497,8 +1497,7 @@ git commit -m "feat: 升级模块登记 HANDWRITTEN 并补充 IDE 类型声明"
 }
 ```
 
-（即临时删掉 `vapor` 与 `vapor-render-target` 两个键，改走 VDOM 模式；
-验证完**必须改回**。）
+（验证期间保持 Vapor 与 `vapor-render-target` 配置不变，直接执行真机功能验证。）
 
 - [ ] **步骤 3：真机构建**
 

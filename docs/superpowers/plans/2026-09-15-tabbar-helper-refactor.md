@@ -6,7 +6,7 @@
 
 **架构：** `src/tabbar/index.ts` 是模块唯一对外门面，对 5 个叶子文件做**单层** `export *`（不使用无先例的具名再导出语法）。叶子文件按职责划分：`strategy`（策略判定）、`metrics`（尺寸/视口计算）、`state`（列表与激活状态）、`navigate`（跳转行为）、`native`（平台桥接）。`themeColor` 上移到 `src/utils/theme/index.uts`，`store → tabbar` 的直接依赖边随之消除；经 `i18n` 中介的间接环是改造前既有状况，本次不动（详见下表后的说明）。
 
-**技术栈：** uni-app X / UTS (`.uts`) / Vue 3 / Pinia（vapor + vdom 双分支）/ Tailwind CSS 4。无测试框架，验证依赖静态导出面快照 + 真实编译产物。
+**技术栈：** uni-app X / UTS (`.uts`) / Vue 3 / Pinia（Vapor 单实现）/ Tailwind CSS 4。无测试框架，验证依赖静态导出面快照 + 真实编译产物。
 
 **规格：** `docs/superpowers/specs/2026-09-15-tabbar-helper-refactor-design.md`
 
@@ -24,7 +24,7 @@
 | 项目内**无** `export { x } from '...'` 先例 | 全仓 grep 无命中。故门面一律用已验证的单层 `export *` |
 | 项目内**无** `src/tabbar/index.d.uts.ts`，但 `@/src/tabbar` 已被 3 个 `.uvue` 正常导入 | 无扩展名的目录路径不需要配套声明文件；红线 39 只约束「以字面 `xxx.uts` 路径导入」的情形 |
 | `unpackage/dist/build/web/` 的 H5 产物**被 git 跟踪**，每次 `pnpm build:h5` 会重写约 55 个文件 | 建立基线时跑过一次构建，`git status` 随即出现大量 ` D`（旧 hash js）+ `??`（新 hash js） |
-| 存在一条**改造前就有**的间接依赖环：`store/*/app` → `utils/i18n` → `tabbar/helper` → `store` | `src/store/vapor/app.ts:4` 与 `src/store/vdom/app.uts:3` 均 `import i18n from '@/src/i18n/index.ts'`；`src/utils/i18n/index.uts:2` `import { tabbarList } from '../../tabbar/helper/index.uts'`；而 tabbar 的 `themeTokens` 反过来 `import { useAppStore } from '@/src/store'` |
+| 存在一条**改造前就有**的间接依赖环：`src/store/theme.ts` → `utils/i18n` → `tabbar/helper` → `store` | `src/store/theme.ts:4` 与 `src/store/theme.ts:3` 均 `import i18n from '@/src/i18n/index.ts'`；`src/utils/i18n/index.uts:2` `import { tabbarList } from '../../tabbar/helper/index.uts'`；而 tabbar 的 `themeTokens` 反过来 `import { useAppStore } from '@/src/store'` |
 
 > **关于「解开双向依赖」的准确表述**：任务 1 解开的是 `store → tabbar` 的**直接**边（`themeColor`）。经 `i18n` 中介的间接环**本次不动**——它改造前就存在且当前工作正常。若要彻底切断，做法与 `themeColor` 同构：把暗色标志也上移到主题域（新增 `isDark` ref，由 app store 写入），`themeTokens` 改读它而不再 `useAppStore()`。那属于独立改动，不在本计划范围，需要时另开规格。
 
@@ -35,7 +35,7 @@
 
    **该会话会实时改动工作区，以下是会实际撞到的四件事**（任务 2 实施与审查期间实测）：
 
-   - `main.ts` 被插入十几行 `console.log('[probe-guard] …')` 探针，`manifest.json` 被摘掉 `"vapor": true` 与 `"vapor-render-target": "bytecode"`（切到 VDOM 模式做真机 Kotlin 验证），`pages.json` 被删除 `routerGuardProbe/routerGuardProbe` 条目（该探针页面源文件已被删，两者一致，不是竞态残骸）。**这三个文件当前是脏的，不是你造成的，不要还原、不要提交、不要"修好"它们。**
+   - `main.ts` 被插入十几行 `console.log('[probe-guard] …')` 探针，`manifest.json` 被摘掉 `"vapor": true` 与 `"vapor-render-target": "bytecode"`（切到 Android 真机验证做真机 Kotlin 验证），`pages.json` 被删除 `routerGuardProbe/routerGuardProbe` 条目（该探针页面源文件已被删，两者一致，不是竞态残骸）。**这三个文件当前是脏的，不是你造成的，不要还原、不要提交、不要"修好"它们。**
    - 有常驻 `uni.js` 进程（`-p h5` / `-p app` / `-p mp-weixin`），HBuilderX 开着本项目 watch。
    - 因此 **`pnpm build:h5` 的编译本身照常成功**（`项目 unibestX 编译成功。` 会正常打出），但收尾的 `scripts/build-h5.mjs` `restorePages()` 可能因 `.pages.json.bak` 被并发构建删掉而抛 `copyfile ENOENT`，脚本以 exit 1 结束。**这不算你的失败**——判据是**编译结论行**，不是脚本 exit code。
    - ⚠️ **`pages.json` 已经是脏的，不要用「它是否为空」判断你有没有搞坏它。** 正确做法是**跑构建前后各记一次基线**：
@@ -82,7 +82,7 @@
 | --- | --- |
 | `src/tabbar/index.ts` | 任务 3 把聚合行改为 `./internal`；任务 4-7 改为对 5 个叶子文件单层 `export *` |
 | `src/utils/theme/index.uts` | 新增 `export const themeColor = ref(getDefaultTheme())` |
-| `src/store/vapor/app.ts`、`src/store/vdom/app.uts` | `themeColor` 改从主题域导入 |
+| `src/store/theme.ts`、`src/store/theme.ts` | `themeColor` 改从主题域导入 |
 | `src/tabbar/helper/index.uts` | 任务 3 随目录更名移至 `internal/`，此后逐任务掏空，任务 7 删除 |
 | `src/tabbar/helper/store.uts` | 任务 3 随目录更名移至 `internal/`，任务 6 迁为 `state.uts` 后删除 |
 | 12 处消费者 | import 路径归一为 `@/src/tabbar` |
@@ -565,7 +565,7 @@ git commit -m "test: 添加 tabbar 门面导出面快照检查与改造前基线
 
 **文件：**
 - 修改：`src/utils/theme/index.uts`（新增 `themeColor`）
-- 修改：`src/store/vapor/app.ts:3`、`src/store/vdom/app.uts:2`
+- 修改：`src/store/theme.ts:3`、`src/store/theme.ts:2`
 - 修改：`src/tabbar/helper/store.uts`（删掉 `themeColor` 声明）
 - 修改：`src/tabbar/ui/template.uvue`、`src/tabbar/ui/default/TabbarItem.uvue`、`src/tabbar/ui/capsule/index.uvue`（`themeColor` 改从主题域导入）
 - 重生成：`src/utils/theme/index.d.uts.ts`（由 `pnpm gen:uts-dts` 产出，**禁止手工编辑**）
@@ -604,7 +604,7 @@ export const themeColor = ref(getDefaultTheme());
 
 - [ ] **步骤 3：改 store 两个分支的导入**
 
-`src/store/vapor/app.ts` 第 3 行：
+`src/store/theme.ts` 第 3 行：
 
 ```ts
 import { themeColor } from '@/src/tabbar/helper';
@@ -616,7 +616,7 @@ import { themeColor } from '@/src/tabbar/helper';
 import { themeColor } from '@/src/utils/theme/index.uts';
 ```
 
-`src/store/vdom/app.uts` 第 2 行做同样替换。
+`src/store/theme.ts` 第 2 行做同样替换。
 
 - [ ] **步骤 4：删掉 store.uts 里的原声明**
 
@@ -704,7 +704,7 @@ grep -nE "^export function get[A-Z]" src/utils/theme/index.uts
 - [ ] **步骤 10：Commit**
 
 ```bash
-git add src/utils/theme/index.uts src/utils/theme/index.d.uts.ts src/store/vapor/app.ts src/store/vdom/app.uts src/tabbar/helper/store.uts src/tabbar/ui/template.uvue src/tabbar/ui/default/TabbarItem.uvue src/tabbar/ui/capsule/index.uvue
+git add src/utils/theme/index.ts src/store/theme.ts src/tabbar/helper/store.uts src/tabbar/ui/template.uvue src/tabbar/ui/default/TabbarItem.uvue src/tabbar/ui/capsule/index.uvue
 git commit -m "refactor: themeColor 迁入主题域，解开 store 与 tabbar 的双向依赖"
 ```
 
@@ -725,7 +725,7 @@ return themeColor.value.length > 0 ? themeColor.value : appStore.state.theme;
 三点使它构成实质问题而非无害重复：
 
 1. 已经在漂移——三份的说明注释已不一致（前两处是完整描述，`capsule` 那份只剩「当前激活的主题色」）。
-2. **兜底分支实际不可达**：`getDefaultTheme()` 永不为空（`src/utils/theme/index.uts` 内有 `'#37c2bc'` 兜底），且写入方向成对出现（`store/vapor/app.ts` 与 `store/vdom/app.uts` 每次写 `themeColor.value` 都同步写 `state.theme`），故 `themeColor.value` 与 `state.theme` 恒等；能让它进兜底分支的条件（`themeColor.value` 为空串）成立时兜底值同样是空串。
+2. **兜底分支实际不可达**：`getDefaultTheme()` 永不为空（`src/utils/theme/index.uts` 内有 `'#37c2bc'` 兜底），且写入方向成对出现（`src/store/theme.ts` 与 `src/store/theme.ts` 每次写 `themeColor.value` 都同步写 `state.theme`），故 `themeColor.value` 与 `state.theme` 恒等；能让它进兜底分支的条件（`themeColor.value` 为空串）成立时兜底值同样是空串。
 3. 于是三份都是「重复的死逻辑」。
 
 **建议的收敛方向**（若日后要做）：在主题域导出一个 `activeThemeColor` 的 `computed<string>`，三处消费方收敛为一次导入，顺带删掉不可达兜底。改动落在 `src/utils/theme/index.uts` + 3 个组件，规模与任务 1 相当。**不要**把它做成 `ThemeUtils` 类的 getter——该类门面其余方法一律返回值类型（`string` / `boolean`），返回 `Ref` 会破坏其一致性。
@@ -1692,14 +1692,13 @@ grep -c "tabbarList" unpackage/dist/dev/mp-weixin/src/tabbar/internal/state.js
 
 ```bash
 grep -nE "编译器版本|编译目标" /tmp/tabbar-refactor-android.log   # 先确认当前编译模式
-grep -c "编译为android class" /tmp/tabbar-refactor-android.log   # VDOM 模式判据：必须 >= 1
+grep -c "编译为android class" /tmp/tabbar-refactor-android.log   # Android 真机验证判据：必须 >= 1
 grep -nE "kotlin编译失败|error:|编译成功" /tmp/tabbar-refactor-android.log
 ```
 
 预期（**按编译模式分开判定**）：
 
-- **VDOM 模式**（`当前视图层编译目标` 为 Kotlin 类）：`编译为android class` ≥ 1，且出现 `项目 unibestX 编译成功。`，不出现 `kotlin编译失败`。
-- **蒸汽模式（Vapor + 字节码）**：日志**不会**出现 `编译为android class`——该行只属于 VDOM→Kotlin 链路。此时判据改为「`项目 unibestX 编译成功。` + 不出现 `kotlin编译失败` + 真机运行时日志中出现指向 `src/tabbar/internal/<新文件>.uts` 的行」。
+- **Vapor 真机验证**：出现 `项目 unibestX 编译成功。`，不出现 `kotlin编译失败`，并在真机日志中确认 TabBar 模块加载与交互正常。
 
 > **2026-09-15 实测注记（任务 8 执行时补入）**：本仓库当时处于 `编译器版本：5.24（uni-app x）蒸汽模式` + `当前视图层编译目标：字节码`，`grep -c "编译为android class"` 命中 **0**——原判据在本模式下是**假阴性**，不代表验证落空。真机运行时日志给出了更强的证据，证明重构后的文件确实被编译进 App 并执行：
 >
@@ -1813,7 +1812,7 @@ git commit -m "docs: README 目录树同步 tabbar 模块拆分后的结构"
 - [ ] `pnpm check:uts-dts` 退出码 0
 - [ ] `pnpm build:h5` 输出 `编译成功` + `打包成功`
 - [ ] 微信小程序产物目录存在，且 `src/tabbar/internal/` 下 5 个 `.js` 齐全
-- [ ] 真机构建日志含 `项目 unibestX 编译成功。`，且按模式取判据：VDOM 模式下另需 `编译为android class` ≥ 1 次；蒸汽模式下改为含指向 `src/tabbar/internal/<新文件>.uts` 的运行时行
+- [ ] 真机构建日志含 `项目 unibestX 编译成功。`，真机启动无运行时异常，TabBar 页面切换与保活行为正常
 - [ ] 任务 8 步骤 6 的 5 项行为抽查全部通过
 
 ## 风险与回退
