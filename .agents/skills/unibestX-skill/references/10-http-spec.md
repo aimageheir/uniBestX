@@ -17,7 +17,7 @@
   └─ 禁止：uni.request / 在页面直接拼请求
           │
           ▼
-src/api/<module>/<file>.uts        ← 接口函数：Promise<T> + 类型转换 + 模拟数据
+src/api/<module>/<file>.ts        ← 接口函数：Promise<T> + 类型转换 + 模拟数据
           │
           ▼
 src/http/instances                 ← 业务实例：Token、可选 401 刷新、Toast、解包、多域名
@@ -30,7 +30,7 @@ uni_modules/request-bestX          ← 请求引擎：HttpClient、hooks、上�
 
 ```uts
 // ✅ 业务 HTTP 实例
-import { http, secondaryHttp } from '@/src/http/index.uts';
+import { http, secondaryHttp } from '@/src/http/index.ts';
 
 // ✅ 底层 hooks / 类型 / 工具
 import {
@@ -49,14 +49,14 @@ import type {
 
 | 你要的 | 从哪拿 |
 | :--- | :--- |
-| 主业务请求实例 | `@/src/http/index.uts` 的 `http` |
-| 副业务请求实例 | `@/src/http/index.uts` 的 `secondaryHttp` |
-| 业务错误类型 / 错误归一 | `@/src/http/index.uts` |
+| 主业务请求实例 | `@/src/http/index.ts` 的 `http` |
+| 副业务请求实例 | `@/src/http/index.ts` 的 `secondaryHttp` |
+| 业务错误类型 / 错误归一 | `@/src/http/index.ts` |
 
-- `src/http/index.uts` 是**精简公共门面**，只导出 `http` / `secondaryHttp`、常用枚举和错误工具；禁止 `export *` 转发 `instances/internal/` 下的 `factory` / `refresh` 等内部实现。内部模块之间必须直接引用具体文件，否则会把业务 API、刷新逻辑与 HTTP 实例初始化串成循环依赖。
+- `src/http/index.ts` 是**精简公共门面**，只导出 `http` / `secondaryHttp`、常用枚举和错误工具；禁止 `export *` 转发 `instances/internal/` 下的 `factory` / `refresh` 等内部实现。内部模块之间必须直接引用具体文件，否则会把业务 API、刷新逻辑与 HTTP 实例初始化串成循环依赖。
 | `useQuery` / `useMutation` / `useQueryClient` | `@/uni_modules/request-bestX/index.uts` |
 | 请求配置 / 返回类型 | `@/uni_modules/request-bestX/index.uts` 的 `import type` |
-| 页面接口函数 | `@/src/api/<module>/<file>.uts` |
+| 页面接口函数 | `@/src/api/<module>/<file>.ts` |
 
 > 🚨 业务页面和组件**严禁直接调用** `uni.request` / `uni.uploadFile` / `uni.downloadFile`。连接口层都不应绕过 `src/http`。
 
@@ -72,13 +72,13 @@ import type {
 | `secondaryHttp` | `VITE_SERVER_BASEURL_SECONDARY` | `/api-secondary` | 副服务 / 独立业务域 |
 
 ```uts
-import { http, secondaryHttp } from '@/src/http/index.uts';
+import { http, secondaryHttp } from '@/src/http/index.ts';
 
 // 主服务
-http.get<UTSJSONObject>('/user/profile');
+http.get<JsonObject>('/user/profile');
 
 // 副服务
-secondaryHttp.get<UTSJSONObject>('/report/summary');
+secondaryHttp.get<JsonObject>('/report/summary');
 ```
 
 - H5 开启 `VITE_H5_USE_PROXY=true` 时走 Vite 代理；App / 小程序直连环境变量中的域名。
@@ -98,13 +98,13 @@ secondaryHttp.get<UTSJSONObject>('/report/summary');
 
 ```uts
 // 免登录接口
-extra: { ignoreAuth: true } as UTSJSONObject
+extra: { ignoreAuth: true }
 
 // 关闭业务错误自动 Toast，由页面自行展示
-extra: { toast: false } as UTSJSONObject
+extra: { toast: false }
 
 // 跳过 401 刷新（刷新接口自身使用，业务一般不要碰）
-extra: { skipRefresh: true } as UTSJSONObject
+extra: { skipRefresh: true }
 ```
 
 ---
@@ -114,8 +114,8 @@ extra: { skipRefresh: true } as UTSJSONObject
 ### 10.3.1 GET：返回值已解包
 
 ```uts
-// src/api/order/order.uts
-import { http } from '@/src/http/index.uts';
+// src/api/order/order.ts
+import { http } from '@/src/http/index.ts';
 import type { HttpRequestConfig } from '@/uni_modules/request-bestX/index.uts';
 
 export type OrderItem = {
@@ -140,18 +140,18 @@ export function fetchOrderListApi(
   pageSize: number = 10,
   keyword: string = ''
 ): Promise<OrderPage> {
-  return http.get<UTSJSONObject>('/order/list', {
+  return http.get<JsonObject>('/order/list', {
     params: {
       page: pageNo,
       pageSize: pageSize,
       keyword: keyword
-    } as UTSJSONObject
-  } as HttpRequestConfig).then((data: UTSJSONObject): OrderPage => {
+    }
+  } as HttpRequestConfig).then((data: JsonObject): OrderPage => {
     // @ts-expect-error UTS 要求显式泛型实参
-    const rawList = data.getArray<UTSJSONObject>('list', [] as Array<UTSJSONObject>);
+    const rawList = (Array.isArray(data?.list) ? data.list : []) as JsonObject[];
     const total = data.getNumber('total') ?? 0;
     return {
-      list: rawList.map((item: UTSJSONObject): OrderItem => {
+      list: rawList.map((item: JsonObject): OrderItem => {
         return {
           id: item.getNumber('id') ?? 0,
           title: item.getString('title') ?? ''
@@ -167,7 +167,7 @@ export function fetchOrderListApi(
 必须记住：
 
 1. `http.get<T>` 的 `T` 是**业务 data 的类型**，不是整个 `{ code, data, message }` 响应体。
-2. `UTSJSONObject` 必须在 api 层转成强类型 DTO，**不要泄露给页面模板**。
+2. `JsonObject` / `Record<string, any>` 必须在 api 层转成强类型 DTO，**不要泄露给页面模板**。
 3. `getNumber()` 返回 `number | null`，必须用 `??` 兜底。
 4. `getArray<T>(key, default)` 在 UTS 侧要显式写泛型实参。
 5. `as` 不能写泛型实例化别名；直接写 `as OrderPage` / `as PageResult<OrderItem>`，不要先定义别名再实例化。
@@ -175,7 +175,7 @@ export function fetchOrderListApi(
 ### 10.3.2 POST / PUT / DELETE
 
 ```uts
-import { http } from '@/src/http/index.uts';
+import { http } from '@/src/http/index.ts';
 import type { HttpRequestConfig } from '@/uni_modules/request-bestX/index.uts';
 
 export type CreateOrderInput = {
@@ -185,12 +185,12 @@ export type CreateOrderInput = {
 
 /** 新建订单 */
 export function createOrderApi(input: CreateOrderInput): Promise<OrderItem> {
-  return http.post<OrderItem>('/order', input as UTSJSONObject, {} as HttpRequestConfig);
+  return http.post<OrderItem>('/order', input, {} as HttpRequestConfig);
 }
 
 /** 更新订单 */
 export function updateOrderApi(id: number, input: CreateOrderInput): Promise<OrderItem> {
-  return http.put<OrderItem>(`/order/${id}`, input as UTSJSONObject, {} as HttpRequestConfig);
+  return http.put<OrderItem>(`/order/${id}`, input, {} as HttpRequestConfig);
 }
 
 /** 删除订单 */
@@ -202,7 +202,7 @@ export function deleteOrderApi(id: number): Promise<null> {
 - 签名固定后，后端就绪只换函数体，页面侧零改动。
 - 接口函数统一带 `Api` 后缀：`fetchXxxApi` / `createXxxApi` / `updateXxxApi` / `deleteXxxApi`。
 - 分页签名统一 `(pageNo = 1, pageSize = 10, keyword = '')`。
-- 新页面必须接入 `src/api/<module>/<file>.uts`，页面里不能 `ref([...])` 直接造假数据。
+- 新页面必须接入 `src/api/<module>/<file>.ts`，页面里不能 `ref([...])` 直接造假数据。
 
 ---
 
@@ -219,7 +219,7 @@ export function deleteOrderApi(id: number): Promise<null> {
 ### 10.4.2 标准查询 + 变更 + 缓存失效
 
 ```uts
-<script setup lang="uts">
+<script setup lang="ts">
 import { ref } from 'vue';
 import {
   useMutation,
@@ -231,8 +231,8 @@ import type {
   QueryFunctionContext,
   QueryOptions
 } from '@/uni_modules/request-bestX/index.uts';
-import { createOrderApi, fetchOrderListApi } from '@/src/api/order/order.uts';
-import type { CreateOrderInput, OrderItem, OrderPage } from '@/src/api/order/order.uts';
+import { createOrderApi, fetchOrderListApi } from '@/src/api/order/order.ts';
+import type { CreateOrderInput, OrderItem, OrderPage } from '@/src/api/order/order.ts';
 
 const queryClient = useQueryClient();
 const page = ref<number>(1);
@@ -322,7 +322,7 @@ queryClient.cancelQueries(['order', 'list']);
 ### 上传
 
 ```uts
-import { http } from '@/src/http/index.uts';
+import { http } from '@/src/http/index.ts';
 import type { HttpRequestConfig } from '@/uni_modules/request-bestX/index.uts';
 
 /** 上传单个文件，返回 OSS 地址 */
@@ -339,7 +339,7 @@ export function uploadAvatarApi(filePath: string): Promise<string> {
 ### 下载
 
 ```uts
-import { http } from '@/src/http/index.uts';
+import { http } from '@/src/http/index.ts';
 import type { DownloadResult, HttpRequestConfig } from '@/uni_modules/request-bestX/index.uts';
 
 export function downloadReportApi(
@@ -366,7 +366,7 @@ export function downloadReportApi(
 const task = http.stream({
   url: '/ai/chat',
   method: 'POST',
-  data: { question: '你好' } as UTSJSONObject
+  data: { question: '你好' }
 } as HttpRequestConfig, (chunk: string): void => {
   // 逐块拼接 / 渲染，不要把半截块直接交给渲染器
 }, (): void => {
@@ -398,7 +398,7 @@ fetchOrderListApi(1, 10, '').then(
 });
 ```
 
-- 使用双参 `.then(ok, err)`，**严禁链式 `.catch()`**：Kotlin 端会报 `error25` 重载不可解析。
+- 失败处理可使用 `.then(ok, err)` 或 `.catch(err)`。
 - 请求层已经默认处理业务错误 Toast；页面只在 `extra.toast=false` 或需要额外交互时再提示。
 - 401、Token 刷新、登录跳转由业务实例统一处理，页面不要重复实现。
 - 请求失败必须回滚 loading / submitting 状态，避免按钮永久禁用。
@@ -411,7 +411,7 @@ fetchOrderListApi(1, 10, '').then(
 | :--- | :--- | :--- |
 | ① | 页面直接 `uni.request` | 页面 → `src/api` → `http`，统一走业务实例 |
 | ② | `http.get<{ code, data }>` | `T` 只写解包后的业务 data 类型 |
-| ③ | 把 `UTSJSONObject` 返回给页面 | 在 api 层转强类型 DTO，模板不接触弱类型对象 |
+| ③ | 把 `JsonObject` / `Record<string, any>` 返回给页面 | 在 api 层转强类型 DTO，模板不接触弱类型对象 |
 | ④ | `getNumber('id')` 直接赋给 `number` | 用 `?? 0` 兜底 |
 | ⑤ | `http.upload('/x', ...)` 不写泛型 | 写 `http.upload<string>(...)` |
 | ⑥ | 在页面重复处理 401 / Token | 交给 `src/http` 实例，业务层不重复 |
@@ -422,7 +422,7 @@ fetchOrderListApi(1, 10, '').then(
 | ⑪ | 写成功后手动改列表副本 | `invalidateQueries([业务前缀])` 自动重拉 |
 | ⑫ | 对接后端时改接口函数签名 | 签名冻结，只换函数体 |
 | ⑬ | 副服务也新建客户端 | 优先使用 `secondaryHttp` |
-| ⑭ | 业务直接 import `instances/internal/` | 从 `@/src/http/index.uts` 导入公开实例 |
+| ⑭ | 业务直接 import `instances/internal/` | 从 `@/src/http/index.ts` 导入公开实例 |
 | ⑮ | 流式半截 chunk 直接渲染 | 先累积 / 分帧，再交给渲染层 |
 | ⑯ | 给 `isPending` / `isFetching` / `isError` 再包纯转发 `computed` | 模板直接用解构出的 Ref，script 内读值才用 `.value` |
 
@@ -437,7 +437,7 @@ pnpm exec eslint src/http src/api --ext .uts,.uvue
 git diff --check
 ```
 
-涉及 UTS Kotlin 编译、上传 / 下载、流式接口或原生网络行为时，必须补充 HBuilderX / 真机验证；H5 构建通过不等于 App 原生端通过。
+涉及 原生端编译、上传 / 下载、流式接口或原生网络行为时，必须补充 HBuilderX / 真机验证；H5 构建通过不等于 App 原生端通过。
 
 ---
 
@@ -447,7 +447,7 @@ git diff --check
 - [ ] **2. 三层分离**：页面只调 `src/api`，api 只调 `http`，hooks 只在页面 / 组件 `setup` 使用。
 - [ ] **3. 导入口径**：业务实例从 `src/http` 拿，hooks / 类型从 `request-bestX` 拿。
 - [ ] **4. 响应解包**：`http.get<T>` 的 `T` 是业务 data 类型。
-- [ ] **5. 类型转换**：`UTSJSONObject` 不越过 api 层；数字字段用 `??` 兜底。
+- [ ] **5. 类型转换**：`JsonObject` / `Record<string, any>` 不越过 api 层；数字字段用 `??` 兜底。
 - [ ] **6. 分页签名**：`(pageNo = 1, pageSize = 10, keyword = '')` 保持不变。
 - [ ] **7. 接口命名**：接口函数带 `Api` 后缀，函数与页面目录逐字对应。
 - [ ] **8. 读用 Query**：读取、轮询、分页使用 `useQuery`，Ref 放 `queryKey`。

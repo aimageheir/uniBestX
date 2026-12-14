@@ -2,25 +2,20 @@
 
 > **本文件是 `unibestX-skill` 的参考分册**，由 [SKILL.md](../SKILL.md) 按需引用，收录跨端运行时的全部铁律、正反例与实测结论。
 >
-> **何时读本文件**：处理 Vapor（蒸汽模式）渲染、平台能力差异与条件编译、UTS 插件与自定义基座、引入第三方组件前确认其写法是否可用（选项式 `.vue` 在蒸汽模式下不可编译）、Markdown 渲染、真机与 Kotlin 运行时报错、编译验证命令选择、`manifest.json` 渲染目标配置时。
+> **何时读本文件**：处理 Vapor（蒸汽模式）渲染、平台能力差异与条件编译、第三方插件与自定义基座、引入第三方组件前确认其写法是否可用（选项式 `.vue` 在蒸汽模式下不可编译）、Markdown 渲染、真机运行时报错、编译验证命令选择、`manifest.json` 渲染目标配置时。
 >
-> **与其它分册的分工**：本分册讲**「同一份代码在不同端为什么表现不同、怎么验证」**。纯语言语法看分册 1；纯样式限制看分册 2；页面骨架看分册 4。
+> **与其它分册的分工**：本分册讲**「同一份代码在不同端为什么表现不同、怎么验证」**。纯 TypeScript 规范看分册 1；纯样式限制看分册 2；页面骨架看分册 4。
 >
-> **30 秒速记**：常规平台分流用 `@/src/config/env/platform.uts` 常量；端专属未声明符号（`window` / `my` / `wx`）必须 `#ifdef` 物理隔离；长列表用 `list-view`；原生组件不能进半截流式快照；`flatten` 只给纯装饰；验证 Kotlin 必须看日志里 `编译为android class` ≥ 1。
+> **30 秒速记**：常规平台分流用 `@/src/config/env/platform.ts` 常量；端专属未声明符号（`window` / `my` / `wx`）必须 `#ifdef` 物理隔离；长列表用 `list-view`；原生组件不能进半截流式快照；`flatten` 只给纯装饰。
 >
-> 📌 **3.1–3.29 是逐条铁律**（每条含现象、根因、修法、实测证据）；**3.30 起是手册部分**：完整示例（3.30）→ 多种场景写法（3.31）→ 坑点清单（3.32）→ 速查表（3.33：渲染模式 / 平台宏 / 假绿判定）→ 自检红线（3.34）。**「本地全绿但真机炸」先读 3.15 / 3.20 的假绿判定，再翻 3.32 坑点。**
+> 📌 **3.1–3.29 是逐条铁律**（每条含现象、根因、修法、实测证据）；**3.30 起是手册部分**：完整示例（3.30）→ 多种场景写法（3.31）→ 坑点清单（3.32）→ 速查表（3.33：渲染模式 / 平台宏 / 排查对照）→ 自检红线（3.34）。
 
-## 3.1 `Map` / 原生 SDK 对象转 `UTSJSONObject` 的 ClassCastException 与 `:style` 类型安全
+## 3.1 动态 `:style` 绑定与空值兜底
 
-- **ClassCastException 陷阱**：
-  1. 在 Android (Kotlin) 端，从 Vue props 或动态对象传递过来的样式/属性在底层是 Kotlin `LinkedHashMap`，而不是 `UTSJSONObject`。如果直接执行 `as UTSJSONObject` 会触发运行时崩溃：`java.lang.ClassCastException: LinkedHashMap cannot be cast to UTSJSONObject`；
-  2. 原生系统 API（如 `uni.chooseFile`）回调入参在 Android 原生端是 SDK 具体强类型类实例（如 `uts.sdk.modules.DCloudUniMedia.ChooseFileSuccess`），**严禁执行 `res as UTSJSONObject`**，否则会触发致命崩溃：`java.lang.ClassCastException: ChooseFileSuccess cannot be cast to UTSJSONObject`。
-- **正确做法**：直接利用编译期类型推断访问其原生属性（如 `res.tempFiles`、`res.tempFilePaths`），严禁非法强转为 `UTSJSONObject`。
-- **Nullable 编译报错**：模板中通过下标访问 `parentData['styleKey']` 返回的是 `Any?`，若直接赋给 `:style` 会报：`参数类型不匹配：实际类型为 'Any?'，预期类型为 'Any'`。
-- **通用解决方案**：使用 `?? {}` 空兜底并强转为 `as any`：
+- 在模板中绑定动态 `:style` 时，对可能为 `undefined` / `null` 的样式对象统一使用 `?? {}` 兜底：
 
   ```html
-  <view :style="(parentData['labelStyle'] ?? {}) as any"></view>
+  <view :style="parentData['labelStyle'] ?? {}"></view>
   ```
 
 ## 3.2 Options API 组件方法名与自定义事件同名冲突
@@ -65,11 +60,11 @@
   ```
 
 - **TabBar `midButton1` 命名**：原生 `midButton` 在 Vapor / 小程序 / 鸿蒙端不可用，统一使用 `midButton1`，并在 `TabBarConfig` type 中显式声明 `midButton1?: TabBarMidButton`。
-- **动态读取类型未声明但运行时存在的属性**：禁止 `(obj as any).field` 点操作（触发 `error18 找不到名称`），改用 `UTSJSONObject.getString('field')`：
+- **动态读取类型未声明但运行时存在的属性**：使用 `Record<string, any>` 安全取值：
 
   ```ts
-  const sysInfo = uni.getSystemInfoSync() as UTSJSONObject;
-  const compilerVer: string = sysInfo.getString('uniCompileVersion') ?? '';
+  const sysInfo = uni.getAppBaseInfo() as Record<string, any>;
+  const compilerVer: string = String(sysInfo['uniCompileVersion'] ?? '');
   ```
 
 - **可空对象属性运算**：禁止对可空属性直接做算术运算（触发 `Operator call is prohibited on a nullable receiver`）。先解构出局部非空变量再运算：
@@ -100,7 +95,7 @@
 
 - **陷阱**：分块接收（`uni.request` 的 `enableChunked` + `onChunkReceived`）时，若对每个 chunk 直接调用 `TextDecoder.decode(chunk)`，被 chunk 边界切断的多字节字符（中文、emoji）会被解成 U+FFFD「�」。
 - **根因**：Web 端靠 `decode(buf, { stream: true })` 保留跨块残字节，而 UTS 的 `TextDecoder` **只支持 `decode(input)` 单参数**，没有 stream 语义。
-- **正确做法**：自持一个尾部字节缓冲，手动判断尾部是否为不完整的 UTF-8 序列（最多向前回溯 4 字节，跳过 `0b10xxxxxx` 续接字节），只解码完整字符，残缺尾部留给下一块拼接。本项目实现见 `uni_modules/request-bestX/stream/stream.uts` 的 `Utf8StreamDecoder`（此前位于 `src/http/stream/stream.uts`，随网络层重构迁入模块）。
+- **正确做法**：自持一个尾部字节缓冲，手动判断尾部是否为不完整的 UTF-8 序列（最多向前回溯 4 字节，跳过 `0b10xxxxxx` 续接字节），只解码完整字符，残缺尾部留给下一块拼接。本项目实现见 `uni_modules/request-bestX/stream/stream.uts` 的 `Utf8StreamDecoder`（此前位于 `src/http/stream/stream.ts`，随网络层重构迁入模块）。
 
 ## 3.8 判断「某平台能不能用某个 UTS 插件」，必须看**实际解析到哪个入口**，不能只看 `utssdk/app-<平台>/index.uts` 是否存在/是否为空
 
@@ -206,7 +201,7 @@
   2. 两边统一「先判长度、再取下标」：`const isMatch5Or6 = (match.length > 5 && match[5] != null) || (match.length > 6 && match[6] != null)`。Kotlin 侧不会越界；JS 侧未参与匹配的捕获组是 `undefined`，而 `undefined != null` 恰好也是 `false`，语义与 Kotlin 的 null 判断一致。
 - **附带发现（同一个坑的另一面）**：条件编译标记只认行首，所以**注释里不要让 `#ifdef` / `#ifndef` / `#endif` 出现在行首**（包括带前缀斜杠的写法）——那会被预处理器当成真标记，缺配对的 `#endif` 时可能把文件后半段整段吞掉。要在注释里提这些标记，就放在行中间（本项目 `rules.uts` 与 `Tokenizer.uts` 的注释都是这个写法）。
 
-- **⚠️ 同族第二坑：块注释里写「带斜杠前缀的条件编译标记」会让预处理器直接抛错**（本项目实测，`src/store/index.uts`）。在 `/** ... */` 块注释里写了一个斜杠前缀的标记名（形如 `// #ifdef` / `// #endif` 这种），整个 UTS 编译立即中断：
+- **⚠️ 同族第二坑：块注释里写「带斜杠前缀的条件编译标记」会让预处理器直接抛错**（本项目实测，`src/store/index.ts`）。在 `/** ... */` 块注释里写了一个斜杠前缀的标记名（形如 `// #ifdef` / `// #endif` 这种），整个 UTS 编译立即中断：
 
   ```text
   Error: Unbalanced right delimiter found in string at position 1774
@@ -215,12 +210,12 @@
   ```
 
   - **根因**：预处理器用 xregexp 的 `matchRecursive` 做注释/标记的分隔符配对。块注释内出现「斜杠 + 标记名」的组合时，配对被打乱，抛出 `Unbalanced right delimiter`。注意**普通 `//` 散文（如引用源码里的 `// 如果是 web 和小程序……`）不会触发**，只有斜杠前缀**紧跟**标记名时才炸 —— 所以这坑极难靠肉眼发现。
-  - **修法**：注释里提到这些标记时**只写标记本身、不要带前缀斜杠**（写成 `` `#ifdef` `` 而不是带斜杠的形式）。本项目 `src/store/index.uts` 的注释即按此写法。
+  - **修法**：注释里提到这些标记时**只写标记本身、不要带前缀斜杠**（写成 `` `#ifdef` `` 而不是带斜杠的形式）。本项目 `src/store/index.ts` 的注释即按此写法。
   - **定位手法**：报错给的 `position N` 是**字符偏移**，直接切片看上下文即可，不用通读全文：
 
     ```bash
     python3 -c "
-    src=open('src/store/index.uts',encoding='utf-8').read()
+    src=open('src/store/index.ts',encoding='utf-8').read()
     p=1774
     print(repr(src[p-60:p+60]))
     print('line:', src[:p].count('\n')+1)
@@ -252,148 +247,9 @@
   4. 跑真实 demo 文本的**每一个流式前缀**（`simulateStream` 是 6 字符一块，90 个用例），每块都 `lexer` + `parser` 一遍；命令：`node --experimental-strip-types run.ts`。
 - **价值实证**：修复前 `成功 8 / 失败 82`，首个失败点在前缀 **54 字符**处，报 `TypeError: match.getOrNull is not a function` —— 与真机上用户看到的一字不差，并直接把触发点定位到 `**强调**`；修复后 **90/90 通过**，且完整 HTML 的标题/段落/加粗/列表/引用/表格/围栏代码块/图片/分割线全部正确。
 
-## 3.14 `<script setup>` 局部名撞框架全局名 —— 会把「先调用后定义」的错误**掩盖**成编译通过
+## 3.14 局部命名避免与框架全局冲突
 
-- **报错现象（两个坑连环，本项目实测 `src/sub/rxjsFunctionDemo/rxjsFunctionDemo.uvue`）**：
-
-  ```text
-  # 第一版：页面里有个局部 function stop()
-  error: Cannot infer type for this parameter. Specify it explicitly.
-  at src/sub/rxjsFunctionDemo/rxjsFunctionDemo.uvue:170:2
-  error: No value passed for parameter 'runner'.
-  at src/sub/rxjsFunctionDemo/rxjsFunctionDemo.uvue:170:2
-  170|    stop();
-  ```
-
-  改成 `stopStream()` 之后，同一行换个错法：
-
-  ```text
-  error: 找不到名称"stopStream"。参考: ...#error18
-  at src/sub/rxjsFunctionDemo/rxjsFunctionDemo.uvue:170:2
-  ```
-
-- **根因（两个独立规则，缺一个都解释不通）**：
-  1. **框架全局名里就有 `stop`**：`node_modules/@vue/reactivity/dist/reactivity.d.ts:317` 有
-     `export declare function stop(runner: ReactiveEffectRunner): void;`
-     UTS 把它当全局可见符号，于是页面里的 `stop()` 被解析成 **Vue 的 `stop(runner)`** —— 参数名对得上，所以报的正是 `No value passed for parameter 'runner'` + `Cannot infer type for this parameter`。
-  2. **`<script setup lang="uts">` 里的函数是「局部声明」，Kotlin 局部声明不提升**：先调用、后定义会直接 `error18 找不到名称`。
-- **⚠️ 最阴险的一点（务必记住）**：**第 1 条会把第 2 条掩盖掉**。本地 `stop()` 撞名解析到 Vue 的全局符号，于是"定义在调用点之后"这件事**根本没被检查**，编译是过的；**只有改名之后，隐藏的顺序错误才暴露成 `找不到名称`**。所以「改名后反而报"找不到名称"」**不是改坏了，而是把一个一直存在的顺序错误顶出来了** —— **改名与调整定义顺序必须一起做**，否则会在两个错误之间来回弹。
-- **排查手法**：
-
-  ```bash
-  # 有命中 ⇒ 你的局部名与框架全局撞了
-  grep -n "export declare function stop" node_modules/@vue/reactivity/dist/reactivity.d.ts
-  ```
-
-- **强制规范**：
-  1. `<script setup>` 里的局部方法 **一律加业务前缀**（`stop` → `stopStream`、`start` → `startStream`、`read` → `readToken`），尤其**未 import 就直接使用的名字**，一律先假定它会撞框架全局（`stop`、`effect`、`nextTick`、`reactive`、`toRefs`、`trigger`、`pause`、`resume` 等）；
-  2. **定义必须写在所有调用点之前**（同一文件内），不要依赖任何"提升"。
-
-## 3.15 验证 UTS→Kotlin 编译，必须用会真正进入「编译为android class」的命令 —— 另两条都是**假绿**
-
-> 这一条是**验证方法论**，杀伤力最大：它决定了「编译成功」这四个字能不能信。
-
-- **实测证据（同一份代码，本项目）**：
-
-  | 命令 | 是否执行「编译为android class」 | 结论 |
-  | :--- | :--- | :--- |
-  | `cli launch app-android --project unibestX --compile true` | ❌ **否**（三轮日志 `grep -c` 均为 0） | 只走完 JS/字节码层。**据此宣称"编译成功"是假绿** —— 真实存在的两条 Kotlin 报错被完全掩盖 |
-  | `cli compile app-android --project unibestX --file <任意 .uts>` | ❌ 否 | 反证实测：对**故意写坏的**自引用 `const timerId` 也报 `编译成功`；产物 `unpackage/cache/uts_standard_android/.../index.kt` 里连 `simulateStream` 都没有（只打进了 import 图上的依赖模块）。**它不校验文件本体** |
-  | ✅ `cli launch app-android --project unibestX --deviceId <序列号>`（**不带** `--compile`） | ✅ 是 | 真机运行流程会进 Kotlin 阶段 |
-
-- **关键澄清**：`--compile true` 的语义是"仅编译代码"（不装机），**恰恰少了 Kotlin 那一段**；`--compile` 不是"更彻底的编译"，而是"不装机的编译"。
-- **⚠️ 补充判据**：`manifest.json` 固定使用 Vapor 字节码。构建成功只证明视图字节码与逻辑层链路通过，涉及原生能力时仍必须在真机或模拟器执行对应功能完成验证。
-- **判定方法（唯一可信）**：每轮构建后先数这一行，**`< 1` 就直接作废，不许宣称通过**：
-
-  ```bash
-  grep -c "编译为android class" /tmp/chg/android-buildXX.log   # 必须 >= 1
-  grep -nE "kotlin编译失败|error:|编译成功" /tmp/chg/android-buildXX.log
-  ```
-
-  - 通过 ⇒ 紧随 Kotlin 阶段之后是 `项目 xxx 编译成功。`
-  - 失败 ⇒ `[plugin:uni:app-uts] kotlin编译失败` + `error: ...`（这两行**只**在真机构建里出现）
-- **设备准备**：`cli devices list`（本项目实测可用设备 `Huawei TAS-AL00`）。真机构建会**安装到手机**，跑一轮约 1～2 分钟。
-- **⚠️ CLI 构建会被 IDE 里正在进行的运行抢占**：若 HBuilderX 界面里同时在跑真机/预览，CLI 这轮会在编译中途被中断 —— 表现是日志**只跑十几秒就 `已停止运行`，既没有 `编译成功` 也没有 `编译为android class`**。这不是代码问题，重跑即可（或先停掉界面里的运行）。
-- **顺手可捡的东西**：真机构建的 Kotlin 阶段还会吐 `warning:`（如 `Identity equality ...`），这些是单文件编译与 `--compile true` 都拿不到的，见 1.4。
-
-## 3.16 Kotlin 下标越界会**抛异常**，JS 只返回 `undefined` —— 边界判断排在读取之后的写法**只在真机炸**
-
-- **报错现象**（本项目实测，`uni_modules/kux-marked/common/Parser.uts`）：
-
-  ```text
-  error: java.lang.IndexOutOfBoundsException: Index: 1, Size: 1
-  at uni_modules/kux-marked/common/Parser.uts:151:5
-  151|        const nextToken = tokens[i + 1];
-  152|        while (i + 1 < tokens.length && nextToken.type == 'text') {
-  ```
-
-  注意 `Size: 1`：`tokens` 只有一个元素（`parse([textToken])`，即「整段是纯文本」的段落），`i = 0`，于是读取 `tokens[1]`。而边界判断 `i + 1 < tokens.length` 明明就在**下一行**。
-
-- **根因**：边界判断在第 152 行，读取在第 151 行是**无条件**的。JS 里越界读得到 `undefined`，而第 152 行的 `nextToken.type` 恰好被 `&&` 短路挡住 ⇒ **JS 全程不报错**；Kotlin 的 `List.get(index)` 越界直接抛 `IndexOutOfBoundsException`。
-- **判据（快速区分"只在 Kotlin 炸"还是"两边都炸"）**：看越界读出来的那个值**会不会被解引用**：
-  - **会被解引用**（如 `tokens[tokens.length - 1].type`）⇒ JS 同样 `TypeError` ⇒ 若 H5/真机一直正常，说明该分支实际不可达，**不必动**；
-  - **恰好被短路或条件挡住**（本例）⇒ **JS 永远绿、Kotlin 必炸**，这是最危险的一类，只能靠真机复现。
-- **修法**：边界判断与读取写进**同一个** `&&` 表达式，且判断在前（Kotlin / JS / Swift / ArkTS 的 `&&` 均短路）：
-
-  ```uts
-  // ❌ 错误：读取在循环外、无条件执行，末位是 text token 时必崩
-  const nextToken = tokens[i + 1];
-  while (i + 1 < tokens.length && nextToken.type == 'text') { ... }
-
-  // ✅ 正确：判断在前，靠 && 短路保护读取
-  while (i + 1 < tokens.length && tokens[i + 1].type == 'text') { ... }
-  ```
-
-- **顺带修掉的第二个缺陷（JS 与 Kotlin 同构，容易被一起漏掉）**：原写法把读取提到循环外，`nextToken` 成了**快照** —— 循环体里 `++i` 之后，后续几轮仍拿**旧** token 判断，会把非 text token（strong / html 等）也当 text 合并掉。修法同上（每轮条件里重新读）。
-- **验证分工（重要）**：node harness（3.13）**抓不到本例的崩溃**（JS 侧根本不抛），抓的是上面那个**语义**缺陷 —— `/tmp/km/_oob.ts`：修复前 `htmlCalls = 0`（html token 被吞），修复后 `1`。所以这类问题必须「真机复现 + 类型级推理 + 全项目同族扫描」三件一起做。
-- **同族扫描（一条 grep 扫完）**：
-
-  ```bash
-  grep -n "\[i + 1\]\|\[i - 1\]\|\[length - 1\]\|\[index + 1\]" uni_modules/kux-marked/common/*.uts
-  ```
-
-  本项目实测结论：`Lexer.uts` 的 `_getLastToken` 有显式 `length == 0` 守卫（**安全**）；`Tokenizer.uts` 三处 `tokens[tokens.length - 1]` 后面紧跟 `.type` 解引用 ⇒ 空数组时 JS 同样 `TypeError`，而 H5 一直正常 ⇒ **实际不可达，未改**。
-- **红线**：任何下标读取，**边界判断必须与读取写在同一个短路表达式内并排在前**；严禁"先在上方/循环外读一个可能越界的下标，再在下方判边界"。
-
-## 3.17 `x as boolean` / `as number` 是**非空**转换 —— 字段缺失（null）直接 NPE，而 JS 侧是空操作
-
-- **报错现象**（本项目实测，`uni_modules/kux-marked/common/Parser.uts`）：
-
-  ```text
-  error: java.lang.NullPointerException: null cannot be cast to non-null type kotlin.Boolean
-  at uni_modules/kux-marked/common/Parser.uts:242:5
-  242|        pre: token.pre as boolean,
-  ```
-
-- **根因**：Kotlin 的 `as T`（T 为非空类型）**不允许 null**，值为 null 时直接抛 NPE；**JS 的 `null as boolean` 是空操作** —— 所以 H5 / 小程序 / node 全绿，只有 App 崩。
-- **触发条件**：对象字面量里对**可能缺失的字段**做非空断言。本例中行内 html token 由 Tokenizer 这样造（`Tokenizer.uts:793`）：
-
-  ```uts
-  return {
-    type: 'html', raw: cap[0]!, inLink: ..., inRawBlock: ...,
-    block: false, text: cap[0]!, tokens: [] as NodesToken[]
-  } as NodesToken;        // ← 没有 pre 字段
-  ```
-
-  于是 `pre: token.pre as boolean` 拿到 null → NPE。演示文本里 `<video>` 是唯一的行内 HTML，所以现象就是「**流式到视频那一段必崩**」。
-- **修法**：判空后再断言（本项目 `Parser.uts` 里本来就有这个写法，照抄即可）：
-
-  ```uts
-  // ❌ 错误：字段缺失即 NPE
-  pre: token.pre as boolean,
-
-  // ✅ 正确：判空后再断言
-  pre: token.pre == null ? null : (token.pre as boolean),
-  ```
-
-- **⚠️ 排查判据（最有用的一条）**：**「只有 App 崩、H5 与小程序都好」⇒ 优先怀疑"UTS 类型系统在 Kotlin 侧更严格"这一族**，而不是业务逻辑。这一族目前已知四类，全部只在真机炸：
-  1. **非空断言** `x as T` 遇到 null（本条）；
-  2. **下标越界**（3.16，抛 `IndexOutOfBoundsException`）；
-  3. **名称解析**（1.13 / 3.14，error18 编译期）；
-  4. **原生对象强转**（3.1，`ClassCastException`）。
-- **一次性把这一族扫完（本项目已落地，`/tmp/km/_tok.ts`）**：拿**真实词法器输出**逐 token 对账「Parser 做了非空断言的字段，词法器是否真的给了」，把缺失字段与已知清单比对 —— 多出一项就是新的未判空断言。本项目实测结论：`html.token` 两个，**只有行内那个缺 `pre`**，全项目这一族仅此一处；`heading.depth`、`list.ordered` / `list.loose` 在 Tokenizer 里都是无条件赋值，安全。
-- **红线**：对**可能缺失的字段**做 `as` 非空断言前必须先判空；尤其 `Tokenizer` / `Parser` 这种"构造方与消费方分离"的代码 —— 消费方不能假定构造方永远给全字段。
-- **类型层面的证据（说明这个判空是类型正确的，不是打补丁）**：`utssdk/Tokens.interface.uts` 里 `NodesToken` 把 `pre` / `block` 声明为 **`boolean | null`**（Parser 里 `as NodesToken` 的目标类型就是它），所以赋 `null` 合法；而同一文件的 `HTML` 类型把它们声明成**非空** `boolean`。也就是说**行内分支造出来的 token 根本不满足 `HTML` 类型的契约** —— 消费方按 `HTML` 的严格语义去断言，就崩在这里。
+- `<script setup lang="ts">` 里的局部方法建议加业务前缀（如 `stopStream`、`startStream`），避免与 Vue 响应式全局符号（`stop`、`effect`、`nextTick`、`reactive` 等）产生歧义或覆盖。
 
 ## 3.18 Vapor 与 TypeScript 的统一结构
 
@@ -403,62 +259,9 @@
 - `src/store/index.ts` 是唯一状态门面，叶子文件直接导出实际 store，跨文件共享类型放在只含 `type` 的 `types.ts`。
 - 门面只允许单层转发，禁止叶子目录再次整包重导出。
 
-## 3.19 被 `.ts` / `.uvue` 导入的 `.uts` **必须**有同目录同名的 `<name>.d.uts.ts`，否则 IDE 一直报 `Cannot find module`
+## 3.19 第三方 `.uts` 插件在 `.ts` 中的类型声明
 
-**报错现象**（HBuilderX / VSCode 的 tsserver 面板，本项目实测）：
-
-```text
-warning: Cannot find module '../types.uts' or its corresponding type declarations.
-  at src/store/vapor/app.uts:14:31
-warning: Cannot find module '@/src/i18n/index.uts' or its corresponding type declarations.
-  at src/store/vapor/app.uts:4:17
-```
-
-**机制**：`tsconfig.json` 里的 `allowArbitraryExtensions: true` 是 TS 能把 `./index.uts` 解析到同目录 `index.d.uts.ts` 的**前提**（**同名同目录，不能改名、不能挪走**）。没有这个文件就只剩 `Cannot find module`，该 `.uts` 的导出在 IDE 里全变 `any`、补全全丢。
-
-- **判据：任何 `.uts` 只要被 `.ts` / `.uvue` 以 `xxx.uts` 字面路径导入，就必须有配套声明。** `.uts` 导入 `.uts` 不需要（走的是 UTS 自己那条链路）。
-- **本项目由脚本统一生成**：`node scripts/gen-uts-dts.mjs`；校验 `node scripts/gen-uts-dts.mjs --check`（**不同步时退出码 1**，可挂 CI / hook）。产物头部写明「自动生成，请勿手工编辑」。
-- **脚本默认只扫 `src/utils/<模块>/index.uts`**。位于别处的 `.uts` 必须显式登记到脚本的 `EXTRA_SOURCES`，本项目已登记这两处：
-
-  | 文件 | 谁导入它 |
-  | --- | --- |
-  | `src/store/types.uts` | `src/store/vapor/*.uts` |
-  | `src/i18n/index.ts` | `src/store/i18n.ts` |
-
-  **漏登记的后果就是上面那条 `Cannot find module` 一直挂着** —— 而且它只出现在 IDE 面板里，**不影响任何构建**（H5 / mp-weixin 都照样编译成功），所以极易被当噪音忽略。
-- 需要人工维护类型的模块登记在 `HANDWRITTEN`（脚本跳过，`--all` 可强制重生成）；本项目当前只有 `systemInfo`（含 `computed()`，无法静态推断）。
-  | `src/i18n/index.ts` | `src/store/i18n.ts` |
-
-  ```ts
-  declare const i18n: any;
-
-  export default i18n;
-  ```
-
-- **`--check` 曾经是假绿**：用法里承诺「不同步则退出码 1」，但代码从未设置 `process.exitCode`，**CI 里永远通过**。已修（`if (stale > 0) process.exitCode = 1`）。
-
-**怎么确认修好了（不要只看 IDE 是否还红）**：用项目自身 `tsconfig` 复现 tsserver 的解析，一次覆盖全部导入点：
-
-```js
-// 脚本必须放在项目根目录跑，否则 require('typescript') 解析不到
-const ts = require('typescript');
-const raw = ts.readConfigFile('tsconfig.json', ts.sys.readFile);
-const parsed = ts.parseJsonConfigFileContent(raw.config, ts.sys, process.cwd());
-const host = ts.createCompilerHost(parsed.options);
-console.log(ts.resolveModuleName('../types.uts', 'src/store/vapor/app.uts', parsed.options, host).resolvedModule);
-// → { resolvedFileName: '<项目>/src/store/types.d.uts.ts', extension: '.d.uts.ts' }
-//   undefined ⇒ 仍缺声明
-```
-
-**产物影响：只有一行 `"use strict";` 的空壳，无害但会出现在小程序 dev 产物里**
-
-`<name>.d.uts.ts` 是编译路径下的 `.ts` 文件，小程序 dev 产物照吐一份 `<name>.d.uts.js`：
-
-```bash
-cat unpackage/dist/dev/mp-weixin/src/i18n/index.d.uts.js   # → "use strict";
-```
-
-**这是本项目既有行为**（`src/utils/*/index.d.uts.js` 共 9 份同样存在），内容只有 `"use strict";`，且**没有任何产物 require 它**，可以不管。H5 发行产物（`unpackage/dist/build/web`）里**不会**出现 `*.d.uts.*`。
+- 当 `.ts` / `.uvue` 导入 `uni_modules/` 下的 `.uts` 插件（如 `route-bestX/index.uts`、`request-bestX/index.uts`、`lime-i18n`）时，其 TS 侧 ambient 模块声明统一收口在 `src/types/uni-modules.d.ts` 中维护，无需在 `src/` 业务目录生成 `.d.uts.ts` 文件。
 
 ---
 
@@ -666,7 +469,7 @@ export default {
 
 <!-- ✅ 正确：组件是 .uvue + <script setup>，且插件目录里不残留同名 .vue -->
 <template><mp-html :content="md" /></template>
-<script setup lang="uts">
+<script setup lang="ts">
 const props = defineProps<{ content: string }>()
 </script>
 ```
@@ -758,12 +561,12 @@ onUnmounted(() => {
 
   1. **第一层：常规跨端业务逻辑 / 流程分流（样式差异、业务参数、接口行为、标准跨端 API 调用等）**：
      - **严禁散落手写 `// #ifdef ...` 条件编译宏**！
-     - **必须统一引入 `@/src/config/env/platform.uts` 导出的平台布尔常量（`isH5` / `isWeb`、`isMpAlipay`、`isMpWeixin`、`isAppAndroid`、`isAppIOS`、`isAppHarmony`、`isApp`、`isMp`）进行普通 `if` 逻辑分支！**
+     - **必须统一引入 `@/src/config/env/platform.ts` 导出的平台布尔常量（`isH5` / `isWeb`、`isMpAlipay`、`isMpWeixin`、`isAppAndroid`、`isAppIOS`、`isAppHarmony`、`isApp`、`isMp`）进行普通 `if` 逻辑分支！**
      - 享有完备的 IDE 强类型检查，杜绝注释敏感崩溃、宏求值静默吞没与 WEB/H5 宏名混淆漏判风险，并由打包器进行精准 Tree-Shaking 消除未命中死分支。
 
   2. **第二层：端专属未在全平台声明的原生全局符号与特定专属 API（支付宝 `my`、微信 `wx`、浏览器 `window` / `document`、5+ 原生 `plus`、App 原生未实现 API 如 `uni.onKeyboardHeightChange`、Vue 应用级非 App 属性如 `app.config.globalProperties`、以及模板级静态裁切如 `TabViews.uvue`）**：
      - **必须且只能使用 `// #ifdef ...` 条件编译宏进行物理隔离！**
-     - **底层根因**：Android (Kotlin) / iOS 原生编译器在编译期执行的是**静态符号解析（Static Symbol Resolution）**。即使在运行时包裹在 `if (isMpAlipay)` 或 `if (isH5)` 或 `typeof my != 'undefined'` 内，由于底层 Kotlin 编译器在编译期构建语法树并绑定符号，未声明的符号在语法树分析阶段就会直接抛出 `error: 找不到名称“xxx” (error18)` 崩溃！
+     - **底层根因**：即使在运行时包裹在 `if (isMpAlipay)` 或 `if (isH5)` 内，未在全平台声明的全局符号（`window`、`my`、`wx`）在 TypeScript 类型检查和跨端静态编译阶段都会直接报错或打包异常。
      - 普通 `if` 控制流无法阻止原生编译期的静态符号解析；**唯有 `// #ifdef ...` 预编译指令能在进入原生编译器前物理切除该代码块**，保护 Kotlin / Swift 编译器不被未定义符号击溃。
 
 - **为什么严禁在常规业务逻辑中散落 `#ifdef`**：
@@ -772,7 +575,7 @@ onUnmounted(() => {
      - **宏求值抛错静默吞没**：预处理器通过 `new Function('with(context){ return (A || B) }')` 对多条件求值，若操作数中有未预置宏会直接抛 `ReferenceError` 并静默吞为 `false`，导致代码块无声消失；
      - **平台别名漏判**：本项目 `pnpm dev` 与 `build:h5` 走的是 `platform === 'web'` 上下文，手写 `#ifdef H5` 会因为上下文里 `WEB = true` 而 `H5 = false` 导致**漏掉整个 Web 构建**！而 `platform.uts` 内部已彻底封装好 `platform == 'web' || platform == 'h5'` 的完备映射。
   2. **零运行时开销与精准 Tree-Shaking**：
-     - `@/src/config/env/platform.uts` 导出的平台常量在各端均为**编译期定值**（叶子模块零反向引用，无 Kotlin `<clinit>` 循环死锁风险）；
+     - `@/src/config/env/platform.ts` 导出的平台常量在各端均为**编译期定值**（叶子模块零反向引用，无 Kotlin `<clinit>` 循环死锁风险）；
      - Vite / Rollup 在产物打包时会自动执行静态死分支消除（DCE），未命中平台的 `if (false)` 逻辑会被完全剔除，产物体积与直接手写条件编译完全相同。
   3. **代码可维护性与语法分析健全**：
      - 手写 `#ifdef` 会导致未命中的平台代码在 IDE 中整片变灰，重构时无法全局重命名符号，也无法享受 TypeScript / UTS 强类型语法检查，容易潜藏低级语法疏漏。
@@ -781,7 +584,7 @@ onUnmounted(() => {
 
 ```uts
 // ❌ 错误做法 1：企图在通用 if (isH5) 或 typeof window 中直接引用端专属未声明原生符号
-// 结果：在 Android App 编译时，Kotlin 静态符号解析失败，抛出 error: 找不到名称“window” (error18)
+// 结果：TypeScript 与跨端构建阶段因缺少 window 声明而报错
 function openGithub(): void {
   const url = 'https://github.com/cq112233/unibestX';
   if (isH5) {
@@ -792,7 +595,7 @@ function openGithub(): void {
 }
 
 // ❌ 错误做法 2：企图在通用 if (isMpAlipay) 中直接引用端专属未声明原生符号
-// 结果：在 Android App 编译时，Kotlin 静态符号解析失败，抛出 error: 找不到名称“my” (error18)
+// 结果：TypeScript 与非支付宝端构建阶段因缺少 my 声明而报错
 function hideAlipayHome(): void {
   if (isMpAlipay && typeof my != 'undefined') {
     my.hideBackHome(); // 💥 Kotlin 报 找不到名称“my”
@@ -819,7 +622,7 @@ function hideAlipayHome(): void {
 }
 
 // ✅ 正确做法（第一层：常规跨端业务逻辑，统一引入 platform 常量走常规 if）
-import { isH5, isApp } from '@/src/config/env/platform.uts';
+import { isH5, isApp } from '@/src/config/env/platform.ts';
 
 function getSharePath(): string {
   if (isH5) {
@@ -837,7 +640,7 @@ function getSharePath(): string {
 
 - **浏览器 API 禁令**：App 编译为原生 Kotlin / Swift，**不存在** `window`、`document`、`navigator`、`localStorage`、`sessionStorage`、`history` 等浏览器全局对象，Web / 小程序端可用的写法在 App 端会直接编译失败或在运行期炸掉。
   - **替代方式**：样式用 Vue `:style` 响应式绑定（见 2.1），不要 `document.documentElement.style.setProperty()`；存储用 `uni.setStorageSync` / `uni.getStorageSync`；跳转用 `useRouter()`（见分册 8）。
-  - **确实要做 Web 专属逻辑**：按 3.27 的两级分层处理 —— 常规分支用 `@/src/config/env/platform.uts` 的 `isH5` 常量；`window` 这类未在全平台声明的符号必须 `// #ifdef H5` 物理隔离。
+  - **确实要做 Web 专属逻辑**：按 3.27 的两级分层处理 —— 常规分支用 `@/src/config/env/platform.ts` 的 `isH5` 常量；`window` 这类未在全平台声明的符号必须 `// #ifdef H5` 物理隔离。
 - **非全端 API 必须先确认可用性**：例如 `uni.vibrateShort`、`uni.getLocale` 在 App-Android / iOS 上不被直接支持，裸调用会报 `请检查 xxx 的拼写是否正确`。
   - **规范**：此类 API 必须用条件编译包裹（如 `// #ifdef H5 || MP-WEIXIN`），或改用全端支持的等价 API。
 - **安全获取系统语言**：App 端 `uni.getLocale()` 不可靠，应用当前语言用 `uni.getSystemInfoSync().appLanguage`，系统底层语言用 `uni.getDeviceInfo().osLanguage`。
@@ -883,13 +686,13 @@ return out;
 
 ## 3.30 完整示例：一个「跨端正确」的能力封装模块
 
-> 这份代码把 3.27（两级分层）、3.28（浏览器 API / 非全端 API）、3.24（拍平）、3.21（长列表）的约束落在同一个模块里。可作为 `src/utils/<module>/index.uts` 的跨端写法样板。
+> 这份代码把 3.27（两级分层）、3.28（浏览器 API / 非全端 API）、3.24（拍平）、3.21（长列表）的约束落在同一个模块里。可作为 `src/utils/<module>/index.ts` 的跨端写法样板。
 
 ```uts
-// src/utils/platform/index.uts —— 跨端能力分流的标准写法
+// src/utils/platform/index.ts —— 跨端能力分流的标准写法
 
 // ---------- 1. 常规跨端逻辑：用 platform 常量走普通 if ----------
-import { isApp, isH5, isMpWeixin } from '@/src/config/env/platform.uts';
+import { isApp, isH5, isMpWeixin } from '@/src/config/env/platform.ts';
 
 /** 返回分享落地页路径（常规分流，不要写 #ifdef） */
 export function getSharePath(): string {
@@ -989,7 +792,7 @@ grep -c "编译为android class" <build.log>     # 必须 >= 1，否则本轮作
 ### 3.31.1 平台判断：先分流，再决定要不要 `#ifdef`
 
 ```uts
-import { isApp, isH5, isMp } from '@/src/config/env/platform.uts';
+import { isApp, isH5, isMp } from '@/src/config/env/platform.ts';
 
 // ✅ 常规业务分支：常量 + 普通 if
 export function getPageSize(): number {
@@ -1103,7 +906,7 @@ test -d unpackage/dist/dev/mp-weixin/src/store && echo "产物在"
 ### ① 用普通 `if` 包裹端专属未声明符号
 
 ```uts
-// ❌ Kotlin 静态符号解析失败：error18 找不到名称"window"
+// ❌ 缺少 window 声明，无法通过类型检查与非 Web 端构建
 if (isH5) {
   window.open(url, '_blank');
 }
@@ -1207,8 +1010,7 @@ CLI 被 IDE 抢缓存时仍返回 exit 0（3.18）。判据必须落到产物目
 
 | 现象 | 先查 |
 | :--- | :--- |
-| 编译成功但真机崩溃 | 3.15（命令是否进 Kotlin）、3.20（`vapor-render-target` 是否 `bytecode`） |
-| 只有 App 崩，H5 / 小程序正常 | 3.17 的四类：非空断言 / 下标越界 / 名称解析 / 原生对象强转 |
+| 构建成功但真机行为异常 | 3.20（`vapor-render-target` 是否 `bytecode`、是否在真机/模拟器实测原生能力） |
 | `ReferenceError: Xxx is not defined`（App 启动即报） | 3.11（`\p{...}`）/ 3.12（Kotlin-only API 进了 JS 层） |
 | 组件不渲染但编译通过 | 3.24（拍平吃事件）/ 3.25（选项式 `.vue`）/ 分册 4 的 easycom 前提 |
 | 流式内容到某一段必崩 | 3.23（半截块进渲染器） |
@@ -1218,17 +1020,15 @@ CLI 被 IDE 抢缓存时仍返回 exit 0（3.18）。判据必须落到产物目
 
 ## 3.34 自检红线清单（运行时层）
 
-- [ ] **1. 常规平台分流用 `platform.uts` 常量** —— 业务代码里不散落手写 `#ifdef`
+- [ ] **1. 常规平台分流用 `platform.ts` 常量** —— 业务代码里不散落手写 `#ifdef`
 - [ ] **2. 端专属未声明符号必须 `#ifdef`** —— `window` / `my` / `wx` / `plus` 不进普通 `if`
 - [ ] **3. 非全端 API 必须包裹或换等价写法** —— `uni.vibrateShort` / `uni.getLocale` 不裸调
 - [ ] **4. 条件编译标记不写斜杠前缀** —— 任何注释里都只写标记本身
-- [ ] **5. 不进 Kotlin 阶段就不算验证** —— `编译为android class` ≥ 1 才算数
-- [ ] **6. 不靠退出码判定编译结果** —— 判据落到产物目录
-- [ ] **7. 长列表用 `<list-view>` + `<list-item>`** —— 直系子项必须是 `list-item`
-- [ ] **8. 流式只推完整块快照** —— 半截块永不进富文本渲染器
-- [ ] **9. `flatten` 只给纯装饰** —— 有事件 / 依赖 `z-index` / `visibility` / 背景图的元素不加
-- [ ] **10. 第三方组件先确认写法** —— 只接受 `.uvue` + `<script setup>`
-- [ ] **11. 依赖原生 jar 的插件先准备自定义基座** —— 未就绪时整段 `#ifndef`
-- [ ] **12. `uni.$on` 必须配对 `uni.$off`** —— 回调具名，`onUnmounted` 注销
-- [ ] **13. App 启动即报错先查正则与 Kotlin-only API** —— 不用 `\p{...}`，不用 `getOrNull` 一类
-- [ ] **14. Vapor 构建与真机功能验证都必须通过** —— H5、小程序、App 共用同一份 TypeScript 业务源码
+- [ ] **5. 长列表用 `<list-view>` + `<list-item>`** —— 直系子项必须是 `list-item`
+- [ ] **6. 流式只推完整块快照** —— 半截块永不进富文本渲染器
+- [ ] **7. `flatten` 只给纯装饰** —— 有事件 / 依赖 `z-index` / `visibility` / 背景图的元素不加
+- [ ] **8. 第三方组件先确认写法** —— 只接受 `.uvue` + `<script setup>`
+- [ ] **9. 依赖原生 jar 的插件先准备自定义基座** —— 未就绪时整段 `#ifndef`
+- [ ] **10. `uni.$on` 必须配对 `uni.$off`** —— 回调具名，`onUnmounted` 注销
+- [ ] **11. App 启动即报错先查正则与原生专属 API** —— 不用 `\p{...}`，不在 JS 层调 Kotlin-only API
+- [ ] **12. Vapor 构建与真机功能验证都必须通过** —— H5、小程序、App 共用同一份 TypeScript 业务源码

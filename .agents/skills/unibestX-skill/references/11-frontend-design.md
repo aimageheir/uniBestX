@@ -167,7 +167,7 @@
 全局字体和字号缩放由 `useFontStore()` 统一管理：
 
 ```uts
-import { useFontStore } from '@/src/store/index.uts';
+import { useFontStore } from '@/src/store/index.ts';
 
 const fontStore = useFontStore();
 fontStore.setFont('alimama-daoli');

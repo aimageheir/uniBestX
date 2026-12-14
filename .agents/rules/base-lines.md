@@ -12,18 +12,15 @@ description: unibestX 最高底线 —— 任何代码都不能违反的框架�
 - **禁止浏览器 API**：`window`、`document`、`navigator`、`localStorage`、`history` 在 App 原生端不存在。样式用 `:style`，存储用 `uni.setStorageSync`，跳转用 `useRouter()`。
 - **跨端判断两级分层**：
   - 常规业务分支 → 用 `@/src/config/env/platform.ts` 的 `isH5` / `isApp` / `isMpWeixin` 等常量走普通 `if`；
-  - 端专属未声明符号（`window`、`my`、`wx`、`plus`）→ 必须 `// #ifdef ...` 物理隔离，普通 `if` 拦不住原生编译期符号解析（`error18`）。
+  - 端专属未声明符号（`window`、`my`、`wx`、`plus`）→ 必须 `// #ifdef ...` 物理隔离，普通 `if` 无法隔离静态检查与跨端打包。
 - **条件编译标记永远不写斜杠前缀**，注释里也只写标记本身。
 
-## 2. UTS 类型
+## 2. TypeScript 类型（Vapor + TS）
 
-- **禁止 `interface`**，对象结构一律 `type`。
-- **禁止 `undefined`**，空值只用 `null`；联合只允许 `T | null`。
-- **禁隐式 any / 隐式转换**：条件必须是显式布尔；`number` 与 `Array` 必须标注类型；函数参数与返回值必须标注。
-- **基础类型比较只用 `==` / `!=`**，不用 `===`。
-- **`as` 后面不写泛型实例化别名**（`as PageResult<Item>` ✅，`as FooPageResult` ❌，运行期 `ReferenceError`）。
-- **定时器句柄赋值防红线（TS2322）**：当定时器变量显式标注 `: number` 时，`setTimeout` / `setInterval` 赋值必须就地双层强转 `(setTimeout(...) as any) as number` / `(setInterval(...) as any) as number`，消除 VSCode / Volar 因 Node 全局类型污染导致的「不能将类型“Timeout”分配给类型“number”」报错与单层 `as number` 时的 TS2352 报错（详见 Skill 分册 1.26）。
-- **禁止属性方法内联声明泛型（UTS110111161）**：在 `type`、`class` 或 `interface` 的属性方法中严禁在方法签名上内联声明泛型形参（如 `fn: <T>(x: T) => T` ❌），必须将泛型提升到外层类型声明 `type Container<T> = { fn: (x: T) => T }`，或在属性中使用具体类型/`any`，或提取为独立顶层具名函数（详见 Skill 分册 1.30）。
+- **禁隐式 any**：开启严格类型检查，函数参数与返回值显式标注类型；避免滥用 `any`。
+- **空值处理**：按标准 TypeScript 规范处理 `null` / `undefined`（可用 `?.`、`??` 与可选参数 `?`）。
+- **弱类型收敛**：`Record<string, any>` / `JsonObject` 等弱类型仅限在 API 解析层或边界适配器中使用，不直接透传给页面模板。
+- **定时器句柄**：存在 `@types/node` 类型污染时，显式 `number` 标注的定时器可用 `window.setTimeout` 或 `ReturnType<typeof setTimeout>`。
 
 ## 3. 模板与样式底线
 
@@ -35,8 +32,8 @@ description: unibestX 最高底线 —— 任何代码都不能违反的框架�
 ## 4. 内置体系优先
 
 - **不脱离 unibestX 内置能力与 UI 生态库**：系统信息、环境变量、Toast、路由、接口请求、通用算法，一律先用项目封装；当 `uni_modules/` 中实际存在对应 UI 组件库（如 `rice-ui` / `uview-ultra`）或生态插件（如 `z-paging-x`、图标、图表等）时，页面若涉及相似功能，**必须优先使用现有组件，严禁无故重复手写造轮子**，并在使用/选型时主动向开发者确认。未安装对应库时不凭空臆造。
-- **导入一律别名**：`@/src/...`、`@/uni_modules/...`，不相对穿透；保留 `.uts` 后缀；第三方模块只从其**公开入口**导入，不穿透内部文件。
-- **禁止循环依赖**：`.ts` / `.ts` / `.js` 依赖必须保持单向 DAG，禁止直接或间接 `A → B → A`；`import`、`import type`、`export *` 与条件编译分支形成的依赖边一律计入。公共类型 / 常量 / 纯函数下沉到零依赖叶子文件（判定与正反例见 Skill 分册 1.22）。
+- **导入一律别名**：`@/src/...`、`@/uni_modules/...`，不相对穿透；业务模块保留 `.ts` 后缀，第三方 `uni_modules` 插件按其实际入口（如 `.uts` / `.ts`）导入；第三方模块只从其**公开入口**导入，不穿透内部文件。
+- **禁止循环依赖**：`.ts` / `.js` 依赖必须保持单向 DAG，禁止直接或间接 `A → B → A`；`import`、`import type`、`export *` 与条件编译分支形成的依赖边一律计入。公共类型 / 常量 / 纯函数下沉到零依赖叶子文件（判定与正反例见 Skill 分册 1.22）。
 - **Token 极限防御**：阅读超 200 行文件必须指定 `StartLine` 与 `EndLine` 精准切片，严禁全量 dump 大文件；公共类型一律下沉到零依赖叶子文件 `types.ts`，禁止通过读大组件查类型。
 
 ## 5. 交付
@@ -57,7 +54,7 @@ description: unibestX 最高底线 —— 任何代码都不能违反的框架�
 > 📖 **本文件只是底线开关，不含用法。**
 > 需要类型定义、完整模板、正反例、踩坑结论时，用 Read 打开 `.agents/skills/unibestX-skill/SKILL.md` 定位分册，再读对应分册：
 >
-> - UTS 语法与类型 → 分册 1
+> - TypeScript 语法与类型 → 分册 1
 > - 样式与布局 → 分册 2
 > - 跨端运行时与真机报错 → 分册 3
 > - 页面骨架 / 组件写法 / 生成流程 / 交付 → 分册 4

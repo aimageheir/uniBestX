@@ -11,7 +11,7 @@
 ## 9.1 职责边界：配置、生成物、运行时三层分离
 
 ```text
-src/tabbar/config.uts                 ← 唯一配置真源（人改）
+src/tabbar/config.ts                 ← 唯一配置真源（人改）
         │
         ├─ plugins/vite-plugin-tabbar-views.ts
         │     ├─ 生成 src/tabbar/components/TabViews.uvue
@@ -19,16 +19,16 @@ src/tabbar/config.uts                 ← 唯一配置真源（人改）
         │     └─ 同步 pages.json / TabContent 属性
         │
         └─ src/tabbar/core + adapters + ui   ← 运行时实现（框架维护）
-                 └─ src/tabbar/index.uts     ← 业务导入门面
+                 └─ src/tabbar/index.ts     ← 业务导入门面
 ```
 
 | 层 | 位置 | 规则 |
 | :--- | :--- | :--- |
-| 配置层 | `src/tabbar/config.uts` | **只改这里**；`list`、`midButton`、`type`、`glassEffect` 都在这里 |
+| 配置层 | `src/tabbar/config.ts` | **只改这里**；`list`、`midButton`、`type`、`glassEffect` 都在这里 |
 | 生成层 | `src/tabbar/components/TabViews.uvue` | **禁止手改**，下次 dev / 配置变更会被覆盖 |
 | 运行时核心 | `src/tabbar/core/` | 状态、导航、策略、生命周期、尺寸；业务不要直接 import |
 | 业务适配 | `src/tabbar/adapters/` | 主题、i18n、Navbar、平台、系统信息；业务不要直接 import |
-| 组合式入口 | `src/tabbar/hooks/` | 推荐业务使用，但统一从 `index.uts` 导入 |
+| 组合式入口 | `src/tabbar/hooks/` | 推荐业务使用，但统一从 `index.ts` 导入 |
 | UI 层 | `src/tabbar/ui/` | `default` / `capsule`，扩展新形态复制 `template.uvue` |
 
 ### 导入规则
@@ -41,18 +41,18 @@ import {
   useTabbarTheme,
   useTabbarMetrics,
   useTabbarI18n
-} from '@/src/tabbar/index.uts';
+} from '@/src/tabbar/index.ts';
 
 // ✅ 只读配置可以精准导入
-import { customTabbarConfig } from '@/src/tabbar/config.uts';
+import { customTabbarConfig } from '@/src/tabbar/config.ts';
 
 // ❌ 禁止业务直接穿透内部实现
-import { curIdx } from '@/src/tabbar/core/state.uts';
-import { themeTokens } from '@/src/tabbar/adapters/theme.uts';
+import { curIdx } from '@/src/tabbar/core/state.ts';
+import { themeTokens } from '@/src/tabbar/adapters/theme.ts';
 ```
 
 - `.uts` / `.uvue` 后缀必须保留；去掉后缀会导致 TS 侧丢补全并报 `TS2307`。
-- 底层具名函数仍从 `index.uts` 导出，兼容旧代码；**新代码优先 hooks**。
+- 底层具名函数仍从 `index.ts` 导出，兼容旧代码；**新代码优先 hooks**。
 
 ---
 
@@ -83,7 +83,7 @@ const {
 
 ---
 
-## 9.3 配置契约：新增 Tab 只改 `config.uts`
+## 9.3 配置契约：新增 Tab 只改 `config.ts`
 
 新增一项至少需要以下字段：
 
@@ -178,7 +178,7 @@ const { formatTabbarText, setTabbarItem } = useTabbarI18n();
 ### 9.5.1 切 Tab
 
 ```uts
-import { useTabbar } from '@/src/tabbar/index.uts';
+import { useTabbar } from '@/src/tabbar/index.ts';
 
 const { switchTabbar, handleTabbarClick } = useTabbar();
 
@@ -199,7 +199,7 @@ function goMe(): void {
 ### 9.5.2 设置角标
 
 ```uts
-import { useTabbar, useTabbarPage } from '@/src/tabbar/index.uts';
+import { useTabbar, useTabbarPage } from '@/src/tabbar/index.ts';
 
 const { setTabbarItemBadge } = useTabbar();
 const { resolveTabIndexByKey } = useTabbarPage();
@@ -215,7 +215,7 @@ if (meIndex >= 0) {
 ### 9.5.3 监听 Tab 重新显示
 
 ```uts
-import { useTabbarPage } from '@/src/tabbar/index.uts';
+import { useTabbarPage } from '@/src/tabbar/index.ts';
 
 const { onTabPageShow } = useTabbarPage();
 
@@ -234,7 +234,7 @@ onTabPageShow('me', (): void => {
 
 ```uts
 import { onHide, onShow } from '@dcloudio/uni-app';
-import { useTabbar, useTabbarPage } from '@/src/tabbar/index.uts';
+import { useTabbar, useTabbarPage } from '@/src/tabbar/index.ts';
 
 const { setCurIdxByKey } = useTabbar();
 const { notifyPageShow, notifyPageHide } = useTabbarPage();
@@ -272,7 +272,7 @@ onHide((): void => {
 
 | # | 错误写法 | 正确做法 |
 | :--- | :--- | :--- |
-| ① | 手改 `TabViews.uvue` / `pages.json` | 改 `config.uts` 或插件，构建会覆盖生成物 |
+| ① | 手改 `TabViews.uvue` / `pages.json` | 改 `config.ts` 或插件，构建会覆盖生成物 |
 | ② | 从 `useTabbar()` 解构 `activeThemeColor` | 从 `useTabbarTheme()` 获取 |
 | ③ | 使用数字下标设置角标 / 订阅事件 | 用 `tabType` + `resolveTabIndexByKey()` |
 | ④ | `setCurIdx()` 后以为会跳页面 | 它只改状态；要跳转用 `switchTabbar()` 或 `useRouter()` |
@@ -281,7 +281,7 @@ onHide((): void => {
 | ⑦ | 在 Tab 子视图重复 `notifyPageShow()` | 只在宿主页面 / 容器桥接一次 |
 | ⑧ | 自写固定高度 `50px` / `80px` | 用 `useTabbarMetrics()` 与 `<TabbarPlaceholder>` |
 | ⑨ | 新增 `type: 'glass'` | 保持现有形态，用 `glassEffect` 开关 |
-| ⑩ | 从 `core/` / `adapters/` 直接 import | 统一走 `@/src/tabbar/index.uts` |
+| ⑩ | 从 `core/` / `adapters/` 直接 import | 统一走 `@/src/tabbar/index.ts` |
 | ⑪ | 在 `computed` / 条件分支里调用订阅 hook | 在 `setup` 顶层同步调用 |
 | ⑫ | 自定义 UI 自己维护防连击 | 调 `handleTabbarClick()`，内部已有节流锁 |
 
@@ -297,15 +297,15 @@ pnpm exec stylelint "src/tabbar/**/*.uvue"
 git diff --check
 ```
 
-涉及原生 UI、安全区、原生 TabBar、液态玻璃或 Kotlin 编译行为时，还必须补充 HBuilderX / 真机验证；`typecheck` 与 H5 构建不能证明原生端通过。
+涉及原生 UI、安全区、原生 TabBar、液态玻璃或 原生端编译与运行行为时，还必须补充 HBuilderX / 真机验证；`typecheck` 与 H5 构建不能证明原生端通过。
 
 ---
 
 ## 9.8 自检红线清单
 
-- [ ] **1. 唯一真源**：Tab 增删改只改 `src/tabbar/config.uts`，未手改生成物。
+- [ ] **1. 唯一真源**：Tab 增删改只改 `src/tabbar/config.ts`，未手改生成物。
 - [ ] **2. 稳定标识**：事件订阅、角标、索引同步使用 `tabType`，未写死数字下标。
-- [ ] **3. hooks 入口**：业务统一从 `@/src/tabbar/index.uts` 导入 hooks。
+- [ ] **3. hooks 入口**：业务统一从 `@/src/tabbar/index.ts` 导入 hooks。
 - [ ] **4. 主题归属**：`activeThemeColor` 从 `useTabbarTheme()` 获取。
 - [ ] **5. 导航归属**：切 Tab 走 `switchTabbar()` / `useRouter()`，未裸调原生导航。
 - [ ] **6. 生命周期**：页面重新显示场景优先 `onTabPageShow()`。

@@ -266,7 +266,7 @@ OrderView.uvue
 src/sub/order/list/list.uvue
 src/sub/order/detail/detail.uvue
         │
-        └── 都可以调用 src/api/order/order.uts
+        └── 都可以调用 src/api/order/order.ts
 ```
 
 ---
@@ -322,7 +322,7 @@ src/sub/order/detail/detail.uvue
 
 落位规则：
 
-- **页面私有 Hook**：只有 1 个时推荐平铺在页面同级（如 `src/sub/order/list/useOrderListQuery.uts`）；多个时放入页面 `hooks/`；
+- **页面私有 Hook**：只有 1 个时推荐平铺在页面同级（如 `src/sub/order/list/useOrderListQuery.ts`）；多个时放入页面 `hooks/`；
 - **模块共享 Hook**：放在 `src/sub/<module>/hooks/`（同模块多页面共用）；
 - **全局通用 Hook**：放在 `src/hooks/`（跨业务全局通用）。
 
@@ -342,59 +342,59 @@ API 始终按**业务模块**聚合，不按 TabBar / 非 TabBar 分叉，也不
 
 ```text
 src/api/login/
-└── login.uts
+└── login.ts
 ```
 
 ### 2. 多页面业务模块
 
 ```text
 src/api/order/
-├── types.uts          # 被多个文件共用的类型
-├── order.uts          # 多个页面共用的接口
-├── list.uts           # 仅订单列表页使用
-├── detail.uts         # 仅订单详情页使用
-└── edit.uts           # 仅订单编辑页使用
+├── types.ts          # 被多个文件共用的类型
+├── order.ts          # 多个页面共用的接口
+├── list.ts           # 仅订单列表页使用
+├── detail.ts         # 仅订单详情页使用
+└── edit.ts           # 仅订单编辑页使用
 ```
 
 对应关系：
 
 ```text
 src/sub/order/list/list.uvue
-    -> @/src/api/order/list.uts
+    -> @/src/api/order/list.ts
 
 src/sub/order/detail/detail.uvue
-    -> @/src/api/order/detail.uts
+    -> @/src/api/order/detail.ts
 
 src/sub/order/edit/edit.uvue
-    -> @/src/api/order/edit.uts
+    -> @/src/api/order/edit.ts
 
 多个页面共用
-    -> @/src/api/order/order.uts
+    -> @/src/api/order/order.ts
 ```
 
 ### 3. 拆分规则
 
 | 场景 | 文件位置 |
 | :--- | :--- |
-| 业务模块只有一个页面 | `src/api/<module>/<module>.uts` |
-| 某接口只服务一个页面 | `src/api/<module>/<page>.uts` |
-| 多个页面共用同一组接口 | `src/api/<module>/<module>.uts` |
-| 类型被两个以上文件共用 | `src/api/<module>/types.uts` |
-| 接口域需要独立演进 | `src/api/<module>/<domain>.uts` |
+| 业务模块只有一个页面 | `src/api/<module>/<module>.ts` |
+| 某接口只服务一个页面 | `src/api/<module>/<page>.ts` |
+| 多个页面共用同一组接口 | `src/api/<module>/<module>.ts` |
+| 类型被两个以上文件共用 | `src/api/<module>/types.ts` |
+| 接口域需要独立演进 | `src/api/<module>/<domain>.ts` |
 
 禁止：
 
 - 为了页面整齐把每个接口函数拆成单独文件；
 - 所有页面接口都堆进一个巨型文件；
-- 建立 `src/api/<module>/index.uts` 聚合入口；
-- 页面目录内出现 `mock.uts` 或数据集文件。
+- 建立 `src/api/<module>/index.ts` 聚合入口；
+- 页面目录内出现 `mock.ts` 或数据集文件。
 
 所有引用一律精准导入：
 
 ```uts
-import { fetchOrderListApi } from '@/src/api/order/list.uts';
-import { fetchOrderDetailApi } from '@/src/api/order/detail.uts';
-import type { OrderItem } from '@/src/api/order/types.uts';
+import { fetchOrderListApi } from '@/src/api/order/list.ts';
+import { fetchOrderDetailApi } from '@/src/api/order/detail.ts';
+import type { OrderItem } from '@/src/api/order/types.ts';
 ```
 
 ---
@@ -405,7 +405,7 @@ import type { OrderItem } from '@/src/api/order/types.uts';
 
 - 页面目录内部使用相对路径，如 `./components/OrderHeader.uvue`。
 - 页面目录之外一律使用 `@/src/...`。
-- API 引用必须使用别名，如 `@/src/api/order/list.uts`。
+- API 引用必须使用别名，如 `@/src/api/order/list.ts`。
 - 第三方模块只从其公开入口导入。
 
 ### 2. 命名
@@ -418,7 +418,7 @@ import type { OrderItem } from '@/src/api/order/types.uts';
 | 模块目录 | kebab-case | `modules/order-list/` |
 | 模块组件 | PascalCase + `Module` | `OrderListModule.uvue` |
 | 视图组件 | PascalCase | `OrderCell.uvue` |
-| 接口文件 | 与页面或接口域同名 | `list.uts`、`detail.uts` |
+| 接口文件 | 与页面或接口域同名 | `list.ts`、`detail.ts` |
 | 接口函数 | `Api` 后缀 | `fetchOrderListApi` |
 
 ---
@@ -461,7 +461,7 @@ import type { OrderItem } from '@/src/api/order/types.uts';
 | 组件何时提升到 `src/components/`？ | 超过 2 个页面使用，即第 3 个页面开始 |
 | 公共组件能发请求吗？ | 不能，只做纯展示 |
 | API 怎么组织？ | 按业务模块聚合到 `src/api/<module>/` |
-| API 目录能建 `index.uts` 聚合吗？ | 不能，使用精准导入 |
+| API 目录能建 `index.ts` 聚合吗？ | 不能，使用精准导入 |
 | 页面 / 组件最大多少行？ | 500 行 |
 
 ---
@@ -480,8 +480,8 @@ import type { OrderItem } from '@/src/api/order/types.uts';
 - [ ] **10. 组件提升门槛**：超过 2 个页面使用才进入 `src/components/`。
 - [ ] **11. 公共组件纯展示**：`src/components/` 只接收 Props、抛出 Emits。
 - [ ] **12. API 按模块聚合**：接口位于 `src/api/<module>/`，不按页面机械复制目录。
-- [ ] **13. API 精准导入**：使用具体 `.uts` 文件，不建 `index.uts` 聚合入口。
-- [ ] **14. 无页面数据集**：页面目录无 `mock.uts`，页面 / 组件无硬编码假数据。
+- [ ] **13. API 精准导入**：使用具体 `.uts` 文件，不建 `index.ts` 聚合入口。
+- [ ] **14. 无页面数据集**：页面目录无 `mock.ts`，页面 / 组件无硬编码假数据。
 - [ ] **15. 不为拆而拆**：单一业务块默认留在根页面；`components/` 也只在确有复用或独立维护价值时创建，不为了拆视图而创建 `modules/`。
 - [ ] **16. 弹窗组件化**：自定义弹窗放在对应 `components/` 中，不内联在根组件。
 - [ ] **17. 文件行数**：页面 / 组件不超过 500 行；API 文件按接口域拆分。

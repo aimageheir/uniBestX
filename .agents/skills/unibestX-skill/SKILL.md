@@ -1,16 +1,16 @@
 ---
 name: unibestX-skill
-description: Use when developing, compiling, refactoring, or troubleshooting uni-app X (.uvue / .uts / .ts) projects, handling UTS strict type constraints (UTS110111163, UTS110111119, UTS110111120, ClassCastException, error17 Any? slot props), Tailwind CSS styling and layout engine limitations, page skeleton conventions, visual direction and anti-template UI decisions, typography and palette systems, or platform-specific cross-end issues across App (Android Kotlin, iOS Swift), HarmonyOS (ArkTS), Web, and Mini-Programs.
+description: Use when developing, compiling, refactoring, or troubleshooting uni-app X (.uvue / .ts) Vapor projects, handling TypeScript strict type conventions, Tailwind CSS styling and layout engine limitations, page skeleton conventions, visual direction and anti-template UI decisions, typography and palette systems, or cross-end issues across App, Web, and Mini-Programs.
 ---
 
-# unibestX-skill (uni-app X & UTS 规范、真实案例与代码生成指南)
+# unibestX-skill (uni-app X Vapor & TypeScript 规范、真实案例与代码生成指南)
 
 ## 任务目标
 
-- 让 AI / Agent 在 unibestX（uni-app X）项目里**写出能一次编译通过**的 `.uvue` / `.uts` / `.ts` / `.scss` 代码，不踩 UTS 名义强类型与原生渲染的坑。
+- 让 AI / Agent 在 unibestX（uni-app X Vapor）项目里**写出一次编译通过**的 `.uvue` / `.ts` / `.scss` 代码，遵循 TypeScript 强类型规范与 Vapor 渲染引擎约束。
 - 新增页面时**结构可照抄、接口归属同批交付**：骨架来自分册 4 / 5，接口按业务模块归入 `src/api/<module>/`（分册 6）。
 - 新建 / 重做界面时先建立**业务专属的视觉方向**：配色、排版、布局与唯一记忆点来自业务主体，不套通用 AI 模板（分册 11）。
-- 跨端行为可控：App（Kotlin）/ 鸿蒙（ArkTS）/ Web / 小程序的差异，先按分册 3 判定，再做条件编译或门面分流。
+- 跨端行为可控：App / Web / 小程序的差异，先按分册 3 判定，再做条件编译或门面分流。
 - 排错以**根因 + 可复现证据**收尾，不靠猜测和「改改试试」。
 - 交付前必须过 A.2 红线清单与真实验证命令，**没有验证输出就不算完成**。
 
@@ -20,8 +20,7 @@ description: Use when developing, compiling, refactoring, or troubleshooting uni
 
 ## 概述
 
-uni-app X 采用 UTS (uni type script) 语言与原生渲染引擎，跨端直接编译为原生代码（Android 编译为 Kotlin，iOS 插件编译为 Swift，鸿蒙插件编译为 ArkTS，Web / 小程序编译为 JS）。  
-与宽容的 TypeScript / JavaScript 不同，UTS 采用**名义强类型系统（Nominal Strong Typing）**与**原生渲染规范** —— 很多在 TS 里「只是警告」的写法，在 UTS 里是编译失败或真机崩溃。
+unibestX 采用 **uni-app X Vapor 渲染模式 + TypeScript** 架构：业务代码与页面脚本统一使用 `.ts` 与 `<script setup lang="ts">`，通过 Vapor 引擎实现跨端高性能渲染（App / Web / 小程序），仅第三方原生插件（`uni_modules/`）按其自身入口保留 `.uts` 或 `.ts`。
 
 本 Skill 采用 **「1 个入口 + 11 个分册」** 结构：入口常驻任务目标、交互流程与 A.1 / A.2 速查；成体系的铁律、正反例与实测结论都在 `references/` 分册里，**命中即必须 Read**。
 
@@ -54,7 +53,7 @@ uni-app X 采用 UTS (uni type script) 语言与原生渲染引擎，跨端直�
 
 1. **任务识别与复杂度分级** —— 判断任务类型、复杂度等级，以及是否命中本 Skill 的触发条件。
 2. **规范加载** —— 按「资源索引 · 规范分册」Read 命中的分册，核对完整正反例；多个分册命中就全部读。
-3. **实现** —— 模板优先、Utils-First、新增页面同步建接口层，按 UTS 语法铁律写代码。
+3. **实现** —— 模板优先、Utils-First、新增页面同步建接口层，按 TypeScript 与 Vapor 规范写代码。
 4. **红线自检** —— 逐条过 A.2 清单与所读分册末尾的自检项。
 5. **验证与交付** —— 真实运行验证命令，附证据交付；未经确认不提交。
 6. **规范分歧处理** —— 发现 Skill 与代码不符，只在回复中提建议，等开发者裁决。
@@ -67,19 +66,17 @@ uni-app X 采用 UTS (uni type script) 语言与原生渲染引擎，跨端直�
 
 **触发条件**（命中任一即触发本 Skill）：
 
-- 编写、重构或新增 `.uvue`、`.uts`、`.ts`、`.scss` 文件时
+- 编写、重构或新增 `.uvue`、`.ts`、`.scss` 文件时
 - 规划或生成新页面结构、骨架布局与视口高度（`availableHeight`）时；新增页面与已有页面同属业务模块时，先确认是否聚合，不得擅自迁移存量页面
 - **新建页面、重做 UI、判断页面是否「像模板」，或需要确定配色 / 字体 / 布局 / 动效方向时**（分册 11）
-- **新增页面并接入 `src/api/<module>/` 业务模块接口层（接口函数 + 类型 + 数据集，按需拆 `types.uts`）时**、把页面里的假数据抽成接口函数时
+- **新增页面并接入 `src/api/<module>/` 业务模块接口层（接口函数 + 类型 + 数据集，按需拆 `types.ts`）时**、把页面里的假数据抽成接口函数时
 - 对接后端真实接口、写 `http` 请求 / 文件上传 / SSE 流式接口时
 - **使用 `src/http` 业务实例、`src/api` 接口层，或 `useQuery` / `useMutation` / `useQueryClient` 时**（分册 10）
 - **新增 / 删除 Tab、切换 TabBar 模式、调整 UI / 角标、监听 Tab 生命周期、处理底部安全区时**（分册 9）
 - **获取系统信息、视口高度、状态栏 / 导航栏高度，或读取环境变量、API 域名、调用 Toast 时**
 - **在页面 / 组件里做跳转（push / replace / switchTab / back）或读当前路由信息（path / query / meta / name）时**（分册 8）
 - 使用 Tailwind CSS 编写跨端 UI、按钮排版、文本颜色与安全区适配时
-- 遇到 UTS 强类型编译错误（`UTS110111163`、`UTS110111119`、`UTS110111120`、`UTS100006`、`error17`）
-- 遇到 Android / iOS 原生运行时报错（`ClassCastException: Map cannot be cast to UTSJSONObject`）
-- 进行 Vapor 渲染、跨端运行时适配或 Easycom 组件库开发时
+- 遇到 TypeScript 类型校验报错或 Vapor 跨端运行时适配、Easycom 组件库开发时
 
 **处理逻辑**：
 
@@ -109,17 +106,17 @@ uni-app X 采用 UTS (uni type script) 语言与原生渲染引擎，跨端直�
 - **脚手架优先（极低 Token 消耗）**：新建页面、组件或 Hook 时，优先推荐使用内置脚手架命令 `pnpm plop page` / `pnpm plop component` / `pnpm plop hook` 秒级生成标准骨架，杜绝语法错误并大幅降低 Token 消耗。
 - **模板与案例优先**：页面结构照分册 4 的标杆案例、分册 4 的标准模板，不自创骨架。统一使用 `components/`，不设 `common/`；`components/` 与 `modules/` 均按需创建，简单业务默认只写根页面，不为了拆分而创建目录。
 - **视觉方向先于组件堆叠**：新建或重做界面时，先按分册 11 写紧凑设计计划，明确业务主体、唯一任务、4–6 个颜色 Token、3–5 级排版层级与一个 signature，再选组件与样式。
-- **UTS 语法铁律**：`type` 不用 `interface`、空值用 `null` 不用 `undefined`、基础类型比较用 `==` / `!=`、条件必须显式布尔（见 A.2 第 1–4 条）。
-- **新增页面必须接入接口层**：同一次改动接入 `src/api/<module>/`，模块首次出现时建接口文件；类型被两个以上文件共用时才拆 `types.uts`，接口文件不设行数上限；页面目录下严禁数据集文件，页面与组件里严禁 `ref([...])` 硬编码假数据（分册 6）。
-- **Utils-First**：系统信息、环境变量、Toast、路由、通用算法先查 `@/src/utils/` 与 `uni_modules/` 六个生态库，不手写（分册 7）。
-- **跨端显式分流**：常规逻辑用 `@/src/config/env/platform.uts` 常量；端专属原生全局符号用条件编译宏物理隔离（分册 3.27）。
+- **TypeScript 语法铁律**：严禁隐式 `any`、显式标注函数入参/返回值与集合类型、避免未映射的弱类型透出 API 层（见 A.2）。
+- **新增页面必须接入接口层**：同一次改动接入 `src/api/<module>/`，模块首次出现时建接口文件；类型被两个以上文件共用时才拆 `types.ts`，接口文件不设行数上限；页面目录下严禁数据集文件，页面与组件里严禁 `ref([...])` 硬编码假数据（分册 6）。
+- **Utils-First**：系统信息、环境变量、Toast、路由、通用算法先查 `@/src/utils/` 与 `uni_modules/` 生态库，不手写（分册 7）。
+- **跨端显式分流**：常规逻辑用 `@/src/config/env/platform.ts` 常量；端专属原生全局符号用条件编译宏物理隔离（分册 3.27）。
 - **不得擅自修改本 Skill**（见「注意事项 · 交互规范」）。
 
 ### 4. 红线自检
 
 **触发条件**：代码改完、准备交付。
 
-**处理逻辑**：逐条核对 A.2 的 55 条红线，以及所读分册末尾的自检清单；命中即改，改完重新自检。重点复核：`interface` / `undefined` / `===`、UTS / TS / JS 循环依赖、动态 `:style` 强转、`gap` 与 `space-*`、链式 `.catch()`、页面跳转是否走 `useRouter()`、新增页面是否已建接口层、视觉方案是否只是通用模板。
+**处理逻辑**：逐条核对 A.2 红线清单，以及所读分册末尾的自检清单；命中即改，改完重新自检。重点复核：TS / JS 循环依赖、`gap` 与 `space-*`、页面跳转是否走 `useRouter()`、新增页面是否已建接口层、视觉方案是否只是通用模板。
 
 ### 5. 验证与交付
 
@@ -143,10 +140,10 @@ uni-app X 采用 UTS (uni type script) 语言与原生渲染引擎，跨端直�
 
 - **新建页面 / 重做 UI**：分册 11（视觉方向与设计计划）→ 4（流程与模板）→ 5（层级与拆分）→ 6（接口层）→ 7（工具库）→ 8（路由）；涉及 TabBar 加 9，涉及网络 / 异步 hooks 加 10。
 - **新增组件**：分册 4（组件契约与模板）→ 5（组件提升边界）→ 11（组件视觉层级与文案）；涉及样式能力与跨端兼容加 2。
-- **编译 / 运行报错**：按报错码或现象定位分册 1（UTS 语法）或分册 3（跨端运行时）；先找根因，再改代码。
+- **编译 / 运行报错**：按现象定位分册 1（TypeScript 规范）或分册 3（跨端运行时）；先找根因，再改代码。
 - **样式 / 布局问题**：先判断是「审美与视觉方向」还是「原生样式能否生效」：前者读分册 11 定方向，后者读分册 2 查 flex / 单位 / 文本宿主 / 边框 / 安全区等引擎限制。
 - **接口对接 / Mock 数据**：分册 6；涉及 `src/http` 实例、鉴权、错误归一或 Query hooks 时同时读分册 10；后端就绪只换函数体，签名冻结。
-- **TabBar 配置 / 模式 / 生命周期 / 底部避让**：分册 9；只改 `src/tabbar/config.uts`，业务优先使用 `useTabbar*` hooks。
+- **TabBar 配置 / 模式 / 生命周期 / 底部避让**：分册 9；只改 `src/tabbar/config.ts`，业务优先使用 `useTabbar*` hooks。
 - **HTTP / 异步状态管理**：分册 10；页面 → `src/api` → `src/http`，读写分别用 `useQuery` / `useMutation`。
 - **跳转与路由参数**：分册 8；`useRouter()` / `useRoute()`，禁止原生 `uni.navigateTo` 与 `onLoad(options)`。
 - **跨端差异 / 条件编译**：分册 3；两级分层治理（常量分流 vs `#ifdef` 物理隔离）。
@@ -166,7 +163,7 @@ uni-app X 采用 UTS (uni type script) 语言与原生渲染引擎，跨端直�
 | 分册文件 | 收录内容 | 何时 Read |
 | :--- | :--- | :--- |
 | [references/0-redlines.md](references/0-redlines.md) | **0 红线清单与排查对照手册**（A.1 快速排查对照表 30+ 条 + A.2 代码生成红线清单 55 条） | 代码生成前必检、交付前自检、遇到典型编译/运行时报错快速定位 |
-| [references/1-uts-syntax.md](references/1-uts-syntax.md) | **1 UTS 强类型与语法手册**（29 条铁律 + 类型声明/导入 + 类型能力 + 完整可编译示例 + 7 类场景写法 + 17 条坑点 + 报错索引 + 速查表 + 15 条红线） | 定义对象结构与类型标注、写 `export` / `class` / 闭包 / 定时器回调 / 集合遍历 / 联合类型上的三元表达式 / Promise 的 `.then` 与 `.catch` / **`UTSJSONObject` 下标取值** / **Pinia 基类方法重写**；遇 `UTS110111163`、`UTS110111119`、`UTS110111120`、`error1`、`error17`、`error18`、`error25`、`NoSuchMethodError`、`Expression expected`、VSCode 里的 `TS2322 不能将类型"Timeout"分配给类型"number"`、运行期 `ReferenceError: XxxPageResult is not defined` |
+| [references/1-uts-syntax.md](references/1-uts-syntax.md) | **1 TypeScript 类型与编码规范手册**（强类型标注 · 导入/导出 DAG · 跨端安全写法 · 定时器/事件/集合规范 · 常见坑点与红线） | 定义对象结构与类型标注、写 `export` / `class` / 闭包 / 定时器回调 / 集合遍历；遇 `TS2322`、`TS2352`、循环依赖或类型收敛问题 |
 | [references/2-styling.md](references/2-styling.md) | **2 样式与原生渲染手册**（26 条铁律 + 完整页面示例 + 7 类场景写法 + 17 条坑点 + 样式能力矩阵 + 20 条红线） | 写 `.scss` / Tailwind 工具类；处理按钮与文本排版、**安全区工具类 `p-safe` / `pt-safe` / `pb-safe`**、**行高 `leading-[...]`**、**SCSS 变量运行时动态化、`uni.scss` 覆盖**、高度单位、阴影边框、字号字重、行内嵌套样式、样式不生效或表现不一致 |
 | [references/3-runtime.md](references/3-runtime.md) | **3 跨端运行时手册**（29 条铁律 + 跨端能力封装示例 + 7 类场景写法 + 16 条坑点 + 渲染模式/条件编译宏/假绿判定速查 + 14 条红线） | Vapor 渲染规则、平台能力差异与条件编译、**全局跨端平台判断规范（统一使用 `@/src/config` 常量，除 TabViews.uvue 外严禁在 src/ 散落手写 `#ifdef`）**、**禁止浏览器特有 API `window` / `document` / `localStorage` 与非全端 API 裸调用（含 `getLocale` 安全取语言）**、**Vite 自定义页面插件开发约束**、UTS 插件与自定义基座、**第三方组件（选项式 `.vue`）是否可用**、Markdown 渲染、真机与 Kotlin 报错、编译验证命令选择 |
 | [references/4-page-component.md](references/4-page-component.md) | **4 页面与组件手册**（三种页面骨架 · `definePage` 全字段 · **标准业务页：`useRoute` / `useRouter` + `useQuery` / `useMutation` / `useQueryClient`** · easycom · **4.5 组件写法：根节点 / props / emits / expose / 取数边界** · 流程与交付 · 坑点 · 速查 · 红线） | **新建 / 改造页面或组件必读**：骨架怎么搭、`definePage` 写哪些字段、带接口的页面怎么写、**组件文件怎么写**、如何交付 —— **优先照抄，不要自创结构** |
@@ -184,15 +181,15 @@ uni-app X 采用 UTS (uni type script) 语言与原生渲染引擎，跨端直�
 
 | 资源 | 位置 | 用途 |
 | :--- | :--- | :--- |
-| 项目开发规约 | [CLAUDE.md](../../../CLAUDE.md) | 任务复杂度分级门槛、新增页面必建接口层、禁止 `interface` |
+| 项目开发规约 | [CLAUDE.md](../../../CLAUDE.md) | 任务复杂度分级门槛、新增页面必建接口层、代码规范 |
 | 项目规则（分层加载） | [.agents/rules/](../../rules/)：`base-lines.md`（Always On）· `api-standard.md` / `page-standard.md` / `router-standard.md`（Glob）· `naming-standard.md` / `commit-rule.md`（Model Decision） | 规则只写「对错判定」；本 Skill 是其**按需展开版**（用法 / 类型 / 模板 / 正反例） |
 | 页面目录 | `src/pages/<page>/`（TabBar 单页）、`src/sub/<page>/`（非 TabBar 单页）、`src/sub/<module>/<page>/`（非 TabBar 多页面业务模块） | 页面结构与私有视图（分册 5） |
-| 接口层 | `src/api/<module>/<file>.uts`（类型 / 数据集默认内联，按需拆 `types.uts`） | 按业务模块聚合，后端就绪只换函数体（分册 6） |
-| 系统信息 | `src/utils/systemInfo/index.uts` | `availableHeight`、`statusBarHeight`、`navBarHeight`、`safeAreaBottom`（分册 7） |
-| 环境变量 | `src/config/env/env.uts`、`src/config/env/platform.uts` | `getApiBaseUrl()`、`isDev()`、`isH5` / `isApp` 等平台常量（分册 7） |
-| 路由 | `uni_modules/route-bestX/index.uts`（`useRoute` / `useRouter` / 路径工具 / `routeState`）、`src/router/index.uts`（业务门面与 `router` 单例）、`src/router/guards/`（业务守卫） | `useRoute()` / `useRouter()`（分册 8） |
-| TabBar | `src/tabbar/index.uts`（hooks 门面）、`src/tabbar/config.uts`（唯一配置真源）、`src/tabbar/components/TabViews.uvue`（生成物） | `useTabbar*` hooks、模式与底部避让（分册 9） |
-| HTTP 网络层 | `src/http/index.uts`（`http` / `secondaryHttp`）、`src/api/<module>/<file>.uts`（接口函数）、`uni_modules/request-bestX/index.uts`（hooks / 类型） | 页面 → api → http，读写用 Query hooks（分册 10） |
+| 接口层 | `src/api/<module>/<file>.ts`（类型 / 数据集默认内联，按需拆 `types.ts`） | 按业务模块聚合，后端就绪只换函数体（分册 6） |
+| 系统信息 | `src/utils/systemInfo/index.ts` | `availableHeight`、`statusBarHeight`、`navBarHeight`、`safeAreaBottom`（分册 7） |
+| 环境变量 | `src/config/env/env.ts`、`src/config/env/platform.ts` | `getApiBaseUrl()`、`isDev()`、`isH5` / `isApp` 等平台常量（分册 7） |
+| 路由 | `uni_modules/route-bestX/index.uts`（`useRoute` / `useRouter` / 路径工具 / `routeState`）、`src/router/index.ts`（业务门面与 `router` 单例）、`src/router/guards/`（业务守卫） | `useRoute()` / `useRouter()`（分册 8） |
+| TabBar | `src/tabbar/index.ts`（hooks 门面）、`src/tabbar/config.ts`（唯一配置真源）、`src/tabbar/components/TabViews.uvue`（生成物） | `useTabbar*` hooks、模式与底部避让（分册 9） |
+| HTTP 网络层 | `src/http/index.ts`（`http` / `secondaryHttp`）、`src/api/<module>/<file>.ts`（接口函数）、`uni_modules/request-bestX/index.uts`（hooks / 类型） | 页面 → api → http，读写用 Query hooks（分册 10） |
 | 生态工具库 | `uni_modules/`（`lime-shared`、`lime-use`、`lime-color`、`lime-dayuts`、`bignumber-bestX`、`crypto-bestX`） | 通用算法能力优先复用（分册 6.5） |
 | 生态库演示页 | `src/sub/*FunctionDemo/` | 对照真实用法，复制前先看这里的既有先例 |
 
@@ -209,12 +206,11 @@ uni-app X 采用 UTS (uni type script) 语言与原生渲染引擎，跨端直�
 
 ### 规范约束
 
-- 严禁使用 `interface`，所有对象结构统一用 `type`（规避 `UTS110111163`）。
-- 严禁使用 `undefined`，空值统一 `null`；条件判断必须显式与 `null` / 空串比较。
-- **严禁 `.uts` / `.ts` / `.js` 模块形成直接或间接循环依赖**（`A → B → A`，包含 `import`、`import type`、`export *` 转发与条件编译分支）；模块依赖必须保持单向有向无环图（DAG），公共类型、常量与纯函数下沉到叶子文件，见分册 1.22。
+- 严禁隐式 `any`，函数入参、返回值及响应式状态显式标注 TypeScript 类型；避免未映射的弱类型透出 API 层。
+- **严禁 `.ts` / `.js` 模块形成直接或间接循环依赖**（`A → B → A`，包含 `import`、`import type`、`export *` 转发与条件编译分支）；模块依赖必须保持单向有向无环图（DAG），公共类型、常量与纯函数下沉到叶子文件，见分册 1.22。
 - 新增页面必须接入 `src/api/<module>/` 业务模块接口层，页面与组件里不得出现硬编码假数据。
-- 跨端差异先判定端与触发条件，再做条件编译或门面分流；不得按 TS / Vue 的通用经验臆断。
-- 涉及端专属原生全局符号（`window`、`wx`、`my`、`uni.onKeyboardHeightChange` 等）必须 `#ifdef` 物理隔离，普通 `if` 拦不住原生编译期的符号解析。
+- 跨端差异先判定端与触发条件，再做条件编译或门面分流；不得按 Web 的通用经验臆断原生/小程序端行为。
+- 涉及端专属原生全局符号（`window`、`wx`、`my`、`uni.onKeyboardHeightChange` 等）必须 `#ifdef` 物理隔离。
 
 ### 质量
 
@@ -234,12 +230,12 @@ uni-app X 采用 UTS (uni type script) 语言与原生渲染引擎，跨端直�
 ### 示例 1：用户提出「新增一个订单列表页」
 
 - **用户**：帮我加一个订单列表页。
-- **助手**：判定为第 2 级任务 → Read 分册 11 / 4 / 5 / 6 / 8 → 先按分册 11 定业务视觉方向与设计计划 → 照分册 4 模板建页面骨架（上固定 + 下滚动、`availableHeight`）→ 按业务模块接入 `src/api/order/order.uts`（类型与数据集内联） → 跳转走 `useRouter()` → 过 A.2 红线 → 跑编译验证后交付。
+- **助手**：判定为第 2 级任务 → Read 分册 11 / 4 / 5 / 6 / 8 → 先按分册 11 定业务视觉方向与设计计划 → 照分册 4 模板建页面骨架（上固定 + 下滚动、`availableHeight`）→ 按业务模块接入 `src/api/order/order.ts`（类型与数据集内联） → 跳转走 `useRouter()` → 过 A.2 红线 → 跑编译验证后交付。
 
-### 示例 2：用户贴出编译报错
+### 示例 2：用户贴出 TypeScript / 渲染报错
 
-- **用户**：`error: UTS110111163`，我这个类型定义怎么改？
-- **助手**：定位为「用了 `interface`」→ 改 `type` → 顺带检查同文件是否还有 `undefined`、`===` 等同类问题（A.2 第 1–4 条）→ 给出修改后的完整片段。
+- **用户**：`TS2322` / 定时器或类型校验报错怎么改？
+- **助手**：定位具体类型冲突（如 `@types/node` 全局 `Timeout` 污染或缺省类型标注）→ 按分册 1 规范修正类型标注或使用 `window.setTimeout` / `ReturnType<typeof setTimeout>` → 给出修改后的完整片段。
 
 ### 示例 3：用户反馈「按钮点了没反应」
 
@@ -249,7 +245,7 @@ uni-app X 采用 UTS (uni type script) 语言与原生渲染引擎，跨端直�
 ### 示例 4：用户要把 Mock 换成真接口
 
 - **用户**：订单列表接口后端给好了，帮我切一下。
-- **助手**：Read 分册 6 → **只换 `src/api/order/order.uts` 的函数体，签名与 `types.uts` 冻结** → 页面代码零改动 → 跑验证。
+- **助手**：Read 分册 6 → **只换 `src/api/order/order.ts` 的函数体，签名与 `types.ts` 冻结** → 页面代码零改动 → 跑验证。
 
 ### 示例 5：用户质疑某条规则
 
@@ -272,25 +268,20 @@ uni-app X 采用 UTS (uni type script) 语言与原生渲染引擎，跨端直�
 
 > 📖 **完整 55 条红线清单与 30+ 常见排查矩阵已收录于 [references/0-redlines.md](references/0-redlines.md)**。代码生成前与交付前必须逐条核验。
 
-### Top 15 最致命高频自检清单（速查）
+### 高频自检清单（速查）
 
-在宣告代码修改完成前，请先快速自检以下最高频的崩溃/编译错误风险点：
+在宣告代码修改完成前，请先快速自检以下最高频的风险点：
 
-- [ ] **1. 严禁使用 `interface`**：所有对象结构一律使用 `type`（规避 `UTS110111163`，详见分册 1）。
-- [ ] **2. 严禁使用 `undefined`**：空值统一使用 `null`，联合类型仅限 `Type | null`（规避 `UTS110111119`）。
-- [ ] **3. 基础类型等值比较统一使用 `==` 与 `!=`**：严禁使用 `===` 与 `!==`。
-- [ ] **4. 条件判断禁止隐式转换**：`if (val)` 必须显式写为 `if (val != null)` 或 `if (val != "")`（规避 `UTS110111120`）。
-- [ ] **5. 动态 `:style` 与属性严禁强转 `as UTSJSONObject`**：统一使用 `(val ?? {}) as any`（规避 Kotlin 运行时 `ClassCastException`）。
-- [ ] **6. `as` 断言位置严禁写「泛型实例化别名」**：必须写泛型本体如 `as PageResult<Item>`，严禁 `as FooPageResult`（编译期不报错，运行期抛 `ReferenceError` 炸列表，详见分册 1.25）。
-- [ ] **7. 原生平台严禁使用 `gap` 与 `space-x-*` / `space-y-*`**：原生渲染引擎不支持，水平排列改用 `mr-*`/`ml-*`，垂直列表用 `mb-*`/`mt-*`（详见分册 2）。
-- [ ] **8. `<view>` 上严禁挂载文字颜色与字体样式**：`color` / `font-size` / `font-weight` 等必须下沉到 `<text>` 承载。
-- [ ] **9. 严禁写链式 `.catch()`**：Promise 拒绝分支统一改用双参 `.then(onFulfilled, onRejected)`（规避 Kotlin `error25`，详见分册 1.21）。
-- [ ] **10. 严禁 `.uts` / `.ts` / `.js` 循环依赖**：依赖图必须是单向 DAG，严禁底包反向 import 或多层重导出，彻底杜绝 Android 类初始化死锁（详见分册 1.22）。
-- [ ] **11. 页面跳转走 `useRouter()`，取路由走 `useRoute()`**：严禁原生 `uni.navigateTo`，严禁 `onLoad((options) => ...)`（详见分册 8）。
-- [ ] **12. 新增页面必须接入 `src/api/<module>/` 业务模块接口层**：页面与组件内严禁 `ref([...])` 硬编码假数据（详见分册 6）。
-- [ ] **13. 严禁裸写 HTML 标签与禁止文本嵌套**：虽配置了转换插件，但未经开发者明确要求严禁手写 `div`、`span`、`i`、`em`、`b` 等，一律使用 uni 原生 `<view>` 与 `<text>`；所有行内标签一律转为 `<text>` 且**严禁 `<text>` 内部嵌套 `<text>`**，多色/不同字重文本必须用 `<view class="flex flex-row flex-wrap">` 平铺并列兄弟 `<text>` 节点（详见分册 2.4）。
-- [ ] **14. 定时器句柄赋值防红线（TS2322）**：当定时器变量显式标注 `: number` 时，`setTimeout` / `setInterval` 赋值必须就地双层强转 `(setTimeout(...) as any) as number` / `(setInterval(...) as any) as number`，消除 VSCode / Volar 因 Node 全局类型污染导致的「不能将类型“Timeout”分配给类型“number”」报错与单层 `as number` 时的 TS2352 报错（详见分册 1.26 与 `references/0-redlines.md` 第 43 条）。
-- [ ] **15. 严禁在属性方法上内联声明泛型（UTS110111161）**：在 `type`、`class` 或 `interface` 定义对象结构时，其方法属性严禁在方法签名上内联声明泛型形参（如 `promise: <T>(...) => ...` ❌），必须将泛型提升至外层类型 `type Container<T> = ...`，或使用 `any` / 具体类型（详见分册 1.30 与 `references/0-redlines.md`）。
+- [ ] **1. 严禁隐式 `any` 与裸弱类型出 API 层**：函数参数、返回值与响应式状态显式标注 TS 类型，API 响应在 `src/api/` 内映射成 DTO 后返回。
+- [ ] **2. 原生平台严禁使用 `gap` 与 `space-x-*` / `space-y-*`**：原生渲染引擎不支持，水平排列改用 `mr-*`/`ml-*`，垂直列表用 `mb-*`/`mt-*`（详见分册 2）。
+- [ ] **3. `<view>` 上严禁挂载文字颜色与字体样式**：`color` / `font-size` / `font-weight` 等必须下沉到 `<text>` 承载。
+- [ ] **4. 严禁裸写 HTML 标签与禁止文本嵌套**：一律使用 uni 原生 `<view>` 与 `<text>`；**严禁 `<text>` 内部嵌套 `<text>`**，多色/不同字重文本用 `<view class="flex flex-row flex-wrap">` 平铺并列兄弟 `<text>` 节点（详见分册 2.4）。
+- [ ] **5. 严禁 `.ts` / `.js` 循环依赖**：依赖图必须是单向 DAG，严禁底包反向 import 或多层重导出（详见分册 1.22）。
+- [ ] **6. 页面跳转走 `useRouter()`，取路由走 `useRoute()`**：严禁原生 `uni.navigateTo`，严禁 `onLoad((options) => ...)`（详见分册 8）。
+- [ ] **7. 新增页面必须接入 `src/api/<module>/` 业务模块接口层**：页面与组件内严禁 `ref([...])` 硬编码假数据（详见分册 6）。
+- [ ] **8. 跨端平台判断遵循两级分层治理**：常规逻辑用 `@/src/config/env/platform.ts`，端专属全局符号用 `#ifdef` 物理隔离（详见分册 3.27）。
+- [ ] **9. 严禁在页面各处散落调用 `uni.getSystemInfoSync()` / `uni.showToast()` / `process.env`**：统一走 `@/src/utils/systemInfo/index.ts`、`@/src/utils/toast/index.ts`、`@/src/config/env/env.ts`（详见分册 7）。
+- [ ] **10. 定时器句柄在显式 `number` 标注下注意 `@types/node` 冲突**：使用 `ReturnType<typeof setTimeout>` 或 `(setTimeout(...) as any) as number`（详见分册 1.26）。
 
 ---
 

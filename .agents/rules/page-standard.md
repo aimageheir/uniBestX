@@ -1,20 +1,20 @@
 ---
 trigger: glob
 description: 页面硬性契约 —— definePage 必填、根容器骨架、数据只走接口层
-globs: src/**/*.ts,src/**/*.ts,src/**/*.vue,src/**/*.uvue
+globs: src/**/*.ts,src/**/*.vue,src/**/*.uvue
 ---
 
-# page-standard（Glob：`src/**/*.{uts,ts,vue,uvue}`）
+# page-standard（Glob：`src/**/*.{ts,vue,uvue}`）
 
 > 只写「页面必须长什么样」。**页面内容与组件写法（骨架 / 状态 / 三态 / props / emits / expose / JSDoc）→ 分册 4**；**生成页面结构（目录树 / 组件拆分 / 接口归属 / 根视图与模块容器）→ 分册 5**。
 
 ## MUST
 
-- **每个页面必须有 `definePage({...})`**，写在 `<script setup lang="uts">` 顶部，至少包含：`name`、`debug: false`、`debugHome: false`、`layout: 'navbar'`、`showBack`、`hideStatusBar: false`、`hideNavbar: false`、`enablePullDownRefresh`、`style.navigationBarTitleText`、`style.navigationStyle: 'custom'`。
+- **每个页面必须有 `definePage({...})`**，写在 `<script setup lang="ts">` 顶部，至少包含：`name`、`debug: false`、`debugHome: false`、`layout: 'navbar'`、`showBack`、`hideStatusBar: false`、`hideNavbar: false`、`enablePullDownRefresh`、`style.navigationBarTitleText`、`style.navigationStyle: 'custom'`。
 - **`definePage` 默认值固定**：`debug: false`、`debugHome: false`、`showBack: true`（TabBar 页与登录 / 隐私授权等禁止返回的入口页为 `false`）、`hideStatusBar: false`、`hideNavbar: false`、`enablePullDownRefresh: false`。只有页面明确需要对应能力时才改；`hideStatusBar` 仅在自定义 navbar 且不要状态栏、或纯空白页时开启；`hideNavbar` 仅在自定义 navbar 时开启。
 - **根容器是 `<view class="flex flex-col flex-1">`**；滚动区域在根内部自写 `<scroll-view direction="vertical">`。
 - **高度用 `flex-1` 撑满**，不写 `100vh` / `100%` 硬算高度。
-- **页面状态显式标注 UTS 类型**：`ref<Array<XxxItem>>([])`、`ref<boolean>(false)`、`ref<number>(0)`。
+- **页面状态显式标注 TypeScript 类型**：`ref<XxxItem[]>([])`、`ref<boolean>(false)`、`ref<number>(0)`。
 - **下拉刷新开了就必须闭环**：配 `onNavbarPullDownRefresh` + `stopNavbarPullDownRefresh`，且只写在 `definePage` 顶层。
 - **分页 / 长列表一律优先用 `<z-paging-x>`**（内置 `list-view` 虚拟复用、触底自动追加、下拉刷新、空态与 loading）；只有 `<z-paging-x>` 覆盖不了的场景（非分页的纯长列表、瀑布流特殊布局）才手写 `<list-view>` + `<list-item>`。**严禁用 `<scroll-view>` 承载长列表。**
 - **组件库优先**：`uni_modules/*/components/` 与根 `components/` 的组件直接写短横线标签，不手动 import；**页面私有组件（`src/pages/*/components/`）必须手动 import**。

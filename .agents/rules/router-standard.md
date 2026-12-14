@@ -1,10 +1,10 @@
 ---
 trigger: glob
 description: 路由硬性契约 —— 读参数 useRoute、跳转 useRouter、禁止原生导航 API
-globs: src/**/*.ts,src/**/*.ts,src/**/*.vue,src/**/*.uvue
+globs: src/**/*.ts,src/**/*.vue,src/**/*.uvue
 ---
 
-# router-standard（Glob：`src/**/*.{uts,ts,vue,uvue}`）
+# router-standard（Glob：`src/**/*.{ts,vue,uvue}`）
 
 > 只写「该用谁」。`useRoute` 返回什么、字段类型、全部场景与坑点 → **unibestX-skill 分册 8**。
 
@@ -14,7 +14,7 @@ globs: src/**/*.ts,src/**/*.ts,src/**/*.vue,src/**/*.uvue
 - **读当前路由**：一律 `useRoute()`，取参用 `route.query.get('id')`。
 - **跳转**：一律 `useRouter()` 的 `push` / `replace` / `relaunch` / `switchTab` / `back` / `go`。
 - **`query` 值恒为 `string`**，取到后必须显式转类型并给默认值（`parseInt(idText, 10)`）。
-- **`meta` 使用前必须判空**，嵌套字段（`style`）逐层下标访问。
+- **`meta` 使用前必须判空**，可通过可选链访问嵌套字段（如 `route.meta?.style`）。
 - **失败处理走 `onError` / `afterEach`**，或用双参 `.then(ok, err)`。
 
 ## MUST NOT
@@ -24,7 +24,7 @@ globs: src/**/*.ts,src/**/*.ts,src/**/*.vue,src/**/*.uvue
 - **禁止手写 `getCurrentPages()` 判断当前页**；非组件环境用 `getCurrentPath()`。
 - **页面展示禁止读 `router.currentRoute` / 全局 `routeState`**（语义是「正在导航到的路由」）。
 - **`useRoute()` 只能在页面 / 组件 `setup` 调用**；禁止解构、禁止身份比较。
-- **禁止链式 `.catch()`**；禁止自己拼 query 串直传（用 `{ path, query }` 对象形态）。
+- **禁止自己拼 query 串直传**（统一用 `{ path, query }` 对象形态）。
 
 ---
 

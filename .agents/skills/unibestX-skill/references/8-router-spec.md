@@ -26,10 +26,10 @@ import { useRoute, useRouter } from '@/uni_modules/route-bestX/index.uts';
 ### 8.1.2 业务门面（可选，与上面完全等价）
 
 ```uts
-import { useRoute, useRouter } from '@/src/router/index.uts';
+import { useRoute, useRouter } from '@/src/router/index.ts';
 ```
 
-`src/router/index.uts` 只做三件事：初始化 route-bestX 单例、注册业务守卫、**转发 `useRoute` / `useRouter`**（外加命名导出 `router` 与默认导出）。两者拿到的是同一个全局路由器，**选一种并保持一致即可**。
+`src/router/index.ts` 只做三件事：初始化 route-bestX 单例、注册业务守卫、**转发 `useRoute` / `useRouter`**（外加命名导出 `router` 与默认导出）。两者拿到的是同一个全局路由器，**选一种并保持一致即可**。
 
 ### 8.1.3 其它符号从哪拿（全部来自 route-bestX 入口）
 
@@ -40,20 +40,20 @@ import { useRoute, useRouter } from '@/src/router/index.uts';
 | 全局路由状态：`routeState`、`previousRouteState`、`setRouteMeta`、`removeRouteMeta`、`getRouteMeta`、`setRoutes` | 同上 |
 | 拦截器 / 直链检查：`installRouteInterceptor`、`checkDirectEntry` | 同上 |
 | 导航类型：`RouteLocation`、`RouteLocationRaw`、`RouteTarget`、`RouterError` | 同上（用 `import type`） |
-| 业务登录页 / 黑白名单配置：`LOGIN_PAGE`、`REGISTER_PAGE`、`NEED_LOGIN_BLACK_LIST`、`NO_NEED_LOGIN_WHITE_LIST`、`LOGIN_STRATEGY`、`isNeedLoginMode`、`DEFAULT_HOME_PAGE` | `@/src/router/config.uts` |
-| 业务守卫规则链 | `@/src/router/guards/index.uts`（单条规则在 `guards/guardLogin.uts` 等） |
-| 手动跳登录页（401 / 业务主动） | `@/src/utils/auth/toLoginPage.uts`（内置 1s 节流，防重复跳登录页） |
+| 业务登录页 / 黑白名单配置：`LOGIN_PAGE`、`REGISTER_PAGE`、`NEED_LOGIN_BLACK_LIST`、`NO_NEED_LOGIN_WHITE_LIST`、`LOGIN_STRATEGY`、`isNeedLoginMode`、`DEFAULT_HOME_PAGE` | `@/src/router/config.ts` |
+| 业务守卫规则链 | `@/src/router/guards/index.ts`（单条规则在 `guards/guardLogin.uts` 等） |
+| 手动跳登录页（401 / 业务主动） | `@/src/utils/auth/toLoginPage.ts`（内置 1s 节流，防重复跳登录页） |
 
 ```uts
 // ❌ 错误：这些都已经是历史路径，文件不存在了
-import { getCurrentPath } from '@/src/router/utils/utils.uts';
-import { routeState } from '@/src/router/hooks/route-state.uts';
-import { toLoginPage } from '@/src/router/toLoginPage/toLoginPage.uts';
+import { getCurrentPath } from '@/src/router/utils/utils.ts';
+import { routeState } from '@/src/router/hooks/route-state.ts';
+import { toLoginPage } from '@/src/router/toLoginPage/toLoginPage.ts';
 
 // ✅ 正确
 import { getCurrentPath } from '@/uni_modules/route-bestX/index.uts';
 import { routeState } from '@/uni_modules/route-bestX/index.uts';
-import { toLoginPage } from '@/src/utils/auth/toLoginPage.uts';
+import { toLoginPage } from '@/src/utils/auth/toLoginPage.ts';
 ```
 
 > ⚠️ **不要去 import route-bestX 的内部文件**（`core/route-state.uts`、`core/route-snapshot.uts`、`hooks/useRoute.uts`、`interceptor/interceptor.uts`）：模块入口已经把公开 API 全部导出，穿透内部文件等于把实现细节变成业务依赖，升级模块必炸。
@@ -74,7 +74,7 @@ import type { RouteLocation } from '@/uni_modules/route-bestX/index.uts';
 | `fullPath` | `string` | `path` + query 串。**query 值经过 `encodeURIComponent`**（见 `buildFullPath()`），所以中文 / 空格在 `fullPath` 里是编码态；要展示请用 `query` |
 | `query` | `Map<string, string>` | 查询参数，**值一律是 URL 解码态**（全端统一口径：App / H5 / 微信小程序都归一过） |
 | `params` | `Map<string, string>` | **恒为空**。uni-app X 没有动态路由段，仅为对齐 vue-router 形态 |
-| `meta` | `UTSJSONObject \| null` | 页面元信息，见 8.2.3 |
+| `meta` | `JsonObject \| null` | 页面元信息，见 8.2.3 |
 | `name` | `string \| null` | 路由名：优先取 `meta` 里声明的 `name`，未声明时**回落到路径最后一段**（如 `detail`），路径为空才为 `null` |
 | `page` | `any \| null` | 当前栈顶页面实例（`UniPage`），栈空时为 `null` |
 | `pages` | `UniPage[]` | 页面栈快照（等价于 `getCurrentPages()` 的一次拷贝） |
@@ -94,14 +94,14 @@ const title = route.query.get('title');      // '儿童绘本'（已解码，可
 const raw = route.fullPath;                  // '/src/sub/detail/detail?id=1&title=%E5%84%BF%E7%AB%A5%E7%BB%98%E6%9C%AC'
 ```
 
-> ⚠️ 守卫里拼登录回跳地址时，**必须再 `encodeURIComponent()` 一次**（`to.fullPath` 已是解码态，直接拼会破坏参数）。参考 `src/router/guards/guardLogin.uts` 的 `loginUrl` 拼法。
+> ⚠️ 守卫里拼登录回跳地址时，**必须再 `encodeURIComponent()` 一次**（`to.fullPath` 已是解码态，直接拼会破坏参数）。参考 `src/router/guards/guardLogin.ts` 的 `loginUrl` 拼法。
 
 ### 8.2.3 `meta` / `name`：不用手写注册
 
 `meta` 有两级数据源，就近优先：
 
 1. **手动注册**：`setRouteMeta(path, meta)`（可覆盖 / 补充）；
-2. **`pages.json` 里该页面的完整配置项**（构建期插件把 `definePage` 的字段原样写进 `pages.json`，并生成 `src/router/generated/page-meta.uts`）—— 也就是说，**`pages.json` 里这个页面的配置项就是 `meta`**。
+2. **`pages.json` 里该页面的完整配置项**（构建期插件把 `definePage` 的字段原样写进 `pages.json`，并生成 `src/router/generated/page-meta.ts`）—— 也就是说，**`pages.json` 里这个页面的配置项就是 `meta`**。
 
 ```uts
 definePage({
@@ -117,7 +117,7 @@ definePage({
 });
 ```
 
-读取时注意**两层判空 + 下标访问**（`meta` 是 `UTSJSONObject`，不能用点号取动态键，见分册 1.27）：
+读取时注意**两层判空 + 下标访问**（`meta` 是 `JsonObject` / `Record<string, any>`，不能用点号取动态键，见分册 1.27）：
 
 ```uts
 function readNavTitle(): string {
@@ -129,7 +129,7 @@ function readNavTitle(): string {
   if (style == null) {
     return '';
   }
-  const styleObj = style as UTSJSONObject;
+  const styleObj = style;
   const title = styleObj['navigationBarTitleText'];
   if (title == null) {
     return '';
@@ -220,7 +220,7 @@ removeRouteMeta('/src/pages/me/me');     // 移除后回落到 pages.json 的配
   </view>
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute } from '@/uni_modules/route-bestX/index.uts';
 
@@ -272,7 +272,7 @@ const pageTitle = computed((): string => {
   if (style == null) {
     return '详情页';
   }
-  const styleObj = style as UTSJSONObject;
+  const styleObj = style;
   const title = styleObj['navigationBarTitleText'];
   if (title == null) {
     return '详情页';
@@ -306,7 +306,7 @@ const queryRows = computed((): QueryRow[] => {
 1. `useRoute()` 只调一次、放在顶层，模板与 `computed` 共用同一个快照。
 2. **所有 query 值都是 `string`**：`id` 必须自己 `parseInt`，别指望框架推断成数字。
 3. `route.query.forEach((value, key) => ...)` 的参数类型按 `string` 写，**不要标 `any`**（分册 1.14 / 红线 22）。
-4. `meta` / `style` 都是 `UTSJSONObject`，**只能下标取值**，并且逐层判空。
+4. `meta` / `style` 都是 `JsonObject` / `Record<string, any>`，**只能下标取值**，并且逐层判空。
 5. `definePage` 里的字段会自动进入 `meta`，**不需要额外注册**。
 
 ---
@@ -365,7 +365,7 @@ let pageTitle: string = '';
 let navTitle: string | null = null;
 
 if (meta != null) {
-  // 业务自定义字段：definePage 里加了就会进 meta（值来自 UTSJSONObject，必须判空）
+  // 业务自定义字段：definePage 里加了就会进 meta（值来自 JsonObject，必须判空）
   requireAuth = meta['requireAuth'] == true;
 
   const rawTitle = meta['title'];
@@ -376,7 +376,7 @@ if (meta != null) {
   // 嵌套字段（pages.json 的 style）：取出后必须判空再断言
   const style = meta['style'];
   if (style != null) {
-    const styleObj = style as UTSJSONObject;
+    const styleObj = style;
     const rawNavTitle = styleObj['navigationBarTitleText'];
     if (rawNavTitle != null) {
       navTitle = `${rawNavTitle}`;
@@ -385,7 +385,7 @@ if (meta != null) {
 }
 ```
 
-> ⚠️ `definePage` 的字段名就是 `meta` 的键；`style` 内部是**另一层 `UTSJSONObject`**，要再取一次。
+> ⚠️ `definePage` 的字段名就是 `meta` 的键；`style` 内部是**另一层 `JsonObject` / `Record<string, any>`**，要再取一次。
 > ⚠️ 上面用 `if (meta != null) { ... }` 包住下标取值，而不是 `meta != null ? meta['x'] : null` —— `route.meta` 是 `T | null`，**在联合类型上直接写三元会报 `Expression expected`**（分册 1.20）。
 
 ### 8.4.4 模板里直接读（含 Map 遍历）
@@ -419,7 +419,7 @@ const queryRows = computed((): QueryRow[] => {
 ### 8.4.5 子组件里读路由
 
 ```uts
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute } from '@/uni_modules/route-bestX/index.uts';
 
@@ -464,8 +464,8 @@ console.log(routeState.fullPath);
 
 ```uts
 import { useRoute, useRouter } from '@/uni_modules/route-bestX/index.uts';
-import { isPageTabbar, switchTabbar } from '@/src/tabbar/index.uts';
-import { DEFAULT_HOME_PAGE } from '@/src/router/config.uts';
+import { isPageTabbar, switchTabbar } from '@/src/tabbar/index.ts';
+import { DEFAULT_HOME_PAGE } from '@/src/router/config.ts';
 
 const route = useRoute();
 const router = useRouter();
@@ -507,7 +507,7 @@ router.replace({ path: PUSH_SELF, query: { id: 3 } });
 
 ```uts
 import { useRouter } from '@/uni_modules/route-bestX/index.uts';
-import { isPageTabbar, switchTabbar } from '@/src/tabbar/index.uts';
+import { isPageTabbar, switchTabbar } from '@/src/tabbar/index.ts';
 
 // 下面两种写法等价（本项目自定义 TabBar）
 switchTabbar('/src/pages/me/me');
@@ -678,14 +678,14 @@ router.replace({ path: route.path, query: { id: 2 } });
 
 - **`go()` 传正数会告警并忽略** —— uni-app X 没有「前进」API。
 - **返回类型标 `any | null`**（红线 27）：标成 `Promise<any> | null` 或只写 `any` 都会因泛型不协变报类型不匹配。
-- **失败处理走全局钩子**（`onError` / `afterEach`）；确需等待返回值时**先判空**，再用双参 `.then(ok, err)`；⚠️ **严禁链式 `.catch()`**（分册 1.21 / 红线 35，Kotlin 端 `error25` 编不过）。
+- **失败处理走全局钩子**（`onError` / `afterEach`）；确需等待返回值时**先判空**，再用双参 `.then(ok, err)`。
 - `intercept: false`（第二参或对象字段）表示**本次跳转跳过拦截器与守卫**（等价于 `setBypassInterceptorOnce(true)`），只给「守卫会误判」的框架级内部跳转用，业务页面一律不要传。
 
 ```uts
 import type { RouteTarget } from '@/uni_modules/route-bestX/index.uts';
 
 // ✅ 推荐：导航失败统一在全局 onError / afterEach 处理（不要对 push 返回值链式 .catch()）
-// ⚠️ 全局钩子只注册一次（main.uts / src/router/guards/index.uts 的编排处），别写在页面 setup 里
+// ⚠️ 全局钩子只注册一次（main.uts / src/router/guards/index.ts 的编排处），别写在页面 setup 里
 router.onError((error: any, to?: RouteTarget | null, from?: RouteTarget | null): void => {
   console.warn('[router] 导航异常', error, to?.path ?? '');
 });
@@ -709,13 +709,13 @@ import type { RouteLocationRaw } from '@/uni_modules/route-bestX/index.uts';
 | :--- | :--- | :--- |
 | `path` | `string?` | 目标路径，可自带 query 串（`/a/b?x=1`）；相对路径会按当前页目录解析，**建议一律写绝对路径** |
 | `name` | `string?` | 路由名（`definePage` 的 `name` 或路径最后一段），未给 `path` 时按它查路径 |
-| `query` | `UTSJSONObject?` | query 参数，值由 `serializeQuery` 统一编码（数字 / 布尔 / 数组 / 对象都能序列化） |
-| `params` | `UTSJSONObject?` | 命名路由参数，**会自动并入 query** 拼进 url（uni 没有动态路由段） |
+| `query` | `JsonObject` | query 参数，值由 `serializeQuery` 统一编码（数字 / 布尔 / 数组 / 对象都能序列化） |
+| `params` | `JsonObject` | 命名路由参数，**会自动并入 query** 拼进 url（uni 没有动态路由段） |
 | `intercept` | `boolean?` | `false` = 本次跳过拦截器（业务别用） |
 | `replace` | `boolean?` | **仅在守卫 `next({ replace: true })` 里生效**；`router.push()` 不消费它，要 replace 请直接调 `router.replace()` |
 
-- **必须是 `RouteLocationRaw` 类型或对象字面量**：**裸的 `UTSJSONObject`（如 `JSON.parseObject()` 的返回值）会被编译期挡下**，这是有意的收紧（详见 `utils/utils.uts` 的 `RouteLocationRaw` 注释）。
-- 参数标 `any` 时编辑器给不出字段补全，标 `UTSJSONObject` 只弹成员方法 —— 所以请用具名类型。
+- **必须是 `RouteLocationRaw` 类型或对象字面量**：**裸的 `JsonObject` / `Record<string, any>`（如 `JSON.parseObject()` 的返回值）会被编译期挡下**，这是有意的收紧（详见 `utils/utils.uts` 的 `RouteLocationRaw` 注释）。
+- 参数标 `any` 时编辑器给不出字段补全，标 `JsonObject` / `Record<string, any>` 只弹成员方法 —— 所以请用具名类型。
 
 ### 8.6.3 三种跳转写法
 
@@ -752,10 +752,10 @@ const url = router.resolve({ path: '/src/sub/detail/detail', query: { id: 1 } })
 | 退出登录 / 切账号回首页 | `useRouter().relaunch('/src/pages/index/index')` |
 | 返回上一页 / N 层 | `useRouter().back()` / `useRouter().back(2)` |
 | 只想拼出 url 看一眼 | `useRouter().resolve({ path, query })` |
-| 401 / 主动送登录页 | `toLoginPage()`（`@/src/utils/auth/toLoginPage.uts`，内置 1s 节流） |
+| 401 / 主动送登录页 | `toLoginPage()`（`@/src/utils/auth/toLoginPage.ts`，内置 1s 节流） |
 | 非组件环境取当前页 | `getCurrentPath()` / `getCurrentRoute()` / `getCurrentPageOptions()` |
-| 改「哪些页面要登录」 | 页面级 `definePage({ needLogin })` 拥有最高优先级；全局由 `src/router/config.uts` 的 `NEED_LOGIN_BLACK_LIST` / `NO_NEED_LOGIN_WHITE_LIST` + `LOGIN_STRATEGY` 控制 |
-| 加一条新路由规则 | 在 `src/router/guards/` 新建 `guardXxx.uts`，接入 `guards/index.uts` 的流水线 |
+| 改「哪些页面要登录」 | 页面级 `definePage({ needLogin })` 拥有最高优先级；全局由 `src/router/config.ts` 的 `NEED_LOGIN_BLACK_LIST` / `NO_NEED_LOGIN_WHITE_LIST` + `LOGIN_STRATEGY` 控制 |
+| 加一条新路由规则 | 在 `src/router/guards/` 新建 `guardXxx.uts`，接入 `guards/index.ts` 的流水线 |
 
 ---
 
@@ -768,6 +768,6 @@ const url = router.resolve({ path: '/src/sub/detail/detail', query: { id: 1 } })
 - [ ] **红线 5**：严禁用 `route.query` 直接 `v-for`，必须先摊成 `Array`；`forEach` 回调参数按 `string` 标注，**严禁标 `any`**。
 - [ ] **红线 6**：页面展示路由信息一律用 `useRoute()`，**严禁读 `router.currentRoute` / 全局 `routeState`**（它们是「正在导航到的路由」）。
 - [ ] **红线 7**：严禁自己拼 query 串直传，一律用 `router.push({ path, query })` 对象形态，交给 `serializeQuery()` 编码。
-- [ ] **红线 8**：`useRouter()` 的 `push` / `replace` / `relaunch` / `switchTab` 返回类型必须标 `any | null`；导航失败统一走 `onError` / `afterEach`，确需等待返回值时先判空再用双参 `.then(ok, err)`，**严禁链式 `.catch()`**（红线 27、35）。
-- [ ] **红线 9**：所有路由符号一律从 `@/uni_modules/route-bestX/index.uts`（或门面 `@/src/router/index.uts` 的 `useRoute` / `useRouter`）导入，**严禁 import 模块内部文件**；历史路径 `@/src/router/utils/utils.uts` / `@/src/router/hooks/route-state.uts` / `@/src/router/toLoginPage/toLoginPage.uts` 均已不存在。
-- [ ] **红线 10**：`toLoginPage` 从 `@/src/utils/auth/toLoginPage.uts` 导入，登录页路径与黑白名单配置从 `@/src/router/config.uts` 导入，业务守卫规则只加在 `src/router/guards/`。
+- [ ] **红线 8**：`useRouter()` 的 `push` / `replace` / `relaunch` / `switchTab` 返回类型必须标 `any | null`；导航失败统一走 `onError` / `afterEach`，确需等待返回值时先判空再用双参 `.then(ok, err)`。
+- [ ] **红线 9**：所有路由符号一律从 `@/uni_modules/route-bestX/index.uts`（或门面 `@/src/router/index.ts` 的 `useRoute` / `useRouter`）导入，**严禁 import 模块内部文件**；历史路径 `@/src/router/utils/utils.ts` / `@/src/router/hooks/route-state.ts` / `@/src/router/toLoginPage/toLoginPage.ts` 均已不存在。
+- [ ] **红线 10**：`toLoginPage` 从 `@/src/utils/auth/toLoginPage.ts` 导入，登录页路径与黑白名单配置从 `@/src/router/config.ts` 导入，业务守卫规则只加在 `src/router/guards/`。

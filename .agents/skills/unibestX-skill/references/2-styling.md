@@ -468,7 +468,7 @@ const text2: string = flatText(n);               // 文本仍由摊平取得，�
 
 - **症状与危害**：
   - 在 Web / H5 浏览器环境下使用 Tailwind 的 `gap-[12px]`、`gap-x-3`、`gap-y-4` 或 `space-x-2`、`space-y-3` 间距排版正常；
-  - 但一旦运行在 **App 原生端（Android Kotlin / iOS Swift / 鸿蒙 ArkTS）**，**子元素全部紧贴挤压在一起，间距完全丢失**，导致列表、多列网格或图标与文字无间距堆叠，界面严重破损变形。
+  - 但一旦运行在 **App 原生端（Android / iOS / 鸿蒙）**，**子元素全部紧贴挤压在一起，间距完全丢失**，导致列表、多列网格或图标与文字无间距堆叠，界面严重破损变形。
 - **底层根因剖析**：
   1. **`uvue` 原生 App 端不支持 `gap`、`gap-x-*`、`gap-y-*`**：原生渲染引擎内置的 Flexbox 布局引擎（Yoga / 自研引擎）并未完整实现 CSS `gap` / `row-gap` / `column-gap` 解析，因此 grid gap / flex gap 都不能作为可用能力来依赖；
   2. **`space-x-*`、`space-y-*` 在 `uni-app x` 中也不支持**：Tailwind 的 `space` 工具类底层编译为 `> :not([hidden]) ~ :not([hidden])` 复杂子代/兄弟选择器，uni-app X 的原生 CSS 样式解析器不支持此类复杂选择器，样式被直接丢弃忽略。
@@ -794,12 +794,12 @@ $app-primary: var(--theme-color, #0957de);
   </view>
 </template>
 
-<script setup lang="uts">
+<script setup lang="ts">
 import { ref } from 'vue';
 import { useRoute } from '@/uni_modules/route-bestX/index.uts';
-import { fetchCouponListApi } from '@/src/api/coupon/coupon.uts';
-import type { CouponItem } from '@/src/api/coupon/coupon.uts';
-import { onNavbarPullDownRefresh, stopNavbarPullDownRefresh } from '@/src/layouts/navbar/utils/index.uts';
+import { fetchCouponListApi } from '@/src/api/coupon/coupon.ts';
+import type { CouponItem } from '@/src/api/coupon/coupon.ts';
+import { onNavbarPullDownRefresh, stopNavbarPullDownRefresh } from '@/src/layouts/navbar/utils/index.ts';
 
 definePage({
   name: 'coupon',
@@ -1141,7 +1141,7 @@ H5 的 `uni-view` 自带 `overflow:hidden`，溢出元素必须**直挂**滚动�
 
 ## 2.30 样式能力矩阵（写之前先查这张表）
 
-| 能力 | App（Kotlin / Swift / ArkTS） | H5 / 小程序 | 标准写法 |
+| 能力 | App（Android / iOS / 鸿蒙） | H5 / 小程序 | 标准写法 |
 | :--- | :--- | :--- | :--- |
 | `display` | 仅 `flex` / `none` | 全支持 | 全用 flex 类名 |
 | `flex-direction` | `row` / `column`（`view` 默认 column） | 支持 | 显式 `flex-row` / `flex-col` |

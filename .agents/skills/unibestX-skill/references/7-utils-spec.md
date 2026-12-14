@@ -63,7 +63,7 @@ graph LR
 
 ```html
 <!-- ❌ 错误做法：在页面中自行调用 uni API 或硬编码高度 -->
-<script setup lang="uts">
+<script setup lang="ts">
 // ❌ 错误 1：每次都执行同步桥接原生获取系统信息，性能低且非响应式
 const sys = uni.getSystemInfoSync();
 const topBar = sys.statusBarHeight + 44;
@@ -75,7 +75,7 @@ const topBar = sys.statusBarHeight + 44;
 </template>
 
 <!-- ✅ 正确做法：直接按需引入 src/utils/systemInfo 导出的响应式变量 -->
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed } from 'vue';
 import {
   availableHeight,
@@ -139,14 +139,14 @@ const res = await uni.request({ url: 'http://192.168.1.100:8080/api/user/info' }
 if (location.hostname !== 'localhost') { ... } // ❌ 跨端无效
 // #endif
 
-// ✅ 正确做法：统一从 @/src/config/env/env.uts 引入
+// ✅ 正确做法：统一从 @/src/config/env/env.ts 引入
 import {
   getApiBaseUrl,
   getOssBaseUrl,
   isDev,
   isProd,
   getCompilePlatform
-} from '@/src/config/env/env.uts';
+} from '@/src/config/env/env.ts';
 
 // 获取全路径接口地址
 const requestUrl = `${getApiBaseUrl()}/api/v1/goods/detail`;
@@ -181,23 +181,23 @@ if (isDev()) {
 
 ### 7.4.2 路由与页面跳转：`@/uni_modules/route-bestX` + `src/router/`
 
-- **架构定位**：路由引擎是第三方 UTS 模块 [`uni_modules/route-bestX`](../../../../uni_modules/route-bestX/readme.md)（对标 Vue Router 4、纯 UTS、快照隔离、全平台导航拦截）；`src/router/` 只做**业务组装**（`index.uts` 单例与门面、`config.uts` 登录策略、`guards/` 守卫流水线）。完整手册见**分册 8**。
-- **⚠️ 导入铁律**：所有路由符号从**模块公开入口** `@/uni_modules/route-bestX/index.uts` 导入（`useRoute` / `useRouter` 也可从门面 `@/src/router/index.uts` 拿，二者等价）；**严禁 import 模块内部文件**（`core/`、`hooks/`、`interceptor/`）。
+- **架构定位**：路由引擎是第三方 UTS 模块 [`uni_modules/route-bestX`](../../../../uni_modules/route-bestX/readme.md)（对标 Vue Router 4、纯 UTS、快照隔离、全平台导航拦截）；`src/router/` 只做**业务组装**（`index.ts` 单例与门面、`config.ts` 登录策略、`guards/` 守卫流水线）。完整手册见**分册 8**。
+- **⚠️ 导入铁律**：所有路由符号从**模块公开入口** `@/uni_modules/route-bestX/index.uts` 导入（`useRoute` / `useRouter` 也可从门面 `@/src/router/index.ts` 拿，二者等价）；**严禁 import 模块内部文件**（`core/`、`hooks/`、`interceptor/`）。
 - **符号来源对照**：
 
   | 符号 | 从哪拿 |
   | :--- | :--- |
-  | `useRoute()` / `useRouter()` / `router` 单例 / `createRouter()` | `@/uni_modules/route-bestX/index.uts`（或门面 `@/src/router/index.uts`） |
+  | `useRoute()` / `useRouter()` / `router` 单例 / `createRouter()` | `@/uni_modules/route-bestX/index.uts`（或门面 `@/src/router/index.ts`） |
   | `cleanPath(path)`、`getCurrentPath()`、`getCurrentRoute()`、`getCurrentPageOptions()`、`getPageStackLength()`、`isSamePath(a, b)`、`parseUrlToObj(url)`、`resolveUrl(to)`、`serializeQuery(query)`、`decodeSafe` / `decodeQueryValue`、`route` / `routeUtils` 单例 | `@/uni_modules/route-bestX/index.uts` |
   | `routeState`、`previousRouteState`、`setRouteMeta()` / `removeRouteMeta()` / `getRouteMeta()` / `setRoutes()` | `@/uni_modules/route-bestX/index.uts` |
   | `installRouteInterceptor()`、`checkDirectEntry(options)` | `@/uni_modules/route-bestX/index.uts` |
-  | `toLoginPage(options?)`（带 1s 节流的登录重定向，自动防重复跳转自身） | `@/src/utils/auth/toLoginPage.uts` |
-  | `LOGIN_PAGE`、`REGISTER_PAGE`、`DEFAULT_HOME_PAGE`、`EXCLUDE_LOGIN_PATH_LIST`、`LOGIN_STRATEGY`、`isNeedLoginMode` | `@/src/router/config.uts` |
-  | 业务守卫流水线 / 单条规则 | `@/src/router/guards/index.uts`、`@/src/router/guards/guardLogin.uts` |
+  | `toLoginPage(options?)`（带 1s 节流的登录重定向，自动防重复跳转自身） | `@/src/utils/auth/toLoginPage.ts` |
+  | `LOGIN_PAGE`、`REGISTER_PAGE`、`DEFAULT_HOME_PAGE`、`EXCLUDE_LOGIN_PATH_LIST`、`LOGIN_STRATEGY`、`isNeedLoginMode` | `@/src/router/config.ts` |
+  | 业务守卫流水线 / 单条规则 | `@/src/router/guards/index.ts`、`@/src/router/guards/guardLogin.ts` |
 
 - **规则**：跳转与取路由**必须**走组合式 hooks（`useRouter()` / `useRoute()`），严禁在页面里直接调原生导航 API —— 完整正反例与红线见**分册 8**。
 
-### 7.4.3 Navbar 布局页面滚动监听：`@/src/layouts/navbar/utils/index.uts`
+### 7.4.3 Navbar 布局页面滚动监听：`@/src/layouts/navbar/utils/index.ts`
 
 - **导出方法**：
   - `onNavbarPageScroll(callback: (e: PageScrollDetail) => void)`
@@ -206,30 +206,30 @@ if (isDev()) {
   - `stopNavbarPullDownRefresh()`
 - **规则**：在采用了 `layout="navbar"` 或 `layout="default"` 的页面中，由于根容器已被布局自带的 `scroll-view` 接管，原生 `onPageScroll` / `onReachBottom` 不会被触发，**必须使用 `onNavbarPageScroll` 与 `onNavbarReachBottom`**。
 
-### 7.4.4 主题与样式系统：`@/src/theme/index.uts`
+### 7.4.4 主题与样式系统：`@/src/theme/index.ts`
 
 - **导出方法**：
   - `getThemeTokens(isDark: boolean): ThemeTokens`：获取当前明暗模式下的颜色代币集合。
-  - `getRootThemeStyle(themeColor: string, isDark: boolean): UTSJSONObject`：生成绑定在根容器 `:style` 上的 CSS 变量集合。
+  - `getRootThemeStyle(themeColor: string, isDark: boolean): JsonObject`：生成绑定在根容器 `:style` 上的 CSS 变量集合。
   - `applyThemeColor(color: string)`：动态注入全局主题色。
 
-### 7.4.5 跨端「再按一次退出应用」：`@/src/hooks/useBackPressExit.uts`
+### 7.4.5 跨端「再按一次退出应用」：`@/src/hooks/useBackPressExit.ts`
 
 - **导出方法**：
   - `useBackPressExit(duration: number = 2000): void`：在页面 `setup` 里直接调用即可安装「再按一次退出应用」逻辑。首次按返回弹「再按一次退出应用」提示并拦截本次返回，`duration` 内再次按下则退出应用。
 
-### 7.4.6 文件上传：走 `http.upload<T>`（`@/src/http/index.uts`）
+### 7.4.6 文件上传：走 `http.upload<T>`（`@/src/http/index.ts`）
 
-- **架构定位**：文件上传属于网络传输范畴，由 `src/http/instances/default.uts` 的 `http` 单例（底层 `@/uni_modules/request-bestX`）提供；流式能力在 `@/uni_modules/request-bestX/stream/stream.uts`（`requestStream`）。业务侧统一从门面 `@/src/http/index.uts` 导入。
+- **架构定位**：文件上传属于网络传输范畴，由 `src/http/instances/default.ts` 的 `http` 单例（底层 `@/uni_modules/request-bestX`）提供；流式能力在 `@/uni_modules/request-bestX/stream/stream.uts`（`requestStream`）。业务侧统一从门面 `@/src/http/index.ts` 导入。
 - **导出方法**：
   - `http.upload<T>(url: string, config: LimeRequestConfig | null): Promise<T>`：`http` 单例上的上传方法，底层走 lime-request 的 UPLOAD，自动带 token；`T` 无法从入参推断，**必须显式标注**（如 `http.upload<string>(...)`）。
   - 上传配置字段：`filePath`（本地文件路径）、`name`（后端表单字段名）、`formData`（附加字段），类型 `HttpRequestConfig`（`@/uni_modules/request-bestX/index.uts`）。
-  - OSS 直传地址读 `getOssUploadUrl()` / `getOssUploadPath()`（`@/src/config/env/env.uts`），**严禁硬编码**。
+  - OSS 直传地址读 `getOssUploadUrl()` / `getOssUploadPath()`（`@/src/config/env/env.ts`），**严禁硬编码**。
 
-### 7.4.7 数据埋点与监控上报：`@/src/utils/report/index.uts`
+### 7.4.7 数据埋点与监控上报：`@/src/utils/report/index.ts`
 
 - **导出方法**（该门面 `export *` 自 `./track.uts` 与 `./error.uts`）：
-  - `track(event: string, propsJson: string = '')`：业务数据埋点上报，附加属性以 **JSON 字符串**传入（不是 `UTSJSONObject`）。
+  - `track(event: string, propsJson: string = '')`：业务数据埋点上报，附加属性以 **JSON 字符串**传入（不是 `JsonObject` / `Record<string, any>`）。
   - `reportError(err: any | null, extraMessage: string = '')`：全局错误捕获与日志监控上报。
   - `reportErrorMessage(message: string)`：按纯文本消息上报一条错误。
   - `trackPageView(page: string = '')` / `trackClick(name: string)`：页面浏览 / 点击埋点。
@@ -293,16 +293,16 @@ import { addUnit } from '../../uni_modules/lime-shared/addUnit';
 ## 7.6 模块引用与路径铁律
 
 1. **绝对路径导入**：
-   一律使用 `@/src/utils/<module>/index.uts`（或 `@/src/utils/<module>`），严禁使用相对路径 `../../utils/...`。
+   一律使用 `@/src/utils/<module>/index.ts`（或 `@/src/utils/<module>`），严禁使用相对路径 `../../utils/...`。
 
    ```ts
    // ✅ 正确规范写法
    import { availableHeight, statusBarHeight } from '@/src/utils/systemInfo/index.ts';
-   import { getApiBaseUrl, isDev } from '@/src/config/env/env.uts';
+   import { getApiBaseUrl, isDev } from '@/src/config/env/env.ts';
    import { toast, showLoading, hideLoading } from '@/src/utils/toast/index.ts';
 
    // ❌ 错误穿透写法
-   import { statusBarHeight } from '../../../../utils/systemInfo/index.uts';
+   import { statusBarHeight } from '../../../../utils/systemInfo/index.ts';
    ```
 
 2. **禁止整包多层重新转发导出 (`export *`)**：
@@ -312,11 +312,11 @@ import { addUnit } from '../../uni_modules/lime-shared/addUnit';
 
    ```ts
    // ✅ 优先引入具名函数
-   import { isDev, getApiBaseUrl } from '@/src/config/env/env.uts';
+   import { isDev, getApiBaseUrl } from '@/src/config/env/env.ts';
    if (isDev()) { ... }
 
    // ❌ 避免在原生端解构纯对象中的函数导出（Kotlin 端可能报 Function invocation expected）
-   // import { env } from '@/src/config/env/env.uts';
+   // import { env } from '@/src/config/env/env.ts';
    // const { isDev } = env; // ❌ 容易出问题
    ```
 
@@ -331,8 +331,8 @@ import { addUnit } from '../../uni_modules/lime-shared/addUnit';
 - [ ] **红线 5**：严禁在业务页面中散落调用原生 `uni.showToast({ title, icon: 'none' })`，必须统一使用 `toast(msg)` 或 `showToast(...)`。
 - [ ] **红线 6**：有自定义导航栏需要避让状态栏时，必须绑定 `:style="{ height: statusBarHeight + 'px' }"`，严禁硬编码 `20px` / `44px`。
 - [ ] **红线 7**：在 `navbar` 布局下监听整页滚动，必须使用 `onNavbarPageScroll` / `onNavbarReachBottom`，不可使用原生 `onPageScroll`。
-- [ ] **红线 8**：页面 / 组件里的跳转与取路由必须走组合式 hooks —— 跳转一律 `useRouter()`，路由信息一律 `useRoute()`，**严禁直接调原生 `uni.navigateTo` / `uni.switchTab` / `uni.navigateBack`**；所有路由符号从 `@/uni_modules/route-bestX/index.uts` 导入（`useRoute` / `useRouter` 也可走门面 `@/src/router/index.uts`），路径与 URL 工具（`cleanPath`、`getCurrentPath`、`parseUrlToObj`）同源；`toLoginPage` 从 `@/src/utils/auth/toLoginPage.uts` 导入；**严禁 import route-bestX 的内部文件**，完整规范见**分册 8**。
-- [ ] **红线 9**：引用工具库必须采用 `@/src/utils/<module>/index.uts` 形式，严禁跨层深层相对路径穿透。
+- [ ] **红线 8**：页面 / 组件里的跳转与取路由必须走组合式 hooks —— 跳转一律 `useRouter()`，路由信息一律 `useRoute()`，**严禁直接调原生 `uni.navigateTo` / `uni.switchTab` / `uni.navigateBack`**；所有路由符号从 `@/uni_modules/route-bestX/index.uts` 导入（`useRoute` / `useRouter` 也可走门面 `@/src/router/index.ts`），路径与 URL 工具（`cleanPath`、`getCurrentPath`、`parseUrlToObj`）同源；`toLoginPage` 从 `@/src/utils/auth/toLoginPage.ts` 导入；**严禁 import route-bestX 的内部文件**，完整规范见**分册 8**。
+- [ ] **红线 9**：引用工具库必须采用 `@/src/utils/<module>/index.ts` 形式，严禁跨层深层相对路径穿透。
 - [ ] **红线 10**：实现新功能前，必须首先在 `@/src/utils/` 中查验已有工具，严禁在局部重新手写已有的通用方法（如防抖、格式化、URL解析等）。
 - [ ] **红线 11**：通用算法能力（大数 / 精度运算、加解密与哈希、日期时间、颜色处理、数组与对象工具函数、组合式 hooks）必须先查 `uni_modules/` 下的 6 个生态库并优先复用，严禁直接手写（如自己实现 `md5`、手拼日期格式化、用 `+` 直接做大数运算）；且 `lime-shared` 必须**深引入到具体函数文件**（其桶入口 `index.ts` 的导出全体被注释，`import { addUnit } from '@/uni_modules/lime-shared'` 取不到值），见 7.5。
 
@@ -343,7 +343,7 @@ import { addUnit } from '../../uni_modules/lime-shared/addUnit';
 > 下面这段代码把常见能力**各用一次**，可当速查样板。每处都标了来源，照抄即可。
 
 ```uts
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 
 // ---------- 1. 系统尺寸：响应式变量，不调 getSystemInfoSync ----------
@@ -431,12 +431,12 @@ function onLoad(): void {
 | 需求 | 用什么 | 不要用什么 |
 | :--- | :--- | :--- |
 | 视口 / 状态栏 / 安全区 | `@/src/utils/systemInfo/index.ts` 的响应式变量 | `uni.getSystemInfoSync()`、`100vh` |
-| 环境 / 域名 | `@/src/config/env/env.uts` | `process.env` / `import.meta.env` / 硬编码 IP |
+| 环境 / 域名 | `@/src/config/env/env.ts` | `process.env` / `import.meta.env` / 硬编码 IP |
 | 平台判断 | `@/src/config/env/platform.ts` 常量 | 散落 `#ifdef` |
 | Toast / Loading | `@/src/utils/toast/index.ts` | `uni.showToast` |
 | 跳转 / 取参 | `useRouter()` / `useRoute()` | `uni.navigateTo` / `onLoad(options)` |
 | 日期 / 加密 / 单位 / 大数 / 颜色 / hooks | `uni_modules/` 六个生态库 | 手写实现 |
-| 滚动 / 触底 / 下拉刷新 | `@/src/layouts/navbar/utils/index.uts` | `onPageScroll` / `onReachBottom` |
+| 滚动 / 触底 / 下拉刷新 | `@/src/layouts/navbar/utils/index.ts` | `onPageScroll` / `onReachBottom` |
 | 再按一次退出 | `useBackPressExit()` | 自己写返回键监听 |
 
 ---
@@ -459,7 +459,7 @@ const topBarStyle = computed((): string => `height:${statusBarHeight.value + 44}
 ### 7.9.2 按环境切域名 / 打日志
 
 ```uts
-import { getApiBaseUrl, getApiSecondaryUrl, isDev, isProd } from '@/src/config/env/env.uts';
+import { getApiBaseUrl, getApiSecondaryUrl, isDev, isProd } from '@/src/config/env/env.ts';
 
 const baseUrl: string = isProd() ? getApiBaseUrl() : getApiSecondaryUrl();
 if (isDev()) {
@@ -543,14 +543,14 @@ const onSearch = debounce((keyword: string): void => {
 
 ```uts
 // 复杂流式场景：rxjs-bestX
-import { Subject } from '@/uni_modules/rxjs-bestX/index.uts';
+import { Subject } from '@/uni_modules/rxjs-bestX/index.ts';
 ```
 
 ### 7.9.7 全局事件监听（记得注销）
 
 ```uts
 import { onMounted, onUnmounted } from 'vue';
-import { EVENT_SET_NAVBAR_TITLE } from '@/src/layouts/navbar/utils/index.uts';
+import { EVENT_SET_NAVBAR_TITLE } from '@/src/layouts/navbar/utils/index.ts';
 
 function onTitleEvent(title: any): void {
   console.log('标题变更', title);
@@ -619,7 +619,7 @@ onUnmounted((): void => {
 
 ### ⑬ `${backPress}` 用错入口
 
-「再按一次退出」是 `useBackPressExit()`（`@/src/hooks/useBackPressExit.uts`），不是自己写 `onBackPress`。
+「再按一次退出」是 `useBackPressExit()`（`@/src/hooks/useBackPressExit.ts`），不是自己写 `onBackPress`。
 
 ### ⑭ `uni.$on` 不注销
 
@@ -638,16 +638,16 @@ Activity 泄漏（分册 3.26）；具名回调 + `onUnmounted` 注销。
 | 可用高度 / 状态栏 / 导航栏 / TabBar / 安全区 | `@/src/utils/systemInfo/index.ts` | 响应式 `computed` |
 | 窗口 / 屏幕尺寸 | 同上 | `windowWidth` / `screenHeight` |
 | 平台判断 | `@/src/config/env/platform.ts` | `isApp` / `isH5` / `isMpWeixin` |
-| 环境判断 / 域名 / OSS | `@/src/config/env/env.uts` | `isDev()` / `getApiBaseUrl()` |
+| 环境判断 / 域名 / OSS | `@/src/config/env/env.ts` | `isDev()` / `getApiBaseUrl()` |
 | Toast / Loading | `@/src/utils/toast/index.ts` | `toast` / `toastSuccess` / `showLoading` |
 | 路由跳转 / 取参 | `@/uni_modules/route-bestX/index.uts` | 分册 8 |
-| 手动跳登录页 | `@/src/utils/auth/toLoginPage.uts` | 1s 节流 |
-| 滚动 / 触底 / 下拉刷新 / 改标题 | `@/src/layouts/navbar/utils/index.uts` | 布局接管时必用 |
+| 手动跳登录页 | `@/src/utils/auth/toLoginPage.ts` | 1s 节流 |
+| 滚动 / 触底 / 下拉刷新 / 改标题 | `@/src/layouts/navbar/utils/index.ts` | 布局接管时必用 |
 | 主题 / 亮暗 | `useThemeStore()`（`@/src/store`） | 不用 `src/theme` 裸 ref |
-| 语言 | `useI18nStore()`、`@/src/i18n/utils/index.uts` | `$t` 取文案 |
-| 再按一次退出 | `@/src/hooks/useBackPressExit.uts` | `useBackPressExit()` |
-| 埋点 / 错误上报 | `@/src/utils/report/index.uts` | `track` / `reportError` |
-| 上传 / 下载 | `@/src/http/index.uts` | `http.upload<T>` / `downloadFile` |
+| 语言 | `useI18nStore()`、`@/src/i18n/utils/index.ts` | `$t` 取文案 |
+| 再按一次退出 | `@/src/hooks/useBackPressExit.ts` | `useBackPressExit()` |
+| 埋点 / 错误上报 | `@/src/utils/report/index.ts` | `track` / `reportError` |
+| 上传 / 下载 | `@/src/http/index.ts` | `http.upload<T>` / `downloadFile` |
 | 流式 | `@/uni_modules/request-bestX/index.uts` | `requestStream` |
 | 日期 | `@/uni_modules/lime-dayuts` | `dayuts()` |
 | 大数 / 精度 | `@/uni_modules/bignumber-bestX` | `BigNumber` |
@@ -655,7 +655,7 @@ Activity 泄漏（分册 3.26）；具名回调 + `onUnmounted` 注销。
 | 颜色 | `@/uni_modules/lime-color` | `tinyColor` |
 | 纯函数（单位 / 防抖 / 浮点） | `@/uni_modules/lime-shared/<fn>` | **必须深引入** |
 | 组合式 hooks | `@/uni_modules/lime-use` | `useCountDown` / `useZIndex` |
-| 响应式流 | `@/uni_modules/rxjs-bestX/index.uts` | `Subject` / `Observable` |
+| 响应式流 | `@/uni_modules/rxjs-bestX/index.ts` | `Subject` / `Observable` |
 
 ---
 
@@ -664,7 +664,7 @@ Activity 泄漏（分册 3.26）；具名回调 + `onUnmounted` 注销。
 - [ ] **12. 先查再写** —— 写任何通用能力前，先走 7.5.1 的三段式检索（生态库 → `src/utils` → 才自己写）
 - [ ] **13. 系统信息走封装** —— 不散调 `uni.getSystemInfoSync()`，不写 `100vh`
 - [ ] **14. 环境与域名走封装** —— 不读 `process.env` / `import.meta.env`，不硬编码域名
-- [ ] **15. 平台判断走常量** —— 常规分支用 `platform.uts`，端专属符号才 `#ifdef`（分册 3.27）
+- [ ] **15. 平台判断走常量** —— 常规分支用 `platform.ts`，端专属符号才 `#ifdef`（分册 3.27）
 - [ ] **16. Toast 走封装** —— 不直接 `uni.showToast`
 - [ ] **17. 布局接管时用 navbar 工具** —— `onNavbarPageScroll` / `onNavbarReachBottom` / `onNavbarPullDownRefresh`
 - [ ] **18. 主题 / 语言走 store** —— 不取 `src/theme` 裸 ref，不自己 `ref` 一份

@@ -23,7 +23,7 @@ description: 命名规范 —— 写新文件 / 新符号、或需要校验命�
 
 | 对象 | 规则 | 例 |
 | :--- | :--- | :--- |
-| 类型 / 接口契约 | PascalCase，**必须 `type`** | `OrderItem`、`PageResult<T>` |
+| 类型 / 接口契约 | PascalCase（`type` 或 `interface`） | `OrderItem`、`PageResult<T>` |
 | 函数（普通） | camelCase，动词开头 | `formatAmount`、`loadPage` |
 | 接口函数 | `fetchXxxListApi` / `fetchXxxDetailApi` / `createXxxApi` / `updateXxxApi` / `deleteXxxApi` | `fetchOrderListApi` |
 | composable（API 查询 Hook） | `use<Entity>Query`（必须以 `Query` 结尾） | `useOrderListQuery`、`useUserDetailQuery` |
@@ -39,7 +39,7 @@ description: 命名规范 —— 写新文件 / 新符号、或需要校验命�
 
 - 拼音 / 中英混拼命名（`getShuJu`）。
 - 无意义缩写（`d`、`tmp`、`obj1`）。
-- 用 `_` 前缀表示「私有」——UTS 用 `private`；**仅未使用的函数入参**允许 `_event` / `_index`。
+- 用 `_` 前缀表示「私有」——类成员用 `private`；**仅未使用的函数入参或解构变量**允许 `_event` / `_index`。
 - 同一模块内 `list` / `data` / `items` 混用（选一个并在该模块内保持一致）。
 
 ---

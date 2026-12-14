@@ -14,7 +14,7 @@
 
 ## 4.0 先记住这 11 条
 
-1. **顶级块顺序铁律**：统一按 `<script setup lang="uts">` $\rightarrow$ `<template>` $\rightarrow$ `<style scoped>` 排布（严格匹配项目 ESLint `vue/block-order` 规则，禁止 template 放最前）。
+1. **顶级块顺序铁律**：统一按 `<script setup lang="ts">` $\rightarrow$ `<template>` $\rightarrow$ `<style scoped>` 排布（严格匹配项目 ESLint `vue/block-order` 规则，禁止 template 放最前）。
 2. 简单业务默认只写根页面，`components/` 可选，`modules/` 可选，**不要为了拆而拆**。
 3. **全项目统一使用 `components/`，不设模糊的 `common/` 目录**。
 4. 只有**页面根组件**和 **`modules/<block>/<Block>Module.uvue`** 可以发请求。
@@ -33,7 +33,7 @@
 
 | 命令 | 适用场景 | 自动生成物与特性 |
 | :--- | :--- | :--- |
-| `pnpm plop page` | 新建分包业务页 / 主包页 | 自动创建 `src/sub/<module>/<page>/<page>.uvue` + 同步创建 `src/api/<module>/<page>.uts` 接口契约，内置 `useQuery` 数据流与 `definePage` 契约 |
+| `pnpm plop page` | 新建分包业务页 / 主包页 | 自动创建 `src/sub/<module>/<page>/<page>.uvue` + 同步创建 `src/api/<module>/<page>.ts` 接口契约，内置 `useQuery` 数据流与 `definePage` 契约 |
 | `pnpm plop component` | 新建展示组件 | 自动扫描现有页面或模块列表，精准落位到对应的 `components/` 目录，内置 Props / Emits 强类型签名 |
 | `pnpm plop hook` | 新建业务 Hook | 严格遵循词根语义化：自动生成 `use<Entity>Query`（读接口+useQuery）、`use<Action>Mutation`（写接口+useMutation）或纯前端普通 Hook |
 
@@ -132,8 +132,8 @@ TabBar 页面同样由 `<page>.uvue` 承担页面根组件职责，可以直接�
 import {
   onNavbarPageScroll,
   onNavbarReachBottom
-} from '@/src/layouts/navbar/utils/index.uts';
-import type { PageScrollDetail } from '@/src/layouts/navbar/utils/index.uts';
+} from '@/src/layouts/navbar/utils/index.ts';
+import type { PageScrollDetail } from '@/src/layouts/navbar/utils/index.ts';
 
 /**
  * 监听布局滚动
@@ -166,17 +166,17 @@ TabBar 页与普通页的目录、模板和取数职责相同：页面 `.uvue` �
 
 ```html
 <!-- src/pages/basic/basic.uvue -->
-<script setup lang="uts">
+<script setup lang="ts">
 import {
   curIdx,
   resolveTabIndexByKey,
   useTabPage,
   useTabPageShell
-} from '@/src/tabbar/index.uts';
+} from '@/src/tabbar/index.ts';
 import {
   onNavbarPullDownRefresh,
   stopNavbarPullDownRefresh
-} from '@/src/layouts/navbar/utils/index.uts';
+} from '@/src/layouts/navbar/utils/index.ts';
 
 definePage({
   name: 'basic',
@@ -234,7 +234,7 @@ onNavbarPullDownRefresh((): void => {
 
 TabBar 页的关键规则：
 
-- `definePage.name` 必须与 `config.uts` 中该 Tab 的 `tabType` 一致；默认用 `tabType` 作为页面名。
+- `definePage.name` 必须与 `config.ts` 中该 Tab 的 `tabType` 一致；默认用 `tabType` 作为页面名。
 - 所有 TabBar 页都写 `showBack: false`；`enablePullDownRefresh` 仍默认 `false`，明确需要时才写 `true`。
 - 页面文件同时兼容真实页面与模式 4 Tab 子页时，调用 `useTabPageShell(tabType)`。
 - 页面生命周期、虚拟路由参数统一从 `useTabPage()` 获取，不再从 `@dcloudio/uni-app` 引入原生 `onShow` / `onHide` / `onLoad`。
@@ -248,18 +248,18 @@ TabBar 页的关键规则：
 
 ```html
 <!-- src/pages/index/index.uvue -->
-<script setup lang="uts">
+<script setup lang="ts">
 import TabPageHost from '@/src/tabbar/components/TabPageHost.uvue';
 import {
   curIdx,
   resolveTabIndexByKey,
   useTabPage,
   useTabPageShell
-} from '@/src/tabbar/index.uts';
+} from '@/src/tabbar/index.ts';
 import {
   onNavbarPullDownRefresh,
   stopNavbarPullDownRefresh
-} from '@/src/layouts/navbar/utils/index.uts';
+} from '@/src/layouts/navbar/utils/index.ts';
 
 definePage({
   name: 'index',
@@ -366,7 +366,7 @@ definePage({
 
 TabBar 页额外遵循：
 
-- `name` 使用 `config.uts` 中该 Tab 的 `tabType`。
+- `name` 使用 `config.ts` 中该 Tab 的 `tabType`。
 - `showBack` 固定为 `false`。
 - 模式 4 下 `enablePullDownRefresh` 由页面实际能力决定；需要下拉刷新时开启并完成停止闭环。
 - 宿主首页额外写 `type: 'home'`；其他 TabBar 页不写。
@@ -377,7 +377,7 @@ TabBar 页额外遵循：
 import {
   onNavbarPullDownRefresh,
   stopNavbarPullDownRefresh
-} from '@/src/layouts/navbar/utils/index.uts';
+} from '@/src/layouts/navbar/utils/index.ts';
 
 /** 页面下拉刷新 */
 onNavbarPullDownRefresh((): void => {
@@ -425,12 +425,12 @@ definePage({
 
 以下示例演示一个页面的完整数据流：读取路由参数 → `useQuery` 读列表 → `useMutation` 写入 → 成功后失效缓存。
 
-> 接口函数本身放在 `src/api/order/list.uts`，页面只精准导入具体文件。
+> 接口函数本身放在 `src/api/order/list.ts`，页面只精准导入具体文件。
 
-### 4.4.1 脚本（`<script setup lang="uts">`）
+### 4.4.1 脚本（`<script setup lang="ts">`）
 
 ```html
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from '@/uni_modules/route-bestX/index.uts';
 import {
@@ -447,9 +447,9 @@ import {
   createOrderApi,
   deleteOrderApi,
   fetchOrderListApi
-} from '@/src/api/order/list.uts';
-import type { OrderItem } from '@/src/api/order/types.uts';
-import { toastSuccess } from '@/src/utils/toast/index.uts';
+} from '@/src/api/order/list.ts';
+import type { OrderItem } from '@/src/api/order/types.ts';
+import { toastSuccess } from '@/src/utils/toast/index.ts';
 
 definePage({
   name: 'orderList',
@@ -839,9 +839,9 @@ import OrderFilter from './components/OrderFilter.uvue';
 ### 4.7.1 纯展示组件模板
 
 ```html
-<script setup lang="uts">
+<script setup lang="ts">
 import { computed } from 'vue';
-import type { OrderItem } from '@/src/api/order/types.uts';
+import type { OrderItem } from '@/src/api/order/types.ts';
 
 /** 组件入参 */
 const props = defineProps({
@@ -1050,23 +1050,23 @@ function calcTotal(list: Array<OrderItem>): number {
 
 ```text
 页面根组件 / 模块组件
-  -> src/api/<module>/<file>.uts
+  -> src/api/<module>/<file>.ts
   -> src/http
 ```
 
 ```uts
-import { fetchOrderListApi } from '@/src/api/order/list.uts';
-import type { OrderItem } from '@/src/api/order/types.uts';
+import { fetchOrderListApi } from '@/src/api/order/list.ts';
+import type { OrderItem } from '@/src/api/order/types.ts';
 ```
 
 - 页面和纯展示组件不直接调用 `http.get` / `http.post`。
-- 页面目录不放 `mock.uts` 或数据集文件。
+- 页面目录不放 `mock.ts` 或数据集文件。
 - 页面和组件不使用 `ref([...])` 伪造业务数据。
 - 接口函数内部写法看分册 6，HTTP 细节看分册 10。
 
 ### 4.8.2 接口尚未就绪
 
-接口函数签名先定型，假数据放在 `src/api/<module>/<file>.uts`，函数体用 `new Promise` + 延迟返回。
+接口函数签名先定型，假数据放在 `src/api/<module>/<file>.ts`，函数体用 `new Promise` + 延迟返回。
 
 ```uts
 /** 订单列表假数据 */
@@ -1138,7 +1138,7 @@ git diff --check
 pnpm typecheck
 ```
 
-`pnpm typecheck` 不等于 UTS 原生编译通过；涉及 Kotlin 禁令、原生组件或真机行为时，必须另跑 HBuilderX / 真机验证。
+`pnpm typecheck` 通过不代表原生端样式/组件行为全部正常；涉及原生组件或真机渲染行为时，仍需跑 HBuilderX / 真机验证。
 
 ---
 
@@ -1220,7 +1220,7 @@ pnpm typecheck
 - [ ] 需要首屏加载态的列表没有设置 `initialData: []`。
 - [ ] 写操作成功后按前缀 `invalidateQueries`。
 - [ ] Easycom 范围内组件没有手动 import；页面私有组件已手动 import。
-- [ ] 组件只有一个根节点，使用 `<script setup lang="uts">`。
+- [ ] 组件只有一个根节点，使用 `<script setup lang="ts">`。
 - [ ] Props 使用运行时对象，一个业务对象一个 prop；Emits 使用类型字面量。
 - [ ] 组件没有直接修改 props。
 - [ ] 变量有一行说明注释，方法有 JSDoc，Query / Mutation 使用普通注释。
