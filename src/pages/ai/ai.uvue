@@ -112,7 +112,6 @@ function sendMessage() {
 }
 
 onAiLoad(() => {
-  console.log('onAiLoad', 'AI 页面挂载了👋');
   // 初始问候语
   messages.value.push({
     id: 'welcome',
@@ -122,13 +121,9 @@ onAiLoad(() => {
   } as ChatMessage);
 });
 
-onAiShow(() => {
-  console.log('onAiShow', 'AI 页面显示了👀');
-});
+onAiShow(() => {});
 
-onAiHide(() => {
-  console.log('onAiHide', 'AI 页面隐藏了👉');
-});
+onAiHide(() => {});
 </script>
 
 <template>

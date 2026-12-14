@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
-import type { ComponentPublicInstance } from 'vue';
-import { useAppRoot } from '@/src/hooks/useAppRoot.ts';
+import { computed, onMounted } from 'vue';
 import { curIdx, resolveTabIndexByKey, useTabPage, useTabPageShell } from '@/src/tabbar/index.ts';
 import { onNavbarPullDownRefresh, stopNavbarPullDownRefresh } from '@/src/layouts/navbar/utils/index.ts';
 import { useRoute, useRouter } from '@/uni_modules/route-bestX/index.uts';
@@ -63,42 +61,24 @@ onNavbarPullDownRefresh(() => {
   if (curIdx.value != resolveTabIndexByKey('basic')) {
     return;
   }
-  console.log('基础页面刷新中...');
   setTimeout(() => {
     stopNavbarPullDownRefresh();
     // 异步完成时再次门控：刷新期间若已切走则忽略后续业务逻辑
     if (curIdx.value != resolveTabIndexByKey('basic')) {
       return;
     }
-    console.log('基础页面刷新成功');
   }, 1000);
 });
 
 // 与普通页面一致的首次进入 / 显示 / 隐藏生命周期
-/** 方式 1：公共能力 Hook（推荐：在 setup / onLoad 期间即可同步获取公共实例方法、对象与属性，无需等待挂载） */
-const appRoot = useAppRoot();
+onBasicLoad(() => {});
 
-/** 方式 2：模板 Ref（需配合 template 声明 root="appRootRef"，在 onMounted 挂载完成后即可获取） */
-const appRootRef = ref<ComponentPublicInstance | null>(null);
+onMounted(() => {});
 
-onBasicLoad(() => {
-  console.log('onBasicLoad', '基础 Tab 加载了👋');
-  console.log(' - 通过 useAppRoot() 同步获取公共实例能力 (onLoad 无需等待挂载):', appRoot);
-  console.log(' - 模板 ref 在 onLoad 阶段尚未 Mount (此时为 null):', appRootRef.value);
-});
-
-onMounted(() => {
-  console.log('onMounted', '基础 Tab 挂载完成🎉');
-  console.log(' - 此时通过 appRootRef.value 访问 AppRoot 实例:', appRootRef.value);
-});
-
-onBasicShow(() => {
-  console.log('onBasicShow', '基础 Tab 显示了👀');
-});
+onBasicShow(() => {});
 
 onBasicHide(() => {
   stopNavbarPullDownRefresh();
-  console.log('onBasicHide', '基础 Tab 隐藏了👉');
 });
 
 // =========================================================================

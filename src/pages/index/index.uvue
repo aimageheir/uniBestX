@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
-import type { ComponentPublicInstance } from 'vue';
-import { useAppRoot } from '@/src/hooks/useAppRoot.ts';
+import { onMounted } from 'vue';
 import { useToast } from '@/src/components/AppToast/useToast.ts';
 import {
   curIdx,
@@ -102,54 +100,28 @@ onNavbarPullDownRefresh(() => {
   if (curIdx.value != resolveTabIndexByKey('index')) {
     return;
   }
-  console.log('首页刷新中...');
   setTimeout(() => {
     stopNavbarPullDownRefresh();
     // 异步完成时再次门控：刷新期间若已切走则忽略后续业务逻辑
     if (curIdx.value != resolveTabIndexByKey('index')) {
       return;
     }
-    console.log('首页刷新成功');
     toast.success('首页刷新成功');
   }, 1000);
 });
 
-// 与普通页面一致的首次进入 / 显示 / 隐藏生命周期
-/** 方式 1：公共能力 Hook（推荐：在 setup / onLoad 期间即可同步获取公共实例方法、对象与属性，无需等待挂载） */
-const appRoot = useAppRoot();
-
-/** 方式 2：模板 Ref（需配合 template 声明 root="appRootRef"，在 onMounted 挂载完成后即可获取组件实例） */
-const appRootRef = ref<ComponentPublicInstance | null>(null);
-
 // 页面加载阶段：此时组件 DOM 与模板尚未渲染完成，AppRoot 尚未挂载，因此为 null
-onIndexLoad(() => {
-  console.log('onIndexLoad', '首页加载了👋');
-  console.log(' - onLoad 阶段 AppRoot 尚未挂载 (此时为 null):', appRoot, appRootRef.value);
-});
+onIndexLoad(() => {});
 
 // onMounted 阶段：组件与 DOM 真正挂载完成，AppRoot 实例已就绪
 onMounted(() => {
-  console.log('onMounted', '首页挂载完成🎉');
-  console.log(' - 此时通过 appRootRef.value 访问 AppRoot 实例:', appRootRef.value);
-  const mountedAppRoot = useAppRoot();
-  console.log(' - 挂载后通过 useAppRoot() 访问公共上下文:', mountedAppRoot);
-  if (mountedAppRoot != null) {
-    console.log('   * 是否展示 TabBar:', mountedAppRoot.showTabbar.value);
-    console.log('   * 根主题样式变量:', mountedAppRoot.themeStyle.value);
-  }
-  // 使用独立的 useToast() 组合式 Hook
   toast.info('欢迎体验 unibestX');
 });
 
-// onPageShow
-onIndexShow(() => {
-  console.log('onIndexShow', '首页显示了👀', 'AppRoot 实例:', appRootRef.value);
-});
+onIndexShow(() => {});
 
-// onPageHide
 onIndexHide(() => {
   stopNavbarPullDownRefresh();
-  console.log('onIndexHide', '首页隐藏了👉');
 });
 </script>
 

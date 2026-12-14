@@ -4,7 +4,9 @@
  * 聚合所有业务守卫规则（停服维护、登录鉴权等），通过流水线责任链统一挂载至 router.beforeEach。
  */
 import type {
+  GuardResult,
   NextFunction,
+  RouteGuardContext,
   Router,
   RouteTarget
 } from '@/uni_modules/route-bestX/index.uts';
@@ -63,6 +65,15 @@ function sanitizeQuery(query: Map<string, string>): Map<string, string> {
  * 1. guardMaintenance: 系统维护公告拦截（最高优先级，停服维护时所有业务页面全部拦下跳转维护页）
  * 2. guardLogin: 登录认证与黑白名单策略拦截（基础身份校验）
  */
+type RouteGuardHandler = (ctx: RouteGuardContext) => GuardResult;
+
+const ROUTE_GUARDS: RouteGuardHandler[] = [
+  // 1. 系统维护公告拦截（最高优先级）
+  guardMaintenance,
+  // 2. 登录认证拦截
+  guardLogin
+];
+
 /**
  * 守卫责任链流水线执行函数
  */
@@ -70,18 +81,12 @@ function runGuardsPipeline(to: RouteTarget, from: RouteTarget, next: NextFunctio
   // 统一装配中立的上下文事实
   const ctx = buildGuardContext(to, from, api ?? 'navigateTo');
 
-  // 1. 系统维护公告拦截（最高优先级）
-  const r1 = guardMaintenance(ctx);
-  if (!r1.pass) {
-    next(r1.redirect);
-    return;
-  }
-
-  // 2. 登录认证拦截
-  const r2 = guardLogin(ctx);
-  if (!r2.pass) {
-    next(r2.redirect);
-    return;
+  for (let i = 0; i < ROUTE_GUARDS.length; i++) {
+    const result = ROUTE_GUARDS[i](ctx);
+    if (!result.pass) {
+      next(result.redirect);
+      return;
+    }
   }
 
   // 全部规则放行
@@ -94,32 +99,13 @@ function runGuardsPipeline(to: RouteTarget, from: RouteTarget, next: NextFunctio
 export function setupRouteGuards(router: Router): void {
   // 1. 注册全局前置守卫（责任链流水线）
   router.beforeEach((to: RouteTarget, from: RouteTarget, next: NextFunction, api?: string): any | null => {
+    // to路径
     const sanitizedTo = sanitizeUrl(to.fullPath != '' ? to.fullPath : to.path);
+    // from路径
     const sanitizedFrom = sanitizeUrl(from.fullPath != '' ? from.fullPath : from.path);
-    const sanitizedQuery = sanitizeQuery(to.query);
-    // #ifdef H5 || WEB
-    console.log(
-      `%c[Router beforeEach]%c 路由跳转 %c to: %c${sanitizedTo} %c from: %c${sanitizedFrom} %c api: %c${api ?? ''} %c name: %c${to.name ?? ''}\n%c query: %o`,
-      'background: #2563eb; color: #ffffff; padding: 2px 6px; border-radius: 3px; font-weight: bold;',
-      'color: #2563eb; font-weight: bold;',
-      'color: #64748b; font-weight: bold;',
-      'color: #10b981; font-weight: bold;',
-      'color: #64748b; font-weight: bold;',
-      'color: #ea580c; font-weight: bold;',
-      'color: #64748b; font-weight: bold;',
-      'color: #8b5cf6; font-weight: bold;',
-      'color: #64748b; font-weight: bold;',
-      'color: #06b6d4; font-weight: bold;',
-      'color: #f59e0b; font-weight: bold;',
-      sanitizedQuery
-    );
-    // #endif
-    // #ifndef H5 || WEB
-    console.log(
-      `\x1B[34m[Router beforeEach]\x1B[0m 路由跳转 to: \x1B[32m${sanitizedTo}\x1B[0m from: \x1B[33m${sanitizedFrom}\x1B[0m api: \x1B[35m${api ?? ''}\x1B[0m name: \x1B[36m${to.name ?? ''}\x1B[0m\n  \x1B[33mquery:\x1B[0m`,
-      sanitizedQuery
-    );
-    // #endif
+    // query参数
+    const _sanitizedQuery = sanitizeQuery(to.query);
+
     if (sanitizedTo !== sanitizedFrom) {
       // 页面跳转时立即隐藏当前全局 Toast（无跨页面动画残留）
       hideToast(true);
@@ -134,24 +120,8 @@ export function setupRouteGuards(router: Router): void {
       console.warn('[Router afterEach] 导航中断/异常:', failure);
       return;
     }
-    const sanitizedTo = sanitizeUrl(to.fullPath != '' ? to.fullPath : to.path);
-    const sanitizedFrom = sanitizeUrl(from.fullPath != '' ? from.fullPath : from.path);
-    // #ifdef H5 || WEB
-    console.log(
-      `%c[Router afterEach]%c 路由完成 %c to: %c${sanitizedTo} %c from: %c${sanitizedFrom}`,
-      'background: #10b981; color: #ffffff; padding: 2px 6px; border-radius: 3px; font-weight: bold;',
-      'color: #10b981; font-weight: bold;',
-      'color: #64748b; font-weight: bold;',
-      'color: #10b981; font-weight: bold;',
-      'color: #64748b; font-weight: bold;',
-      'color: #ea580c; font-weight: bold;'
-    );
-    // #endif
-    // #ifndef H5 || WEB
-    console.log(
-      `\x1B[32m[Router afterEach]\x1B[0m 路由完成 to: \x1B[32m${sanitizedTo}\x1B[0m from: \x1B[33m${sanitizedFrom}\x1B[0m`
-    );
-    // #endif
+    const _sanitizedTo = sanitizeUrl(to.fullPath != '' ? to.fullPath : to.path);
+    const _sanitizedFrom = sanitizeUrl(from.fullPath != '' ? from.fullPath : from.path);
   });
 
   // 3. 注册全局路由错误捕获回调

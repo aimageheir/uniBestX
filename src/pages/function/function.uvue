@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
-import type { ComponentPublicInstance } from 'vue';
-import { useAppRoot } from '@/src/hooks/useAppRoot.ts';
+import { onMounted } from 'vue';
 import { curIdx, resolveTabIndexByKey, useTabPage, useTabPageShell } from '@/src/tabbar/index.ts';
 import { onNavbarPullDownRefresh, stopNavbarPullDownRefresh } from '@/src/layouts/navbar/utils/index.ts';
 import { useRouter } from '@/uni_modules/route-bestX/index.uts';
@@ -42,45 +40,28 @@ onNavbarPullDownRefresh(() => {
   if (curIdx.value != resolveTabIndexByKey('function')) {
     return;
   }
-  console.log('功能页面刷新中...');
   setTimeout(() => {
     stopNavbarPullDownRefresh();
     // 异步完成时再次门控：刷新期间若已切走则忽略后续业务逻辑
     if (curIdx.value != resolveTabIndexByKey('function')) {
       return;
     }
-    console.log('功能页面刷新成功');
   }, 1000);
 });
 
 // 与普通页面一致的首次进入 / 显示 / 隐藏生命周期
-/** 方式 1：公共能力 Hook（推荐：在 setup / onLoad 期间即可同步获取公共实例方法、对象与属性，无需等待挂载） */
-const appRoot = useAppRoot();
-
-/** 方式 2：模板 Ref（需配合 template 声明 root="appRootRef"，在 onMounted 挂载完成后即可获取） */
-const appRootRef = ref<ComponentPublicInstance | null>(null);
-
 onFunctionLoad(() => {
   // 💡 模式4的映射关系中，/function.uvue 映射到的实际页面路由是/tab/index，这是因为tabbar/index.ts中定义了映射关系
   // 💡 模式4 useRoute 获取的还是index的
   // 🔔 模式4，tabbar切换时，不会走beforeEach，因为是index，是根容器, 如需拦截请自行处理src/tabbar/adapters/tab-navigation.ts，一般业务用不动，无需修改
-  console.log('onFunctionLoad', '功能 Tab 加载了👋');
-  console.log(' - 通过 useAppRoot() 同步获取公共实例能力 (onLoad 无需等待挂载):', appRoot);
-  console.log(' - 模板 ref 在 onLoad 阶段尚未 Mount (此时为 null):', appRootRef.value);
 });
 
-onMounted(() => {
-  console.log('onMounted', '功能 Tab 挂载完成🎉');
-  console.log(' - 此时通过 appRootRef.value 访问 AppRoot 实例:', appRootRef.value);
-});
+onMounted(() => {});
 
-onFunctionShow(() => {
-  console.log('onFunctionShow', '功能 Tab 显示了👀');
-});
+onFunctionShow(() => {});
 
 onFunctionHide(() => {
   stopNavbarPullDownRefresh();
-  console.log('onFunctionHide', '功能 Tab 隐藏了👉');
 });
 
 // =========================================================================
