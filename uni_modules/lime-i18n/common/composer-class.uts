@@ -105,6 +105,27 @@ function setTabBarItems(tabbar : string[] | null) {
 	})
 }
 
+function normalizeUTSJSONObject(raw : any | null) : UTSJSONObject | null {
+	if (raw == null) {
+		return null
+	}
+	if (raw instanceof UTSJSONObject) {
+		return raw as UTSJSONObject
+	}
+	if (typeof raw == 'object') {
+		try {
+			const parsed = JSON.parseObject(JSON.stringify(raw))
+			if (parsed != null) {
+				return parsed
+			}
+		} catch (e) {
+			// ignore
+		}
+		return UTSJSONObject.assign({}, raw as UTSJSONObject)
+	}
+	return null
+}
+
 /**
  * 获取语言映射
  * @param locale 当前语言
@@ -114,15 +135,16 @@ function setTabBarItems(tabbar : string[] | null) {
  * @returns 语言映射Map
  */
 function getLocaleMap(locale : string, key : string, options : UTSJSONObject, root : any | null = null) : Map<string, UTSJSONObject> {
-	// 获取配置的JSON对象
-	const __messages = UTSJSONObject.assign({}, options.getJSON(key) ?? {})
+	// 获取配置的JSON对象（兼容 Vapor 模式下 .ts 传入的普通 JS 对象）
+	const __messages = normalizeUTSJSONObject(options.get(key)) ?? {}
 
 	// #ifdef APP
 	let map = new Map<string, UTSJSONObject>()
 	// 遍历转换为Map
 	__messages.toMap().forEach((value, key) => {
-		if (value instanceof UTSJSONObject) {
-			map.set(key, value)
+		const normalized = normalizeUTSJSONObject(value)
+		if (normalized != null) {
+			map.set(key, normalized)
 		}
 	})
 	// #endif
