@@ -67,9 +67,10 @@ const props = defineProps({
 
 // AppRoot 是 autoRootPlugin 注入到每个页面的统一根组件；Vapor 不支持 app.mixin，
 // 因此在这里注册页面级 onBackPress，在原生出栈前补跑路由返回守卫。
-onBackPress((options: OnBackPressOptions): boolean => {
+onBackPress((options?: OnBackPressOptions | null): boolean => {
   const navigateBackVerdict = consumeNavigateBackInterceptorVerdict();
-  if (options.from != 'backbutton') {
+  // 支付宝小程序等端触发 onBack 时不传 options，仅在明确传入且非 backbutton 时跳过
+  if (options != null && options.from != 'backbutton') {
     return false;
   }
   if (getCurrentPages().length <= 1) {
